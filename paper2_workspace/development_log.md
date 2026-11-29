@@ -1,0 +1,76 @@
+# 第二篇论文开发记录
+
+## 2026-11-29　工作区归拢与维护入口
+
+### 用户目标
+
+将第二篇论文的文档、文献、代码、实验与历史要求归拢到 D:/wenxian/paper2，并以该目录作为后续 GitHub 开发入口。新增清晰的目录结构、开发记录与维护说明。
+
+### 基线
+
+源工作区分支为 paper2-stage8-deepening-20261125，提交为 809789005df4e12fe871fe7c431cfce99a365c8d。该提交的最新稿件为 v11。另扫描 Stage 7、文献封口、TRSR 等相关工作树，登记各自分支和提交。迁移开始前源工作树的未提交文件包括早期稿件、构建脚本、排版检查与恢复材料。
+
+### 迁移和分类
+
+1. 在目标目录创建独立 Git 克隆，复制 Git 对象并将 origin 配置为 center-666/paper。
+2. 逐字节复制当前工作树全部 paper2 review、paper2 稿件方向及其本地未提交材料。
+3. 将其他工作树的差异文件按 SHA-256 去重保存，逐项保留来源工作树、分支、提交、原路径和新路径映射。
+4. 从 Zotero 抽取论文来源注册表涉及的全文附件，同时归拢 D 盘 JFI 2024 PDF。
+5. 查找本机任务附件中与第二篇论文相关的要求和审阅内容，按原始字节与附件 ID 归档。
+6. 建立稿件、理论、代码实验、文献、审计、历史资料六类导航。
+7. 新增维护手册、catalog.json、迁移摘要和只读校验脚本。
+8. 通过 AGENTS.md 明确后续第二篇工作区位置和文档维护要求。
+
+### 归拢统计
+
+| 项目 | 数量 |
+|---|---:|
+| 当前 paper2 文件及顶层检查材料 | 2744 |
+| 历史来源映射 | 3221 |
+| 历史唯一差异文件 | 278 |
+| Zotero 和 D 盘全文 | 7 |
+| 用户任务、设计和审阅附件 | 42 |
+| 逐文件复制并核验的文件总数 | 3071 |
+| 复制文件字节总数 | 151520876 |
+
+不同统计口径有重叠，历史来源映射包含内容相同的多来源记录。全部复制清单见 local_only/migration_inventory.json 和 CSV。
+
+### 版本与文献发现
+
+当前阅读稿按原源分支 HEAD 选择 v11。本机 Zotero 已有 TASE 2025 DOI 10.1109/TASE.2024.3424190 全文附件，归入文献索引。JFI 2024 DOI 10.1016/j.jfranklin.2024.106817 原 D 盘文件也归拢到文献目录。全文可访问状态已更新为本机入库事实；公式审读结果继续以具体审查记录为准。
+
+### 验证要求和记录
+
+- 所有复制文件在写入时执行 SHA-256 字节级核对。
+- 独立 Git 仓库的 .git 位于目标目录，origin 指向 GitHub。
+- 分类文档链接由 tools/verify_paper2_workspace.py 逐项检查。
+- --migration 参数逐文件校验来源快照与归拢副本。
+- 迁移后执行双容模型导入与精确控制输入、双侧污染夹具，验证依赖从目标工作区读取。
+- 新提交只包含本轮维护入口和工具，实验及原稿的复制内容沿既有仓库身份处理。
+- 初始迁移的源位置等本机信息保存在 local_only，供后期追溯。
+
+结果核验的汇总保存于 workspace_validation.json。提交身份可用下列命令定位：
+
+    git log -1 --format="%H %s" -- PAPER2_WORKSPACE.md paper2_workspace tools/verify_paper2_workspace.py
+
+### 后续维护
+
+继续开发时先打开 PAPER2_WORKSPACE.md。新任务把数据、源码和文档的变化登记为独立条目，附对应提交与实际运行命令。完整细则见 maintenance.md。
+
+### 实际执行与核验结果
+
+迁移命令依次为 git clone --no-hardlinks --branch paper2-stage8-deepening-20261125、git remote set-url origin、git fetch origin，以及本地 migration_tools 中保存的两段归拢脚本。克隆以当前本机仓库作为对象来源，随后 origin 指向 GitHub。
+
+工作区校验实际执行：
+
+    uv run --python 3.14 python -B tools/verify_paper2_workspace.py --migration
+
+该命令检查 6 类导航、96 个显式入口、146 个相对链接、3071 份复制文件和 3221 条历史来源映射。复制文件总量为 151520876 字节。Git 连通性检查实际执行 git fsck --connectivity-only --no-dangling，通过。
+
+运行核验通过 importlib 按路径加载 Stage 8 code/check.py，调用 run_trace 对 industrial_two_tank 和 v2_regression 两个对象分别计算 ±1/4 幅值，共四项精确有理数误差均为 0。此前直接 import check 会因旧模块插入 sys.path 而选中 Stage 7 同名文件，已改用显式模块路径核验。原模块和代码文件按迁移清单逐字节核对。
+
+本机 TASE PDF 首页题名匹配、12 页；JFI PDF DOI 及题名匹配、18 页。保留的 225 份原工作区未提交文件可在 local_only/preexisting_untracked_files.json 逐项查找。Explorer 本地快捷入口位于 local_only/Explorer导航，编辑器可打开根目录 paper2.code-workspace。
+
+根目录 README.md 已切换为第二篇导航，原根目录内容完整保存至 06_history/repository_overview_before_organization.md，Git 历史也可追溯原版本。本轮采取复制归拢策略，C 盘源工作区作为迁移来源保留。后续主要编辑与 Git 提交在 D 盘目录执行。
+
+研究和稿件的关键历史提交另见 [research_timeline.md](research_timeline.md)，便于核对 Stage 6–8、独立确认、审计、稿件 v9–v11 的来源。
