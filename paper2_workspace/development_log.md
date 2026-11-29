@@ -80,3 +80,17 @@
 首次从独立克隆创建迁移提交 b364f8d4 时，Git 使用了系统自动生成的作者 unknown。独立克隆复制 Git 历史，但原仓库的本地 config 中 user.name/user.email 需要单独迁移。收尾时已读取并同步原工作区的这两项配置到新仓库，后续提交采用原项目身份 center-666。本次通过后续提交补充记录，已推送的首次迁移提交仍可直接追溯。
 
 新目录提交推送后，git status --short --branch 显示当前分支同步。git ls-remote origin refs/heads/paper2-stage8-deepening-20261125 与本地 HEAD 核对一致。最终再次执行 --migration 校验通过，3071 个归拢副本与 3221 条来源映射均匹配。
+
+## 2026-11-29　验证后清理 C 盘第二篇副本
+
+用户明确要求清理第二篇，迁移工作区统一为 D:/wenxian/paper2。
+
+复查发现三个专用旧工作树的构建缓存、其他文件及 8 项临时输出尚需完整归档。本轮把这些文件、34 个共享工作树的 paper2 子目录、6 个 Zotero 存储目录和 42 个附件目录全部按原始字节存入 local_only/c_cleanup，逐一核对 SHA-256。补充归档共 11662 份文件、1750556044 字节。
+
+执行步骤为 prepare.py 归档、cleanup_verified.ps1 预检，再以 -Execute 清理。专用工作树先核对其 HEAD 在 D 盘 Git 对象中可读取，再用 git worktree remove 注销。共享目录通过 PowerShell Junction 指向 D 盘归档，兼容第一篇引用、Zotero 和附件原路径，C 盘旧目录的数据实体删除。第一篇工作文件及已有修改经清理前后 Git 状态核对保留，C 盘共享 Git 历史仍由第一篇仓库维护。
+
+处理三次恢复问题：Git 删除 Stage 8 时注销成功但留下文件，后续对每个残余文件重新核验后清理；后台自动化 Word 占用 v6.docx，将只读但有内部未保存状态的文档另存至 D 盘 open_document_recovery 后正常关闭该实例；原 Stage 8 路径最终只留下被进程占用的空目录，递归文件数为零。10 条此前 Decimal 溢出的研究失败记录属于原实验归档，随完整副本迁移。
+
+最终核验读取计划中全部 11662 个 D 盘文件，验证 82 个 C 盘目录链接的真实目标在 D 盘，三个专用工作树已不在 C 盘 Git worktree 列表中，8 项临时目标已删除。14 个其他工作树的第一篇相关未提交状态核对一致。C 盘主仓库在路径刷新后将两张 paper2 SVG 显示为修改，但其内容仍匹配删除前的归档哈希；该变化仅记录，没有执行写入或提交。
+
+本地删除逐项记录在 local_only/c_cleanup/deletion_actions.json，源文件级计划在 plan.json，复核结果在 final_validation.json。对外摘要在 c_cleanup_summary.json。原始迁移检查再次通过，3071 份副本和 3221 条历史映射可读取。首次归拢时“保留 C 盘来源”的描述记录了前一阶段状态，现按本条更新。

@@ -40,3 +40,7 @@
 - [paper2_trsr_design_20261124](../../reviews/paper2_trsr_design_20261124)
 
 TRSR、Oracle、ERCR、有限精度观测和变幅可行性等历史方向按照原始命名和阶段状态归档。paper2_ack_budget_deadline 属于较早选题分支，也可通过 papers 中的同名目录追溯。
+
+## C 盘来源的退役归档
+
+完整旧工作树、临时构建和占用文档恢复副本在 [c_cleanup](../local_only/c_cleanup)。执行与验证见 [开发记录](../development_log.md)。共享资料的 C 路径通过链接读取 D 盘数据。
