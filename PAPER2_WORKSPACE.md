@@ -4,9 +4,9 @@
 
 ## 当前稿件
 
-- [v11 中文稿](reviews/paper2_stage8_deepening/manuscript_submission_v11.md)
-- [v11 Word](reviews/paper2_stage8_deepening/manuscript_submission_v11.docx)
-- [v11 PDF](reviews/paper2_stage8_deepening/manuscript_submission_v11.pdf)
+- [v12 中文稿](reviews/paper2_stage8_deepening/manuscript_submission_v12.md)
+- [v12 Word](reviews/paper2_stage8_deepening/manuscript_submission_v12.docx)
+- [v12 PDF](reviews/paper2_stage8_deepening/manuscript_submission_v12.pdf)
 
 ## 分类入口
 
