@@ -29,7 +29,8 @@
 | 8 | [MD](../../reviews/paper2_stage8_deepening/manuscript_submission_v8.md) | [DOCX](../../reviews/paper2_stage8_deepening/manuscript_submission_v8.docx) | [PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_v8.pdf) |
 | 9 | [MD](../../reviews/paper2_stage8_deepening/manuscript_submission_v9.md) | [DOCX](../../reviews/paper2_stage8_deepening/manuscript_submission_v9.docx) | [PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_v9.pdf) |
 | 10 | [MD](../../reviews/paper2_stage8_deepening/manuscript_submission_v10.md) | [DOCX](../../reviews/paper2_stage8_deepening/manuscript_submission_v10.docx) | [PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_v10.pdf) |
-| 11 | [MD](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.md) | [DOCX](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.docx) | [PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.pdf) |
+| 11 | [MD](../../reviews/paper2_stage8_deepening/manuscript_submission_v11.md) | [DOCX](../../reviews/paper2_stage8_deepening/manuscript_submission_v11.docx) | [PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_v11.pdf) |
+| 12 | [MD](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.md) | [DOCX](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.docx) | [PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.pdf) |
 
 v6 等从旧工作区带入的本地文件保留了原始状态，详见 local_only/preexisting_untracked_files.json。它们已经纳入迁移校验。
 
@@ -39,6 +40,3 @@ v6 等从旧工作区带入的本地文件保留了原始状态，详见 local_o
 - [v10 稿件审阅记录](../../reviews/paper2_stage8_deepening/submission_evidence/v10_audit.md)
 - [各版本图表和数据目录](../../reviews/paper2_stage8_deepening/submission_evidence)
 - [原始理论初稿](../../reviews/paper2_stage8_deepening/manuscript_draft.md)
-
-
-| 12 | [MD](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.md) | [DOCX](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.docx) | [PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.pdf) |
