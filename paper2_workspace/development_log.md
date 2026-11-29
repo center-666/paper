@@ -74,3 +74,9 @@
 根目录 README.md 已切换为第二篇导航，原根目录内容完整保存至 06_history/repository_overview_before_organization.md，Git 历史也可追溯原版本。本轮采取复制归拢策略，C 盘源工作区作为迁移来源保留。后续主要编辑与 Git 提交在 D 盘目录执行。
 
 研究和稿件的关键历史提交另见 [research_timeline.md](research_timeline.md)，便于核对 Stage 6–8、独立确认、审计、稿件 v9–v11 的来源。
+
+### Git 身份配置补充
+
+首次从独立克隆创建迁移提交 b364f8d4 时，Git 使用了系统自动生成的作者 unknown。独立克隆复制 Git 历史，但原仓库的本地 config 中 user.name/user.email 需要单独迁移。收尾时已读取并同步原工作区的这两项配置到新仓库，后续提交采用原项目身份 center-666。本次通过后续提交补充记录，已推送的首次迁移提交仍可直接追溯。
+
+新目录提交推送后，git status --short --branch 显示当前分支同步。git ls-remote origin refs/heads/paper2-stage8-deepening-20261125 与本地 HEAD 核对一致。最终再次执行 --migration 校验通过，3071 个归拢副本与 3221 条来源映射均匹配。
