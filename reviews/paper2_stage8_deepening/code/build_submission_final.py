@@ -126,7 +126,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 \ctexset{section={format=\centering\heiti\fontsize{12}{16}\selectfont,beforeskip=10pt,afterskip=5pt},subsection={format=\heiti\fontsize{10.5}{14}\selectfont,beforeskip=7pt,afterskip=3pt}}
 \setstretch{1.0}\normalsize
 \setlength{\columnsep}{16mm}\setlength{\multicolsep}{5pt}\tolerance=2600
-\raggedbottom\raggedcolumns\setlength{\emergencystretch}{1.5em}\setlength{\parindent}{2em}\setlength{\parskip}{1pt plus .2pt}
+\flushbottom\flushcolumns\setlength{\emergencystretch}{1.5em}\setlength{\parindent}{2em}\setlength{\parskip}{1pt plus .2pt}
 \setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
 \setlength{\intextsep}{0pt}
@@ -179,7 +179,7 @@ def build_pdf(text: str, out: Path) -> None:
     en_title = english.splitlines()[0].removeprefix("## ")
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{8.2}{8.9}\selectfont\setlength{\parskip}{0pt}\raggedright "
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{8.7}{9.5}\selectfont\setlength{\parskip}{0pt}\raggedright "
                  + md_to_latex(references) + r"\par}\end{multicols}"
                  + r"\par\noindent\begin{minipage}{\textwidth}\centering\fontsize{8.3}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{12}\selectfont " + md_to_latex(en_title) + r"\par}\smallskip "

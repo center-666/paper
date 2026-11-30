@@ -18,8 +18,10 @@ def main():
     i = next(i for i, line in enumerate(lines) if "two_tank_dynamics.png" in line)
     figure = lines[i:i + 5]
     del lines[i:i + 5]
-    j = next(i for i, line in enumerate(lines) if "图2(b)" in line)
-    lines[j + 1:j + 1] = [""] + figure + [""]
+    section = next(i for i, line in enumerate(lines) if line.startswith("### 4.1"))
+    matrix = next(i for i, line in enumerate(lines[section:], section) if r"\boldsymbol{B}&=" in line)
+    close = next(i for i in range(matrix + 1, len(lines)) if lines[i].strip() == "$$")
+    lines[close + 1:close + 1] = [""] + figure + [""]
     s = "\n".join(lines)
 
     s = s.replace(r"\boldsymbol{w}_t\sim\mathcal N(0,\boldsymbol{Q})", r"\boldsymbol{w}_t\sim\mathcal N(\boldsymbol{0},\boldsymbol{Q})")

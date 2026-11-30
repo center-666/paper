@@ -339,13 +339,6 @@ $$
 \boldsymbol{B}&=\begin{bmatrix}0.06&0.01\\0.02&0.05\end{bmatrix}.
 \end{aligned}
 $$
-其余参数取 $\boldsymbol{C}=[1,0]$、$\boldsymbol{Q}=0.0025\boldsymbol{I}$、$R=0.02$、$Z=2$、$\boldsymbol{P}_0=0.25\boldsymbol{I}$、$\boldsymbol{W}=\boldsymbol{I}$。控制输入 $(0.15,0.05)^{\mathsf T}$ 与 $(0.08,0.05)^{\mathsf T}$ 每60步切换，状态为上下水箱液位相对工作点的偏差，单位为cm。
-
-共进行116 次独立蒙特卡洛仿真，每次 608 步，包括正常工况36次、正负向大偏置各20次、正负向中偏置各12次、正负向微弱偏置各8次。攻击起点为第50时刻，评估窗为第50至561步，集合更新时刻为127、255、383和511，$\varepsilon=0.001$。双侧先验为 $[-0.35,0.35]$ cm，参考网格为 $\{\pm0.2b_{\max},\pm0.4b_{\max},\pm b_{\max}\}$；补偿幅值上限为1 cm，有效阈值为 $6.25\times10^{-4}$ cm$^2$，已知微扰满足 $|r_t|<0.012$ cm。
-
-对比方法包括NOM、PC-0、PC-95、PC-99.5、HS与FI。PC方法依据最大似然候选更新输出端补偿向量 $\boldsymbol{a}_t=\mathrm{sat}_{a_{\max}}(\hat b\boldsymbol{H}_{\hat k,t})$，不改变主滤波器状态；PC-95和PC-99.5的检测阈值依据200次正常工况蒙特卡洛仿真的最高得分分位点确定，分别为4.12和5.46。补偿幅值上限为 $a_{\max}=1$ cm，有效补偿阈值为 $\eta=6.25\times10^{-4}$ cm$^2$。PC方法中的 $\mathrm{sat}_{a_{\max}}(\cdot)$ 为方向保形的 $\ell_1$ 范数限幅算子。有效补偿步数统计改善下界达到阈值的时刻数。累计条件MSE改善量按式（3）求和，累计实际误差改善量为 $J=\sum_{t\in\mathcal W}(\|\boldsymbol{x}_t-\boldsymbol{m}_t^M\|_{\boldsymbol{W}}^2-\|\boldsymbol{x}_t-\boldsymbol{m}_t^R\|_{\boldsymbol{W}}^2)$，其中 $\mathcal W$ 为评估窗口。
-
-图2(a)显示第508至560时刻。第511时刻两法同步取得方向约束；第515时刻新发包后，HS下界归零并退回NOM，FI仍利用恒定幅值区间抑制偏置。图2(b)为20次正向大偏置仿真的平均累计条件MSE改善下界。跨多轮更新的统计平均表明，FI优势随更新轮次持续累积。图3中，新发送按推论1增强下界，静默期按推论2演化，正、负向样本分别连续有效44步和15步。
 
 ![](submission_evidence/final_figures/two_tank_dynamics.png){width="6.3in"}
 
@@ -353,6 +346,13 @@ $$
 **Fig. 2　Residual bias in the active window and cumulative conditional MSE-improvement lower bound**
 
 
+其余参数取 $\boldsymbol{C}=[1,0]$、$\boldsymbol{Q}=0.0025\boldsymbol{I}$、$R=0.02$、$Z=2$、$\boldsymbol{P}_0=0.25\boldsymbol{I}$、$\boldsymbol{W}=\boldsymbol{I}$。控制输入 $(0.15,0.05)^{\mathsf T}$ 与 $(0.08,0.05)^{\mathsf T}$ 每60步切换，状态为上下水箱液位相对工作点的偏差，单位为cm。
+
+共进行116 次独立蒙特卡洛仿真，每次 608 步，包括正常工况36次、正负向大偏置各20次、正负向中偏置各12次、正负向微弱偏置各8次。攻击起点为第50时刻，评估窗为第50至561步，集合更新时刻为127、255、383和511，$\varepsilon=0.001$。双侧先验为 $[-0.35,0.35]$ cm，参考网格为 $\{\pm0.2b_{\max},\pm0.4b_{\max},\pm b_{\max}\}$；补偿幅值上限为1 cm，有效阈值为 $6.25\times10^{-4}$ cm$^2$，已知微扰满足 $|r_t|<0.012$ cm。
+
+对比方法包括NOM、PC-0、PC-95、PC-99.5、HS与FI。PC方法依据最大似然候选更新输出端补偿向量 $\boldsymbol{a}_t=\mathrm{sat}_{a_{\max}}(\hat b\boldsymbol{H}_{\hat k,t})$，不改变主滤波器状态；PC-95和PC-99.5的检测阈值依据200次正常工况蒙特卡洛仿真的最高得分分位点确定，分别为4.12和5.46。补偿幅值上限为 $a_{\max}=1$ cm，有效补偿阈值为 $\eta=6.25\times10^{-4}$ cm$^2$。PC方法中的 $\mathrm{sat}_{a_{\max}}(\cdot)$ 为方向保形的 $\ell_1$ 范数限幅算子。有效补偿步数统计改善下界达到阈值的时刻数。累计条件MSE改善量按式（3）求和，累计实际误差改善量为 $J=\sum_{t\in\mathcal W}(\|\boldsymbol{x}_t-\boldsymbol{m}_t^M\|_{\boldsymbol{W}}^2-\|\boldsymbol{x}_t-\boldsymbol{m}_t^R\|_{\boldsymbol{W}}^2)$，其中 $\mathcal W$ 为评估窗口。
+
+图2(a)显示第508至560时刻。第511时刻两法同步取得方向约束；第515时刻新发包后，HS下界归零并退回NOM，FI仍利用恒定幅值区间抑制偏置。图2(b)为20次正向大偏置仿真的平均累计条件MSE改善下界。跨多轮更新的统计平均表明，FI优势随更新轮次持续累积。图3中，新发送按推论1增强下界，静默期按推论2演化，正、负向样本分别连续有效44步和15步。
 
 **表1　双容液位过程各补偿方法的蒙特卡洛综合性能对比**
 **Table 1　Monte Carlo performance comparison of compensation methods in the two-tank process**
