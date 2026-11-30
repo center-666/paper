@@ -116,17 +116,17 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 % Preserve the required table*[t] source block and keep its contents indivisible.
 % H places this single grouped table at its marked source location in multicols.
 \renewenvironment{table*}[1][t]{\table[H]}{\endtable}
-\renewcommand\normalsize{\@setfontsize\normalsize{9.4bp}{12.8bp}}
-\renewcommand\small{\@setfontsize\small{8.4bp}{11bp}}
-\renewcommand\footnotesize{\@setfontsize\footnotesize{8.3bp}{10.2bp}}
-\renewcommand\scriptsize{\@setfontsize\scriptsize{8.3bp}{10.2bp}}
+\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{14.2bp}}
+\renewcommand\small{\@setfontsize\small{9bp}{12bp}}
+\renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
+\renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
 \makeatother
 \hypersetup{hidelinks,pdfauthor={},pdftitle={基于幅值区间的事件触发偏置补偿方法}}
 \setcounter{secnumdepth}{-1}
 \ctexset{section={format=\centering\heiti\fontsize{12}{16}\selectfont,beforeskip=10pt,afterskip=5pt},subsection={format=\heiti\fontsize{10.5}{14}\selectfont,beforeskip=7pt,afterskip=3pt}}
 \setstretch{1.0}\normalsize
 \setlength{\columnsep}{16mm}\setlength{\multicolsep}{5pt}\tolerance=2600
-\flushbottom\flushcolumns\setlength{\emergencystretch}{1.5em}\setlength{\parindent}{2em}\setlength{\parskip}{1pt plus .2pt}
+\raggedbottom\raggedcolumns\setlength{\emergencystretch}{1.5em}\setlength{\parindent}{2em}\setlength{\parskip}{1pt plus .2pt}
 \setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
 \setlength{\intextsep}{0pt}
@@ -159,6 +159,12 @@ def build_pdf(text: str, out: Path) -> None:
     english = body[english_start:]
     body = body[:reference_start]
     body, exhibits = parse_exhibits(body)
+    # Float the compact architecture above the final problem-objective paragraph,
+    # allowing it to use the lower part of page 2 instead of leaving a large gap.
+    architecture_key = next(key for key, value in exhibits.items() if "architecture.pdf" in value)
+    body = body.replace(architecture_key, "")
+    objective = body.index("本文的设计目标")
+    body = body[:objective] + architecture_key + "\n\n" + body[objective:]
     algorithm = re.search(r"(?ms)^\*\*算法1.*?^\*\*输出\*\*[^\n]*", body)
     if algorithm:
         title, details = algorithm.group().split("\n", 1)
@@ -179,15 +185,16 @@ def build_pdf(text: str, out: Path) -> None:
     en_title = english.splitlines()[0].removeprefix("## ")
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{8.7}{9.5}\selectfont\setlength{\parskip}{0pt}\raggedright "
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.2}{10.8}\selectfont\setlength{\parskip}{0pt}\raggedright "
                  + md_to_latex(references) + r"\par}\end{multicols}"
                  + r"\par\noindent\begin{minipage}{\textwidth}\centering\fontsize{8.3}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{12}\selectfont " + md_to_latex(en_title) + r"\par}\smallskip "
                  + r"Author(s): \underline{\hspace{40mm}}\par "
-                 + r"Affiliation(s): \underline{\hspace{60mm}}\par\smallskip\raggedright\fontsize{8.3}{9.8}\selectfont "
+                 + r"Affiliation(s): \underline{\hspace{60mm}}\par\end{minipage}\par\smallskip "
+                 + r"\setlength{\columnsep}{7mm}\begin{multicols}{2}\raggedright\fontsize{9.2}{11.4}\selectfont "
                  + r"\textbf{Abstract:} " + md_to_latex(en_abstract)
                  + r"\par\smallskip\textbf{Key words:} " + md_to_latex(en_keywords)
-                 + r"\par\end{minipage}\end{document}")
+                 + r"\par\end{multicols}\end{document}")
     tex = out.parent / "manuscript_submission_final.tex"
     tex.write_text(LATEX_PREAMBLE + title_block + latex_body + latex_end, encoding="utf8")
     for _ in range(2):

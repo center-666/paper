@@ -245,10 +245,6 @@ def decay():
     save(fig,"decay_2panel")
 
 if __name__ == "__main__":
-    architecture()
-    dynamics()
-    # Figures 3 and 4 are frozen for this final pass; preserve their exact files.
-    OUT.mkdir(exist_ok=True)
-    for stem in ("separation_bounds", "decay_2panel"):
-        for ext in ("pdf", "png"):
-            shutil.copy2(ROOT / f"submission_evidence/v12_figures/{stem}.{ext}", OUT / f"{stem}.{ext}")
+    from final_architecture import draw
+    draw(save)
+    # Figures 2–4 remain untouched; this task only regenerates Figure 1.

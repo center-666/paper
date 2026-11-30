@@ -71,6 +71,13 @@ def main():
                   r"$\boldsymbol{\mu}_t^{\theta,-}$ 为先验条件状态均值，$\boldsymbol{\mu}_t^{\theta,+}$ 为后验条件状态均值")
     s = s.replace(r"$\nu_t$ 仅在发送时定义。",
                   r"$\nu_t=z_t-\boldsymbol{C}\boldsymbol{m}_t^-$ 称为名义新息，仅在发送时定义。")
+    # Keep the final algorithm step concise and readable while preserving its output rule.
+    lines = s.splitlines()
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith("5.") and r"\boldsymbol{m}_t^R" in line:
+            lines[i] = r"5. ??FI?HS??????????????????????? $\boldsymbol{m}_t^R=\boldsymbol{m}_t^M-\boldsymbol{a}_t$?????????????????????????"
+            break
+    s = "\n".join(lines)
     assert s[s.index("## 参考文献"):s.index("## Interval-Based Compensation")] == refs
     assert len(re.findall(r"^\[\d+\]", refs, re.M)) == 27
     OUT.write_text(s.rstrip() + "\n", encoding="utf8")
