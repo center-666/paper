@@ -26,6 +26,35 @@ def md_to_latex(text: str) -> str:
                           input=text, encoding="utf8", check=True, stdout=subprocess.PIPE).stdout
 
 
+def validate_source(text: str) -> None:
+    if "??" in text:
+        raise ValueError("The manuscript source contains an encoding placeholder.")
+
+    expected_figures = [
+        "submission_evidence/final_figures/architecture.png",
+        "submission_evidence/final_figures/two_tank_dynamics.png",
+        "submission_evidence/final_figures/mean_cumulative_gain.png",
+        "submission_evidence/final_figures/decay_2panel.png",
+    ]
+    figure_paths = re.findall(r"!\[\]\(([^)]+\.png)\)", text)
+    if figure_paths != expected_figures:
+        raise ValueError(f"Unexpected figure order or count: {figure_paths}")
+    for image_path in figure_paths:
+        if not (ROOT / image_path).is_file() or not (ROOT / Path(image_path).with_suffix(".pdf")).is_file():
+            raise FileNotFoundError(f"Both PNG and vector PDF are required for {image_path}")
+
+    if text.count("**图") != 4 or text.count("**Fig.") != 4:
+        raise ValueError("The final source must contain four bilingual figure captions.")
+    if text.count("**表") != 2 or text.count("**Table") != 2:
+        raise ValueError("The final source must contain two bilingual table captions.")
+    if "separation_bounds" in text:
+        raise ValueError("The superseded two-case separation figure is still referenced.")
+
+    references = text.split("## 参考文献", 1)[1].split("## Interval-Based Compensation", 1)[0]
+    if len(re.findall(r"^\[\d+\]", references, flags=re.M)) != 27:
+        raise ValueError("The final source must retain all 27 references.")
+
+
 def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
     exhibits: dict[str, str] = {}
     lines = text.splitlines()
@@ -185,16 +214,16 @@ def build_pdf(text: str, out: Path) -> None:
     en_title = english.splitlines()[0].removeprefix("## ")
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.2}{10.8}\selectfont\setlength{\parskip}{0pt}\raggedright "
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.5}{11.7}\selectfont\setlength{\parskip}{0pt}\raggedright "
                  + md_to_latex(references) + r"\par}\end{multicols}"
                  + r"\par\noindent\begin{minipage}{\textwidth}\centering\fontsize{8.3}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{12}\selectfont " + md_to_latex(en_title) + r"\par}\smallskip "
                  + r"Author(s): \underline{\hspace{40mm}}\par "
                  + r"Affiliation(s): \underline{\hspace{60mm}}\par\end{minipage}\par\smallskip "
-                 + r"\setlength{\columnsep}{7mm}\begin{multicols}{2}\raggedright\fontsize{9.2}{11.4}\selectfont "
+                 + r"\noindent\begin{minipage}{\textwidth}\raggedright\fontsize{10}{13}\selectfont "
                  + r"\textbf{Abstract:} " + md_to_latex(en_abstract)
                  + r"\par\smallskip\textbf{Key words:} " + md_to_latex(en_keywords)
-                 + r"\par\end{multicols}\end{document}")
+                 + r"\par\end{minipage}\end{document}")
     tex = out.parent / "manuscript_submission_final.tex"
     tex.write_text(LATEX_PREAMBLE + title_block + latex_body + latex_end, encoding="utf8")
     for _ in range(2):
@@ -392,13 +421,46 @@ def build_docx(text: str, output: Path) -> None:
         doc.save(output)
 
 
+def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
+    doc = Document(docx_path)
+    word_text = [paragraph.text for paragraph in doc.paragraphs]
+    word_text.extend(
+        paragraph.text
+        for table in doc.tables
+        for row in table.rows
+        for cell in row.cells
+        for paragraph in cell.paragraphs
+    )
+    if any("??" in value for value in word_text):
+        raise ValueError("The generated DOCX contains an encoding placeholder.")
+    if len(doc.tables) != 2 or len(doc.inline_shapes) != 4:
+        raise ValueError(
+            f"The generated DOCX should contain two tables and four figures, "
+            f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
+        )
+
+    extracted = subprocess.run(
+        ["pdftotext", str(pdf_path), "-"],
+        check=True,
+        capture_output=True,
+        encoding="utf8",
+    ).stdout
+    if "??" in extracted:
+        raise ValueError("The generated PDF contains an encoding placeholder.")
+    if not extracted.strip() or len(extracted.split("\f")) < 2:
+        raise ValueError("The generated PDF has no extractable multi-page text.")
+
+
 def main() -> None:
     text = SOURCE.read_text(encoding="utf8")
+    validate_source(text)
     with TemporaryDirectory(prefix="paper2-final-build-") as temp_name:
         temporary_pdf = Path(temp_name) / "manuscript_submission_final.pdf"
         build_pdf(text, temporary_pdf)
-        (ROOT / "manuscript_submission_final.pdf").write_bytes(temporary_pdf.read_bytes())
+        output_pdf = ROOT / "manuscript_submission_final.pdf"
+        output_pdf.write_bytes(temporary_pdf.read_bytes())
     build_docx(text, ROOT / "manuscript_submission_final.docx")
+    validate_outputs(ROOT / "manuscript_submission_final.docx", output_pdf)
 
 
 if __name__ == "__main__":

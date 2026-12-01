@@ -1,4 +1,7 @@
-"""Rebuild the v12 figures directly from frozen records."""
+# /// script
+# dependencies = ["matplotlib>=3.8", "numpy>=1.26", "pillow>=10"]
+# ///
+"""Rebuild the final figures directly from frozen records."""
 import csv
 import json
 import re
@@ -132,86 +135,108 @@ def dynamics():
     rows = [row for row in rows if 508 <= int(row["t"]) <= 560]
     t = np.array([int(row["t"]) for row in rows])
     nom, hs, fi = [[float(row[k]) for row in rows] for k in ("M0_cm","M2_cm","M3_cm")]
-    sent = t[[bool(int(row["sent"])) for row in rows]]
-    fig = plt.figure(figsize=(7.0,3.65))
-    fig.subplots_adjust(top=.86)
-    layout = fig.add_gridspec(2,1,left=.12,right=.98,bottom=.14,top=.91,hspace=.95)
-    top = layout[0].subgridspec(2,1,height_ratios=(6,1),hspace=.10)
-    ax = fig.add_subplot(top[0])
-    ax.plot(t,nom,color=NOM,lw=1.3,ls="-.",marker="^",ms=4.2,mfc="white",
-            markevery=(0,3),label="名义估计器 NOM",zorder=2)
-    ax.plot(t,hs,color=HS,lw=1.5,ls="--",marker="s",ms=4.0,mfc="white",
-            markevery=(1,3),label="半空间法 HS",zorder=3)
-    ax.plot(t,fi,color=FI,lw=1.9,marker="o",ms=3.8,markevery=(2,3),
-            label="区间法 FI",zorder=4)
-    ax.set(xlim=(508,560),ylim=(.06,.34),ylabel=r"$\|\boldsymbol{\delta}_t^+-\boldsymbol{a}_t\|_2\ /\ \mathrm{cm}$")
-    ax.tick_params(axis="x",labelbottom=False)
-    for event in (511,515):
-        ax.axvline(event,color="#9AA2AA",ls="--",lw=.7)
-    ax.text(511.3,.332,"511 同步更新",ha="left",va="top",fontsize=8,
-            bbox=dict(fc="white",ec="none",pad=.8))
-    ax.text(516,.07,"515 HS 失效退回 NOM",ha="left",va="bottom",fontsize=8)
-    ax.legend(loc="lower center",bbox_to_anchor=(.5,1.02),ncol=3,borderaxespad=.3,frameon=False)
+    sent_from_csv = t[[bool(int(row["sent"])) for row in rows]]
+    source = record("strong_positive", 0)
+    sent_from_record = np.array([item[0] for item in source["public"]
+                                 if item[1] and 508 <= item[0] <= 560], dtype=int)
+    assert np.array_equal(sent_from_csv, sent_from_record), "Figure send markers must match the frozen public record."
 
-    grid(ax)
-    strip = fig.add_subplot(top[1])
-    strip.vlines(sent,0,.95,lw=1.4,color=DRIFT)
-    strip.set(xlim=(508,560),ylim=(0,1),xticks=[510,520,530,540,550,560],
-              yticks=[],xlabel=r"时刻 $t$")
-    strip.tick_params(direction="in",top=True,right=True,length=3.5,width=.8)
-    strip.text(-.07,.32,"发送",transform=strip.transAxes,ha="right",fontsize=8)
+    sample_t = np.arange(508, 561)
+    sample_bounds = np.asarray(source["bounds"])[508:561, :2] * 1000
+    assert len(t) == len(sample_t) and np.array_equal(t, sample_t)
+    eta = .625
+    fig, axes = plt.subplots(2, 1, figsize=(7.0, 4.35), sharex=True,
+                             gridspec_kw={"height_ratios": [1.05, 1.0], "hspace": .12})
+    fig.subplots_adjust(left=.145, right=.985, top=.88, bottom=.13)
+    ax_top, ax_bounds = axes
 
-    strip.text(.5,-2.7,"(a)",transform=strip.transAxes,ha="center",va="top",fontsize=8)
-    ax = fig.add_subplot(layout[1])
-    mean = np.mean([np.maximum(np.array(record("strong_positive",i)["bounds"])[50:562,:2],0).cumsum(axis=0)
-                    for i in range(20)],axis=0)
-    assert np.all(mean[:255-50] == 0), "Pre-255 annotation must match the frozen records."
-    ax.plot(range(50,562),mean[:,0],ls="--",lw=1.5,color=HS,marker="s",
-            ms=3.2,mfc="white",markevery=25,label="HS")
-    ax.plot(range(50,562),mean[:,1],lw=1.9,color=FI,marker="o",
-            ms=3.0,markevery=25,label="FI")
-    for update in (255,383,511):
-        ax.axvline(update,color="#C5CBD1",ls="--",lw=.55,alpha=.6)
-        ax.text(update,.98,str(update),transform=ax.get_xaxis_transform(),va="top",ha="center",fontsize=7,color="#777777")
-    ax.set(xlim=(240,561),xticks=[250,300,350,400,450,500,550],xlabel=r"时刻 $t$",
-           ylabel=r"平均累计改善下界 / cm$^2$")
-    ax.text(.5,-.40,"(b)",transform=ax.transAxes,ha="center",va="top",fontsize=8)
-    pre_update = ax.text(265,.113,r"$t<255$ 时两法未启动",ha="left",va="top",fontsize=8)
-    ax.legend(loc="upper left",bbox_to_anchor=(.02,.78),ncol=2)
+    ax_top.plot(t, nom, color="#9E9E9E", lw=2.0, label="名义估计器 NOM", zorder=2)
+    key_indices = {int(np.where(t == event)[0][0]) for event in (511, 515)}
+    hs_markers = sorted(set(range(1, len(t), 6)) | key_indices)
+    ax_top.plot(t, hs, color="#C62828", lw=1.5, ls="--", marker="s", ms=4.0,
+                mfc="white", markevery=hs_markers, label="半空间法 HS", zorder=3)
+    ax_top.plot(t, fi, color="#1565C0", lw=2.0, marker="o", ms=3.5,
+                markevery=4, label="区间法 FI", zorder=4)
+    for event in sent_from_record:
+        ax_top.axvline(event, color="#9AA2AA", ls=":", lw=.7, alpha=.45, zorder=1)
+        ax_bounds.axvline(event, color="#9AA2AA", ls=":", lw=.7, alpha=.45, zorder=1)
+    ax_top.scatter(sent_from_record, np.full(len(sent_from_record), .98), marker="v",
+                   s=22, color="#4A5568", transform=ax_top.get_xaxis_transform(),
+                   clip_on=False, label="发送时刻", zorder=6)
+    ax_top.set(xlim=(508, 560), ylim=(.12, .33),
+               ylabel=r"$\|\boldsymbol{\delta}_t^+-\boldsymbol{a}_t\|_2\ /\ \mathrm{cm}$")
+    ax_top.tick_params(axis="x", labelbottom=False)
+    ax_top.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
+    ax_top.annotate("511：方向约束更新", xy=(511, fi[511-508]), xytext=(512.5, .315),
+                    arrowprops=dict(arrowstyle="->", lw=.75, color="#56616D"),
+                    fontsize=7.5, ha="left", va="center",
+                    bbox=dict(facecolor="white", edgecolor="none", alpha=.88, pad=1.2))
+    ax_top.legend(loc="lower center", bbox_to_anchor=(.5, 1.02), ncol=4,
+                  columnspacing=1.2, handlelength=2.0, frameon=False)
+    ax_top.text(.5, .025, "(a)", transform=ax_top.transAxes, ha="center", va="bottom",
+                fontsize=8, color="#333333")
+    grid(ax_top)
+
+    start, end = 515, 558
+    ax_bounds.axvspan(start, end, color="#DCEAF5", alpha=.48, lw=0, zorder=0)
+    ax_bounds.axhline(0, color="#333333", lw=.7, zorder=2)
+    ax_bounds.plot(sample_t, sample_bounds[:, 0], color="#C62828", ls="--", lw=1.6,
+                   label="半空间法 HS", zorder=3)
+    ax_bounds.plot(sample_t, sample_bounds[:, 1], color="#1565C0", lw=1.9, marker="o",
+                   ms=3.2, markevery=3, label="区间法 FI", zorder=4)
+    ax_bounds.axhline(eta, color="#D97706", ls=":", lw=1.8,
+                      label=r"有效阈值 $\eta=0.625$", zorder=5)
+    ax_bounds.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
+    ax_bounds.annotate("515 后 HS 下界归零", xy=(515, sample_bounds[515-508, 0]),
+                       xytext=(519, 5.0), arrowprops=dict(arrowstyle="->", lw=.75, color="#56616D"),
+                       fontsize=7.5, ha="left", va="center",
+                       bbox=dict(facecolor="white", edgecolor="none", alpha=.90, pad=1.2))
+    ax_bounds.text(553.5, 1.25, r"$\eta=0.625$", color="#B85C00", fontsize=7.5,
+                   ha="right", va="bottom", bbox=dict(facecolor="white", edgecolor="none", pad=.7))
+    ax_bounds.text(526.5, 22.0, "FI 连续有效 44 步", color="#315C7D", fontsize=7.5,
+                   ha="center", va="center", bbox=dict(facecolor="white", edgecolor="none", alpha=.82, pad=1.0))
+    ax_bounds.set(xlim=(508, 560), ylim=(-2.5, 29),
+                  xticks=[510, 520, 530, 540, 550, 560],
+                  xlabel=r"时刻 $t$",
+                  ylabel=r"条件 MSE 改善下界 / $(10^{-3}\ \mathrm{cm}^2)$")
+    ax_bounds.legend(loc="upper right", ncol=2, frameon=False, columnspacing=1.0)
+    ax_bounds.text(.5, .025, "(b)", transform=ax_bounds.transAxes, ha="center", va="bottom",
+                   fontsize=8, color="#333333")
+    grid(ax_bounds)
+    save(fig, "two_tank_dynamics")
+
+
+def mean_cumulative_gain():
+    records = [record("strong_positive", index) for index in range(20)]
+    cumulative = [np.maximum(np.asarray(item["bounds"])[50:562, :2], 0).cumsum(axis=0)
+                  for item in records]
+    mean = np.mean(cumulative, axis=0)
+    time = np.arange(50, 562)
+    assert np.all(mean[:255-50] == 0), "Pre-255 values in the frozen records must remain zero."
+
+    fig, ax = plt.subplots(figsize=(7.0, 2.8))
+    fig.subplots_adjust(left=.13, right=.985, top=.91, bottom=.22)
+    ax.plot(time, mean[:, 0], ls="--", lw=1.6, color="#C62828", marker="s",
+            ms=3.0, mfc="white", markevery=28, label="半空间法 HS")
+    ax.plot(time, mean[:, 1], lw=2.0, color="#1565C0", marker="o",
+            ms=3.0, markevery=28, label="区间法 FI")
+    for update in (255, 383, 511):
+        ax.axvline(update, color="#AEB7C0", ls="--", lw=.75, alpha=.75, zorder=1)
+        ax.text(update, .98, str(update), transform=ax.get_xaxis_transform(),
+                va="top", ha="center", fontsize=7.5, color="#59636E",
+                bbox=dict(facecolor="white", edgecolor="none", pad=.4))
+    ax.set(xlim=(240, 561), xticks=[250, 300, 350, 400, 450, 500, 550],
+           xlabel=r"时刻 $t$", ylabel=r"平均累计条件 MSE 改善下界 / $\mathrm{cm}^2$")
+    pre_update = ax.text(265, .06, r"$t<255$：两法未启动", ha="left", va="bottom",
+                         fontsize=7.5, bbox=dict(facecolor="white", edgecolor="none", pad=.8))
+    ax.legend(loc="upper left", ncol=2, frameon=False)
     grid(ax)
-    # Reject overlap with the 255 update label before exporting.
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     update_255 = next(item for item in ax.texts if item.get_text() == "255")
-    a, b = pre_update.get_window_extent(renderer), update_255.get_window_extent(renderer)
-    assert not a.overlaps(b), "Pre-255 annotation overlaps the update label."
-    save(fig,"two_tank_dynamics")
-
-def separation():
-    fig, axes = plt.subplots(1,2,figsize=(7.0,2.35),sharey=True)
-    fig.subplots_adjust(left=.085,right=.98,top=.94,bottom=.42,wspace=.16)
-    for ax,(group,lo,hi,start,count) in zip(axes,[
-        ("strong_positive",508,561,515,44),("strong_negative",380,404,386,15)]):
-        source=record(group,0)
-        t=np.arange(lo,hi+1)
-        vals=np.asarray(source["bounds"])[t,:2]*1000
-        ax.axvspan(start,start+count-1,color="#EEF3F8",alpha=.6,lw=0)
-        for boundary in (start,start+count-1):
-            ax.axvline(boundary,color="#ADB5BD",ls="--",lw=.65)
-        ax.axhline(0,color=NOM,lw=.55)
-        ax.plot(t,vals[:,1],"-o",color=FI,lw=1.6,ms=2.4,markevery=2,label="FI 下界")
-        ax.plot(t,vals[:,0],"--",color=HS,lw=1.6,label="HS 下界")
-        ax.axhline(.625,color="#D97706",ls=":",lw=1.35,label=r"有效阈值 $\eta$")
-        sends=[v[0] for v in source["public"] if v[1] and lo<=v[0]<=hi]
-        ax.scatter(sends,[30.2]*len(sends),marker="v",s=12,color=DRIFT,label="发送时刻")
-        ax.set(xlim=(lo,hi),ylim=(-3.0,32),xlabel=r"时刻 $t$")
-        ax.text(.5,-.35,"(a)" if start==515 else "(b)",transform=ax.transAxes,ha="center",va="top",fontsize=8)
-        ax.text(.70,.66,f"第 {start} 时刻 HS 归零\nFI 连续有效 {count} 步",transform=ax.transAxes,
-                ha="center",va="center",fontsize=7.5,bbox=dict(fc="white",ec="#CFD8DF",lw=.55,pad=2.6))
-        grid(ax)
-    axes[0].set_ylabel(r"改善下界 / $(10^{-3}\ \mathrm{cm}^2)$")
-    fig.legend(*axes[0].get_legend_handles_labels(),loc="lower center",bbox_to_anchor=(.53,.015),ncol=4)
-    save(fig,"separation_bounds")
+    assert not pre_update.get_window_extent(renderer).overlaps(update_255.get_window_extent(renderer)), \
+        "The pre-update annotation must not overlap the 255 label."
+    save(fig, "mean_cumulative_gain")
 
 def decay():
     rows=table(ROOT/"robustness_exploration/drift_summary.csv")
@@ -247,4 +272,8 @@ def decay():
 if __name__ == "__main__":
     from final_architecture import draw
     draw(save)
-    # Figures 2–4 remain untouched; this task only regenerates Figure 1.
+    dynamics()
+    mean_cumulative_gain()
+    decay()
+    for stale in (OUT / "separation_bounds.pdf", OUT / "separation_bounds.png"):
+        stale.unlink(missing_ok=True)
