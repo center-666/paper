@@ -1,18 +1,16 @@
-﻿# Final Manuscript Audit
+# Final Manuscript Audit
 
-- Final outputs: `manuscript_submission_final.md`, `.docx`, `.pdf`, and `submission_evidence/final_figures/`.
-- The frozen v12 source and all 27 references remain unchanged. Equations and registered experiment values are preserved.
-- Figure 1 is a vector control diagram with labeled sensor, channel and receiver regions, the authenticated event path, post-trigger payload attack, shared-center feedback, FI history input and compensated estimate.
-- Added short reading guides explain the unit bias response, compatibility likelihood, simultaneous coverage argument, amplitude-interval projection, HS/FI difference and safe compensation step size.
-- Experiment sections state the independent trajectory as the sample unit and define comparison rules and metrics before interpreting results. Table notes explain the denominators, paired intervals and end-of-window persistence.
-- The drift audit denominator is explicit: over 12 trajectories, static FI and FI-d each have 1,202 nonzero compensation steps in the evaluation window; exceedances are 28/1,202 (2.3%) and 0/1,202.
-- The final PDF is 11 A4 pages. The page count was allowed to grow to keep the added explanations and figure captions readable. The English abstract follows the references in a single full-width block. The closing page contains the abstract and keywords without splitting the abstract heading from its text.
-- Figure 2 combines the representative residual-bias trace and its certified lower bound on aligned time axes. Figure 3 is recomputed from the twenty frozen positive-large-bias records. The obsolete two-panel separation figure was removed, and its negative-bias case is described in the text.
-- Table 2 contains only the early- and late-onset large-bias groups. Zero-start results for weak-bias and nominal conditions are stated in its note. Table 1 labels its 64-run column as cumulative conditional-MSE degradation and distinguishes it from actual cumulative error improvement.
-- The drift figure note and Section 4.3 both state that static FI and FI-d each have 1,202 checks. The counts are 28/1,202 and 0/1,202, respectively.
-- The final PDF and representative figure pages were rendered to PNG and visually checked for chart labels, caption order, table content, overlap and unexpected page breaks. The last page keeps the English title, author fields and abstract together in a single full-width block. Some lower-page space remains because these end-matter items do not fill a page.
+- Final outputs are `manuscript_submission_final.md`, `.docx`, `.pdf`, and three figure pairs in `submission_evidence/final_figures/`. The PDF contains 10 A4 pages.
+- Figure 4 and Section 4.3 were removed from the manuscript and document layout. The figure builder now generates only Figures 1–3, and the final-figure directory contains no decay-test figure assets. An automated manuscript check rejects residual Section 4.3, Figure 4, FI-d, drift-relaxation or 1,202-check references.
+- The numeral substring `4.3` still occurs inside preserved DOI data such as `2024.3427005`; the removal check targets section headings and figure citations and leaves DOI metadata unchanged.
+- The 27 bibliography entries retain the frozen v12 bibliographic content. Their numbering is tab-aligned with a hanging indent in DOCX and PDF. PDF entries are left-aligned, and DOI strings are emitted as breakable URL tokens.
+- The Chinese abstract ends with the 29.75 ms result. The English abstract contains 190 words and reports the same retained-case claims.
+- Auxiliary notation precedes Lemma 1. Lemma 1, Lemma 2, Property 1, Theorems 1–2 and Corollaries 1–2 separate statements, proofs and explanatory remarks. Section 3.1 explicitly defines the interval endpoints and orders adjoint propagation, HS and FI.
+- Figure 2 uses the verified residual trace and frozen bounds. Its vertical range includes the 511–514 drop, the 511 update is visually distinguished from transmission markers, subplot labels sit in clear corners and the η label points to the threshold line. Figure 3 uses the 20 frozen positive-large-bias records, with its legend above the axes.
+- The 116-run and 130-run sample counts and reported results were checked against the existing records. The second case states the large-bias magnitude 0.25, and the 200-run threshold calibration is described as offline normal-condition simulation.
+- All three figures, two tables, reference pages and English title block were rendered and inspected. The PDF build log contains no overfull boxes or missing-character warnings. The DOCX contains three figures and two tables. The final output contains no `??` placeholder.
 
-Validation commands:
+Validation commands
 
 ```text
 uv run --script reviews/paper2_stage8_deepening/code/build_final_figures.py

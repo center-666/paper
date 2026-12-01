@@ -163,18 +163,19 @@ def dynamics():
     ax_top.scatter(sent_from_record, np.full(len(sent_from_record), .98), marker="v",
                    s=22, color="#4A5568", transform=ax_top.get_xaxis_transform(),
                    clip_on=False, label="发送时刻", zorder=6)
-    ax_top.set(xlim=(508, 560), ylim=(.12, .33),
+    ax_top.set(xlim=(508, 560), ylim=(.06, .33),
                ylabel=r"$\|\boldsymbol{\delta}_t^+-\boldsymbol{a}_t\|_2\ /\ \mathrm{cm}$")
     ax_top.tick_params(axis="x", labelbottom=False)
     ax_top.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
-    ax_top.annotate("511：方向约束更新", xy=(511, fi[511-508]), xytext=(512.5, .315),
+    ax_top.annotate("511 更新", xy=(511, fi[511-508]), xytext=(512.5, .315),
                     arrowprops=dict(arrowstyle="->", lw=.75, color="#56616D"),
                     fontsize=7.5, ha="left", va="center",
                     bbox=dict(facecolor="white", edgecolor="none", alpha=.88, pad=1.2))
     ax_top.legend(loc="lower center", bbox_to_anchor=(.5, 1.02), ncol=4,
                   columnspacing=1.2, handlelength=2.0, frameon=False)
-    ax_top.text(.5, .025, "(a)", transform=ax_top.transAxes, ha="center", va="bottom",
-                fontsize=8, color="#333333")
+    ax_top.text(.015, .97, "(a)", transform=ax_top.transAxes, ha="left", va="top",
+                fontsize=8, color="#333333",
+                bbox=dict(facecolor="white", edgecolor="none", alpha=.85, pad=.5))
     grid(ax_top)
 
     start, end = 515, 558
@@ -188,11 +189,13 @@ def dynamics():
                       label=r"有效阈值 $\eta=0.625$", zorder=5)
     ax_bounds.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
     ax_bounds.annotate("515 后 HS 下界归零", xy=(515, sample_bounds[515-508, 0]),
-                       xytext=(519, 5.0), arrowprops=dict(arrowstyle="->", lw=.75, color="#56616D"),
+                       xytext=(509.5, 4.2), arrowprops=dict(arrowstyle="->", lw=.75, color="#56616D"),
                        fontsize=7.5, ha="left", va="center",
                        bbox=dict(facecolor="white", edgecolor="none", alpha=.90, pad=1.2))
-    ax_bounds.text(553.5, 1.25, r"$\eta=0.625$", color="#B85C00", fontsize=7.5,
-                   ha="right", va="bottom", bbox=dict(facecolor="white", edgecolor="none", pad=.7))
+    ax_bounds.annotate(r"$\eta=0.625$", xy=(526, eta), xytext=(524.5, 1.65),
+                       arrowprops=dict(arrowstyle="->", lw=.7, color="#B85C00"),
+                       color="#B85C00", fontsize=7.5, ha="left", va="bottom",
+                       bbox=dict(facecolor="white", edgecolor="none", pad=.6))
     ax_bounds.text(526.5, 22.0, "FI 连续有效 44 步", color="#315C7D", fontsize=7.5,
                    ha="center", va="center", bbox=dict(facecolor="white", edgecolor="none", alpha=.82, pad=1.0))
     ax_bounds.set(xlim=(508, 560), ylim=(-2.5, 29),
@@ -200,8 +203,9 @@ def dynamics():
                   xlabel=r"时刻 $t$",
                   ylabel=r"条件 MSE 改善下界 / $(10^{-3}\ \mathrm{cm}^2)$")
     ax_bounds.legend(loc="upper right", ncol=2, frameon=False, columnspacing=1.0)
-    ax_bounds.text(.5, .025, "(b)", transform=ax_bounds.transAxes, ha="center", va="bottom",
-                   fontsize=8, color="#333333")
+    ax_bounds.text(.015, .97, "(b)", transform=ax_bounds.transAxes, ha="left", va="top",
+                   fontsize=8, color="#333333",
+                   bbox=dict(facecolor="white", edgecolor="none", alpha=.85, pad=.5))
     grid(ax_bounds)
     save(fig, "two_tank_dynamics")
 
@@ -215,7 +219,7 @@ def mean_cumulative_gain():
     assert np.all(mean[:255-50] == 0), "Pre-255 values in the frozen records must remain zero."
 
     fig, ax = plt.subplots(figsize=(7.0, 2.8))
-    fig.subplots_adjust(left=.13, right=.985, top=.91, bottom=.22)
+    fig.subplots_adjust(left=.13, right=.985, top=.82, bottom=.22)
     ax.plot(time, mean[:, 0], ls="--", lw=1.6, color="#C62828", marker="s",
             ms=3.0, mfc="white", markevery=28, label="半空间法 HS")
     ax.plot(time, mean[:, 1], lw=2.0, color="#1565C0", marker="o",
@@ -229,7 +233,7 @@ def mean_cumulative_gain():
            xlabel=r"时刻 $t$", ylabel=r"平均累计条件 MSE 改善下界 / $\mathrm{cm}^2$")
     pre_update = ax.text(265, .06, r"$t<255$：两法未启动", ha="left", va="bottom",
                          fontsize=7.5, bbox=dict(facecolor="white", edgecolor="none", pad=.8))
-    ax.legend(loc="upper left", ncol=2, frameon=False)
+    ax.legend(loc="lower center", bbox_to_anchor=(.5, 1.02), ncol=2, frameon=False)
     grid(ax)
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
@@ -238,42 +242,8 @@ def mean_cumulative_gain():
         "The pre-update annotation must not overlap the 255 label."
     save(fig, "mean_cumulative_gain")
 
-def decay():
-    rows=table(ROOT/"robustness_exploration/drift_summary.csv")
-    fig,axes=plt.subplots(1,2,figsize=(7.0,2.25),gridspec_kw={"width_ratios":[1.85,1.0],"wspace":.32})
-    fig.subplots_adjust(left=.085,right=.98,bottom=.29,top=.94)
-    counts=[]
-    for method,style,color,label in [("M3","-o",FI,"静态 FI"),("M3_rho","--s",DRIFT,"漂移松弛 FI-d")]:
-        series=sorted((int(v["scenario"][-2:]),float(v["useful_steps_mean"]),int(v["drift_window_violations"]))
-                      for v in rows if v["method"]==method and v["group"]=="strong_positive" and v["scenario"].startswith("decay_"))
-        decay_pct,steps,exceed=zip(*series)
-        axes[0].plot(decay_pct,steps,style,color=color,lw=1.6,ms=3.5,
-                     mfc=color if method=="M3" else "white",label=label)
-        axes[0].annotate(f"{steps[-1]:.1f}",xy=(50,steps[-1]),xytext=(-3,12 if method=="M3" else -10),
-                         textcoords="offset points",ha="right",fontsize=8,color=FI if method=="M3" else "#222222")
-        counts.append(exceed[-1])
-    ax=axes[0]
-    ax.set(xlim=(-2,53),ylim=(10,48),xticks=[0,10,20,30,40,50],
-           xlabel="偏置总衰减比例 / %",ylabel="平均有效补偿步数")
-    ax.text(.5,-.39,"(a)",transform=ax.transAxes,ha="center",va="top",fontsize=8)
-    ax.legend(loc="lower left")
-    grid(ax)
-    ax=axes[1]
-    ax.bar(0,counts[0],width=.36,color="#D98880",edgecolor="#922B21",lw=1.0,hatch="///")
-    if counts[1]==0:
-        ax.hlines(0,.82,1.18,color=FI,lw=2.4,clip_on=False)
-    for x,v in enumerate(counts):
-        ax.text(x,v+1.2,f"{v} 次",ha="center",fontsize=8,color=HS if x==0 else FI)
-    ax.set(xlim=(-.5,1.5),ylim=(0,34),xticks=[0,1],xticklabels=["静态 FI","FI-d"],ylabel="下界越界次数")
-    ax.text(.5,-.39,"(b)",transform=ax.transAxes,ha="center",va="top",fontsize=8)
-    grid(ax)
-    save(fig,"decay_2panel")
-
 if __name__ == "__main__":
     from final_architecture import draw
     draw(save)
     dynamics()
     mean_cumulative_gain()
-    decay()
-    for stale in (OUT / "separation_bounds.pdf", OUT / "separation_bounds.png"):
-        stale.unlink(missing_ok=True)

@@ -1,6 +1,6 @@
 # 基于幅值区间的事件触发偏置补偿方法
 
-**摘要：**　针对单传感器随机事件触发远程状态估计中量测数据触发发送后遭受未知起点与未知幅值恒定偏置攻击的问题，提出一种非侵入式输出端幅值区间安全补偿方法。首先，基于发送量测与静默事件的混合条件分布建立线性偏置解耦模型，并借助因果参考预测似然比构造满足全更新时刻覆盖的相容参数集，利用对数似然的分段严格凹性求解线性方向误差约束。其次，将方向约束反演为逐起点的恒定偏置幅值区间以保留跨发送步的幅值相关性，证明了传统半空间传播失效后固定幅值区间传播仍保持正误差投影下界的充分条件，揭示了同向发送强化与静默期衰减的演化特性，进而设计了满足输出限幅的单步安全补偿律。最后，在双容液位过程与弱不稳定二维系统上的蒙特卡洛仿真表明：所提方法无需离线正常样本阈值标定，在相容集同时覆盖事件上可保证逐时刻条件均方误差非恶化；大偏置工况下，其有效补偿步数较半空间法分别提升近4倍与20倍以上，单次608步仿真平均耗时仅29.75 ms，且在偏置缓慢衰减下引入漂移松弛可有效消除低于标称下界的越界现象。
+**摘要：**　针对单传感器随机事件触发远程状态估计中量测数据触发发送后遭受未知起点与未知幅值恒定偏置攻击的问题，提出一种非侵入式输出端幅值区间安全补偿方法。首先，基于发送量测与静默事件的混合条件分布建立线性偏置解耦模型，并借助因果参考预测似然比构造满足全更新时刻覆盖的相容参数集，利用对数似然的分段严格凹性求解线性方向误差约束。其次，将方向约束反演为逐起点的恒定偏置幅值区间以保留跨发送步的幅值相关性，证明了传统半空间传播失效后固定幅值区间传播仍保持正误差投影下界的充分条件，揭示了同向发送强化与静默期衰减的演化特性，进而设计了满足输出限幅的单步安全补偿律。最后，在双容液位过程与弱不稳定二维系统上的蒙特卡洛仿真表明：所提方法无需离线正常样本阈值标定，在相容集同时覆盖事件上可保证逐时刻条件均方误差非恶化；大偏置工况下，其有效补偿步数较半空间法分别提升近4倍与20倍以上，单次608步仿真平均耗时仅29.75 ms。
 
 **关键词：**　随机事件触发；远程状态估计；恒定偏置；幅值区间；条件均方误差
 
@@ -58,7 +58,9 @@ g(y_t-c_t)=1-\exp[-Z(y_t-c_t)^2/2],\quad Z>0. \tag{2}
 $$
 触发随机数独立于状态、过程噪声和量测噪声。
 
-**假设2**　发送事件 $\gamma_t$ 在偏置注入前，由未受攻击的当前量测按式（2）产生。事件位、中心、时钟和记录顺序可由通信接口核验，且上行数据帧无丢包可靠到达。$\gamma_t=0$ 是传感端报告的可信静默事件，不由接收端将缺失数据包推断而来。攻击从未知采样时刻 $k$ 开始，仅在 $\gamma_t=1$ 时向上行量测数据加入同一个未知偏置 $b\in[l,u]$，其中 $l\leqslant0\leqslant u$。双侧对称先验记为 $[-b_{\max},b_{\max}]$，单侧先验记为 $[0,b_{\max}]$。本文不考虑事件触发检验前的量测修改。
+**假设2**　发送事件 $\gamma_t$ 在偏置注入前，由未受攻击的当前量测按式（2）产生。事件位、触发中心、时钟及记录顺序可由通信接口核验，且上行数据帧可靠到达。$\gamma_t=0$ 表示传感端报告的可信静默事件。攻击从未知时刻 $k$ 开始，仅在 $\gamma_t=1$ 时向上行量测注入同一未知恒定偏置 $b\in[l,u]$，其中 $l\leqslant0\leqslant u$。
+
+本文采用双侧先验 $[-b_{\max},b_{\max}]$ 或单侧先验 $[0,b_{\max}]$。不考虑事件触发检验前的量测修改。
 
 补偿器读取历史观测信息
 $$\mathcal H_t=\{(c_s,\gamma_s,\gamma_sz_s):0\leqslant s\leqslant t\},$$
@@ -89,55 +91,69 @@ $$
 
 ### 2.1　事件条件分布与线性偏置响应
 
-第1.2节给出条件MSE目标；本节推导偏置响应的线性递推。
+安全补偿首先需要描述恒定偏置如何经过事件触发滤波器进入状态估计。
 
-**引理1**　在给定历史观测信息 $\mathcal H_{t-1}$ 和当前时刻已知参考偏移 $r_t$ 的条件下，固定真参数 $\theta=(k,b)$。其中 $\boldsymbol{\mu}_t^{\theta,-}$ 为先验条件状态均值。令 $\xi_t^\theta=\boldsymbol{C}(\boldsymbol{\mu}_t^{\theta,-}-\boldsymbol{m}_t^-)$、$\beta_{k,t}=b\mathbf{1}_{\{t\geqslant k\}}$，并记
+在给定历史观测信息 $\mathcal H_{t-1}$ 与已知偏移 $r_t$ 时，固定攻击参数 $\theta=(k,b)$。记
 $$
-S_t=\boldsymbol{C}\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}+R,\qquad \nu_t=z_t-\boldsymbol{C}\boldsymbol{m}_t^-.
+\begin{aligned}
+\xi_t^\theta&=\boldsymbol C(\boldsymbol\mu_t^{\theta,-}-\boldsymbol m_t^-),\qquad
+\beta_{k,t}=b\mathbf 1_{\{t\geqslant k\}},\\
+S_t&=\boldsymbol C\boldsymbol P_t^-\boldsymbol C^{\mathsf T}+R,\qquad
+\nu_t=z_t-\boldsymbol C\boldsymbol m_t^-.
+\end{aligned}
 $$
-$\nu_t$ 为名义新息，仅在发送时定义。相对于发送量测与静默事件构成的混合条件分布，发送量测的联合密度与静默事件概率分别为
+其中 $\nu_t$ 仅在发送时定义，$\phi_{S_t}$ 表示方差为 $S_t$ 的零均值高斯密度。记 $\boldsymbol F_t$ 为闭环状态转移矩阵，$\boldsymbol H_{k,t}$ 为起点 $k$ 对应的单位偏置响应，并令 $\boldsymbol H_{k,-1}=\boldsymbol 0$。
+
+**引理1（事件条件分布与偏置响应解耦）**　在假设1–2下，发送和静默记录的混合条件分布满足
 $$
 \begin{aligned}
 p_{\theta,t}(1,\nu_t)
  &=\phi_{S_t}(\nu_t-\beta_{k,t}-\xi_t^\theta)\\
  &\quad{}\times g(\nu_t-\beta_{k,t}-r_t),\\
 p_{\theta,t}(0)
- &=(1+ZS_t)^{-1/2}\\
- &\quad{}\times\exp\!\left[-\frac{(\xi_t^\theta-r_t)^2}{2(S_t+Z^{-1})}\right],
+ &=(1+ZS_t)^{-1/2}
+ \\
+ &\quad{}\times\exp\!\left[-\frac{(\xi_t^\theta-r_t)^2}{2(S_t+Z^{-1})}\right].
 \end{aligned}\tag{4}
 $$
-其中 $\phi_S$ 为方差 $S$ 的零均值高斯密度。沿用第1.1节定义的增益 $\boldsymbol{K}_{\gamma_t,t}$，记闭环状态转移矩阵
-$$
-\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}.\tag{5}
-$$
-则名义估计与真参数条件均值之差满足
-$$
-\boldsymbol{\delta}_t^+=\boldsymbol{F}_t\boldsymbol{\delta}_{t-1}^+
-+\gamma_t\boldsymbol{K}_{1,t}b\mathbf{1}_{\{t\geqslant k\}}.
-$$
-令 $\boldsymbol{H}_{k,-1}=\boldsymbol{0}$。式（6）表明，攻击幅值只作为单位响应的比例因子；触发历史与系统动态均包含在 $\boldsymbol{H}_{k,t}$ 中。单位偏置响应满足
+
+估计偏差及单位响应的递推关系为
 $$
 \begin{aligned}
-\boldsymbol{H}_{k,t}&=\boldsymbol{F}_t\boldsymbol{H}_{k,t-1}+\gamma_t\boldsymbol{K}_{1,t}\mathbf{1}_{\{t\geqslant k\}},\\
-\boldsymbol{\delta}_t^+&=b\boldsymbol{H}_{k,t}.
+\boldsymbol F_t&=(\boldsymbol I-\boldsymbol K_{\gamma_t,t}\boldsymbol C)\boldsymbol A,\\
+\boldsymbol\delta_t^+&=\boldsymbol F_t\boldsymbol\delta_{t-1}^+
+ +\gamma_t\boldsymbol K_{1,t}b\mathbf 1_{\{t\geqslant k\}},
+\end{aligned}\tag{5}
+$$
+
+$$
+\begin{aligned}
+\boldsymbol H_{k,t}&=\boldsymbol F_t\boldsymbol H_{k,t-1}
+ +\gamma_t\boldsymbol K_{1,t}\mathbf 1_{\{t\geqslant k\}},\\
+\boldsymbol\delta_t^+&=b\boldsymbol H_{k,t}.
 \end{aligned}\tag{6}
 $$
 
-式（4）描述接收端记录的条件分布，式（6）描述同一记录下偏置如何传入估计；前者用于检验参数，后者用于传播风险约束。
-
-**证明**　发送分支中，给定 $\gamma_t=1$、接收量测和候选参数后，触发因子仅依赖已知量测与中心，不依赖隐藏状态，故在贝叶斯后验归一化中消去，发送更新仍是方差 $R$ 的高斯量测更新。静默分支令 $e=y_t-\boldsymbol{C}\boldsymbol{m}_t^-\sim\mathcal N(\xi_t^\theta,S_t)$。配方得
+**证明**　发送分支给定量测后，触发因子只依赖已知量测和中心，在贝叶斯后验中消去，故仍为方差 $R$ 的高斯量测更新。静默分支令 $e_t=y_t-\boldsymbol C\boldsymbol m_t^-\sim\mathcal N(\xi_t^\theta,S_t)$。配方得
 $$
 \begin{aligned}
-&\frac{(e-\xi_t^\theta)^2}{S_t}+Z(e-r_t)^2\\
-&\quad=\frac{(e-\bar e_t)^2}{V_t}
-+\frac{(\xi_t^\theta-r_t)^2}{S_t+Z^{-1}}.
+\frac{(e_t-\xi_t^\theta)^2}{S_t}+Z(e_t-r_t)^2
+&=\frac{(e_t-\bar e_t)^2}{V_t}\\
+&\quad{}+\frac{(\xi_t^\theta-r_t)^2}{S_t+Z^{-1}},\\
+V_t&=(S_t^{-1}+Z)^{-1},\\
+\bar e_t&=V_t(\xi_t^\theta/S_t+Zr_t).
 \end{aligned}
 $$
-其中 $V_t=(S_t^{-1}+Z)^{-1}$、$\bar e_t=V_t(\xi_t^\theta/S_t+Zr_t)$。对第一项积分后，归一化常数为 $(1+ZS_t)^{-1/2}$，得到式（4）的静默概率；这等价于在 $c_t$ 处以方差 $R+Z^{-1}$ 作虚拟量测更新[1]。由于两估计共享协方差和同一已知控制输入 $\boldsymbol{B}\boldsymbol{u}_{t-1}$，相减后控制项抵消，按发送与静默两种更新分别代入即可得到式（5）、（6）。证毕。
+
+对第一项积分得到静默概率中的归一化常数 $(1+ZS_t)^{-1/2}$，从而得到式（4）。该静默更新等价于在 $c_t$ 处以方差 $R+Z^{-1}$ 进行虚拟量测更新[1]。
+
+发送与静默更新使用相同的控制输入，作差后控制项抵消，代入更新式即得式（5）–（6）。证毕。
+
+式（4）给出接收端可见记录的条件分布，式（5）–（6）则描述同一记录下的偏置传播。因而，未知幅值仅作为单位响应的比例因子，触发历史与系统动态均包含在 $\boldsymbol H_{k,t}$ 中。
 
 ### 2.2　联合似然相容参数集与分段严格凹性
 
-式（6）给出线性偏置响应；本节据观测历史筛选参数并提取方向约束。
+引理1给出已知参数下的偏置响应。本节进一步检验观测历史与哪些候选攻击参数相容，并据此提取方向约束。
 
 令 $O_t$ 表示第 $t$ 时刻的观测记录，即静默分支的事件位，或发送分支的事件位与接收量测。给定参数 $\theta=(k,b)$，由式（4）得到条件密度 $p_{\theta,t}(O_t\mid\mathcal H_{t-1},r_t)$，并设 $\Theta=\{0,1,\ldots\}\times[l,u]$。历史观测序列的联合密度为
 $$
@@ -154,7 +170,7 @@ $$
 \ln\frac{q^{(t)}}{p_0^{(t)}}+\ln\varepsilon\right\}.
 $$
 
-**引理2（相容参数集的同时覆盖性）**　对固定真参数 $\theta$，任意有限预设更新时刻集合 $\mathcal T_q$ 均满足
+**引理2（相容参数集的同时覆盖性）**　在假设1–2下，设 $q_t$ 为逐时刻条件归一化的因果参考预测密度，$\mathcal C_t(\varepsilon)$ 由式（7）定义。对固定真参数 $\theta$ 及任意有限预设更新时刻集合 $\mathcal T_q$，有
 $$
 \Pr_\theta\{\exists t\in\mathcal T_q:\theta\notin\mathcal C_t(\varepsilon)\}\leqslant\varepsilon.\tag{8}
 $$
@@ -171,15 +187,19 @@ $$
 
 引理2控制预设更新时刻集合上的联合遗漏概率，因果参考预测分布 $q_t$ 则为似然比较提供逐时刻归一化基准。
 
-**性质1（对数似然的分段严格凹性）**　固定起点 $k$ 后，候选滤波均值和量测偏移关于标量 $b$ 呈仿射关系，发送与静默高斯项的对数似然均为凹二次函数。当 $k$ 后至少有一次发送时，每个受攻击发送时刻还含触发项
+**性质1（对数似然的分段严格凹性）**　固定候选起点 $k$ 后，累计对数似然在触发似然奇异点切分所得的每个开子区间上严格凹。若起点之后没有发送，则似然与偏置幅值 $b$ 无关，且单位响应为零。
+
+**证明**　固定起点后，候选滤波均值与量测偏移关于 $b$ 呈仿射关系，故发送、静默分支的高斯对数似然项均为凹二次函数。每个受攻击发送时刻还包含触发项
 $$
-\ln\left[1-\exp\left(-\frac Z2(\nu_s-r_s-b)^2\right)\right].
+\ln\left[1-\exp\left(-\frac Z2(\nu_s-r_s-b)^2\right)\right],
 $$
-该项在 $b=\nu_s-r_s$ 处趋于 $-\infty$。令 $\chi_s=Z(\nu_s-r_s-b)^2/2>0$。由 $\chi_s''=Z$、$(\chi_s')^2=2Z\chi_s$，对触发项关于 $b$ 求二阶导得
+其在 $b=\nu_s-r_s$ 处趋于 $-\infty$。令 $\chi_s=Z(\nu_s-r_s-b)^2/2>0$，则 $\chi_s''=Z$、$(\chi_s')^2=2Z\chi_s$，触发项关于 $b$ 的二阶导数为
 $$
-Z\,\frac{e^{\chi_s}(1-2\chi_s)-1}{(e^{\chi_s}-1)^2}<0.
+Z\,\frac{e^{\chi_s}(1-2\chi_s)-1}{(e^{\chi_s}-1)^2}.
 $$
-这是因为 $\psi(\chi)=e^\chi(1-2\chi)-1$ 满足 $\psi(0)=0$ 且 $\psi'(\chi)=-e^\chi(1+2\chi)<0$（$\chi>0$）。因此，将幅值区间按触发似然奇异点切分后，累计对数似然在每个开子区间上严格凹；求上确界只需比较端点的单侧极限与子区间内部可能存在的唯一驻点。若起点之后没有发送，则似然与 $b$ 无关，且该起点的单位响应为零。
+令 $\psi(\chi)=e^\chi(1-2\chi)-1$，有 $\psi(0)=0$ 及 $\psi'(\chi)=-e^\chi(1+2\chi)<0$（$\chi>0$），故 $\psi(\chi_s)<0$，触发项严格凹。若起点后没有发送，则既无触发项，单位响应也恒为零。证毕。
+
+因此，一维幅值搜索只需在各开子区间比较端点的单侧极限和可能存在的唯一内点驻点。
 
 相容集边界含触发概率产生的非凸对数项，不能直接代入状态递推。为得到可传播的线性条件，在更新时刻 $\tau\in\mathcal T_q$，先由最大似然参数估计 $(\hat k,\hat b)$ 计算 $\hat{\boldsymbol\delta}_\tau=\hat b\boldsymbol H_{\hat k,\tau}$，再按 $\|\hat{\boldsymbol\delta}_\tau\|_\infty$ 归一化得到候选方向 $\boldsymbol d_\tau$。若该偏差向量为零，则跳过本次方向提取。对非零方向依次检验
 $$
@@ -224,7 +244,7 @@ $$
 
 ### 3.1　伴随方向与幅值区间传播
 
-第2.2节给出方向下界；本节说明其传播并比较两种传播方式。
+方向约束可立即用于当前估计，但还需沿闭环动态传播，以判断其在后续时刻是否仍能保证正投影。
 
 取集合更新时刻 $\tau\in\mathcal T_q$ 及其方向约束 $\boldsymbol d_\tau^{\mathsf T}\boldsymbol W\boldsymbol\delta_\tau^+\geqslant\zeta_\tau$。为把这一约束沿系统动态传到后续时刻，先定义状态转移乘积：对 $j>i$，令 $\boldsymbol\Phi_{j,i}=\boldsymbol F_j\cdots\boldsymbol F_{i+1}$，并令 $\boldsymbol\Phi_{i,i}=\boldsymbol I$。当 $\boldsymbol F_j$ 非奇异时，对 $j\geqslant i\geqslant\tau$ 定义伴随传播方向
 $$
@@ -240,11 +260,11 @@ $$
 因此 $\boldsymbol F_t=(\boldsymbol I-\boldsymbol K_{\gamma_t,t}\boldsymbol C)\boldsymbol A$ 可逆当且仅当 $\boldsymbol A$ 可逆。第4节两个算例的离散状态矩阵均非奇异，满足这一条件。式（6）的单位响应仍按系统动态正向递推，不需要求逆；求逆只用于传播投影方向。
 
 沿用第2.2节定义的方向响应投影 $s_{k,\tau}$，以下固定候选起点 $k\leqslant\tau$ 传播其幅值区间。
-首次方向检验前，各起点的偏置幅值区间取先验 $I_{k,\tau^-}=[l,u]$；若已有区间，则沿用此前的收紧结果。由第2.2节得到的方向约束，对该起点只需保留满足 $b s_{k,\tau}\geqslant\zeta_\tau$ 的幅值：
+首次检验前，各候选起点的先验幅值区间为 $I_{k,\tau^-}=[l,u]$。由方向约束保留满足 $b s_{k,\tau}\geqslant\zeta_\tau$ 的幅值：
 $$
 I_{k,\tau}=\{b\in I_{k,\tau^-}:b s_{k,\tau}\geqslant\zeta_\tau\}.\tag{9}
 $$
-若 $s_{k,\tau}>0$，约束提高区间下端；若 $s_{k,\tau}<0$，约束降低区间上端；若 $s_{k,\tau}=0$，该起点不满足正投影约束。记非空区间对应的起点集合为 $\mathcal K_\tau$。
+将所得闭区间端点记为 $I_{k,\tau}=[L_{k,\tau},U_{k,\tau}]$。若 $s_{k,\tau}>0$，约束提高区间下端；若 $s_{k,\tau}<0$，约束降低区间上端；若 $s_{k,\tau}=0$，该起点不满足正投影约束。仅保留非空区间对应的候选起点，构成 $\mathcal K_\tau$。
 
 先看状态空间半空间法（HS）。令
 $$
@@ -261,29 +281,26 @@ $$
 \underline\zeta_t(\boldsymbol d_t)=
 \min_{k\in\mathcal K_\tau}\min\{L_{k,\tau}q_{k,t},U_{k,\tau}q_{k,t}\}.\tag{10}
 $$
-这是因为固定起点下 $bq_{k,t}$ 关于 $b$ 为线性函数，区间内最小值必在端点取得。两次集合更新之间各起点区间保持不变，单位响应按式（6）正向递推，伴随方向按上式传播；因此静默时刻也可计算沿用约束的投影下界。到新的集合更新时刻，再利用新方向收紧幅值区间。
+这是因为固定起点下 $bq_{k,t}$ 关于 $b$ 为线性函数，区间内最小值必在端点取得。两次集合更新之间，各起点的幅值区间保持不变，单位响应按式（6）正向递推，伴随方向按上式传播；因此静默时刻也可计算已有约束的投影下界。若将方向乘以正标量，其对应投影和下界须同步缩放。在多轮更新中，新认证方向可与既有未失效方向并行传播，逐时刻择优取用。
 
 ### 3.2　严格性能分离条件与动力学演化特性
 
-定理1比较同一可信观测历史在时刻 $\tau$ 得到的同一方向约束，之后只考察这条旧约束的传播。记每次发送在伴随方向上的新增投影为 $h_i$，并定义
+定理1考察由时刻 $\tau$ 的可信观测历史得到的同一方向约束在后续时刻的传播。记每次发送在伴随方向上的新增投影为 $h_i$，并定义
 $$
 \begin{aligned}
 A_{\tau,t}&=\sum_{i=\tau+1}^t|h_i|,\\
 G_{\tau,t}&=\sum_{i=\tau+1}^th_i.
 \end{aligned}\tag{11}
 $$
-若方向按正数缩放，相关投影和下界须同步缩放。
-
+为刻画固定幅值区间传播相对于更新时投影的保留比例，定义
+$$
+\rho_{\tau,t}=\min_{k\in\mathcal K_\tau}\left(1+\frac{G_{\tau,t}}{s_{k,\tau}}\right).
+$$
 **定理1**　设时刻 $\tau$ 的相容起点集合 $\mathcal K_\tau$ 非空，且各保留区间内的参数满足 $bs_{k,\tau}\geqslant\zeta_\tau>0$。若
 $$
 \zeta_\tau+\sum_{i=\tau+1}^t\min\{lh_i,uh_i\}\leqslant0,\tag{12}
 $$
-且
-$$
-\rho_{\tau,t}=
-\min_{k\in\mathcal K_\tau}\left(1+\frac{G_{\tau,t}}{s_{k,\tau}}\right)>0,\tag{13}
-$$
-则半空间法（HS）对该旧方向已不能保证正投影下界，而固定幅值区间法（FI）的投影下界仍不小于 $\zeta_\tau\rho_{\tau,t}>0$。结论针对既有约束的传播；新的集合更新可能使任一方法重新获得正方向约束。
+且 $\rho_{\tau,t}>0$，则半空间法（HS）对该旧方向已不能保证正投影下界，而固定幅值区间法（FI）的投影下界仍不小于 $\zeta_\tau\rho_{\tau,t}>0$。
 
 **证明**　HS允许每次发送单独选择 $b_i\in[l,u]$，故逐项取最小值所得下界正是式（12）左端。双侧对称先验 $[-b_{\max},b_{\max}]$ 时，该下界为 $\zeta_\tau-b_{\max}A_{\tau,t}$；单侧先验 $[0,b_{\max}]$ 时，仅 $h_i<0$ 的项产生扣减。
 
@@ -300,41 +317,57 @@ $$
 &=(bs_{k,\tau})\left(1+\frac{G_{\tau,t}}{s_{k,\tau}}\right).
 \end{aligned}
 $$
-根据 $bs_{k,\tau}\geqslant\zeta_\tau$ 和式（13）的正比例因子条件，对全部保留起点取最小值即可得到结论。证毕。
+根据 $bs_{k,\tau}\geqslant\zeta_\tau$ 和 $\rho_{\tau,t}>0$，对全部保留起点取最小值即可得到结论。证毕。
 
-定理1说明两种传播方法保留的信息不同：HS逐拍放宽幅值，可能组合出与恒定偏置模型不相容的最坏情形；FI保留相同起点下的幅值区间。当新发送在伴随方向上的投影满足式（13）时，FI仍保有正下界。
+定理1比较的是一次方向认证后的旧约束。后续集合更新可产生新方向，方法据此重新收紧区间；若旧方向仍有效，则可与新方向并行传播。
 
-**推论1（同向发送）**　若 $G_{\tau,t}$ 与所有 $s_{k,\tau}$ 同号，则 $\rho_{\tau,t}\geqslant1$，FI下界不低于 $\zeta_\tau$。若对所有 $k\in\mathcal K_\tau$ 均有 $G_{\tau,t}/s_{k,\tau}>0$，则下界严格增加。补偿幅值仍须满足定理2的输出限幅。
+**推论1（同向发送）**　若 $G_{\tau,t}$ 与所有 $s_{k,\tau}$ 同号，则 $\rho_{\tau,t}\geqslant1$，FI下界不低于 $\zeta_\tau$。若对所有 $k\in\mathcal K_\tau$ 均有 $G_{\tau,t}/s_{k,\tau}>0$，则下界严格增加。
 
-**推论2（静默期下界演化）**　若 $(\tau,t]$ 内没有新数据包，所有 $h_i=0$，于是 $G_{\tau,t}=0$、$\rho_{\tau,t}=1$，FI的投影下界保持不小于 $\zeta_\tau$。若方向未归一化，且沿用该方向，记 $D_t=\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol d_t$。由伴随传播关系和定理2，
+**证明**　由 $\rho_{\tau,t}$ 的定义，同号时各比例因子不小于1；若比值严格为正，则各因子严格大于1。证毕。
+
+同向发送时，新增投影不会削弱已认证的误差投影下界。
+
+令 $D_t=\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol d_t$，并记 $\underline\Delta_t=\underline\zeta_t(\boldsymbol d_t)^2/D_t$ 为第3.3节定理2给出的条件MSE改善下界。
+
+**推论2（静默期下界演化）**　若 $(\tau,t]$ 内无数据包发送且沿用未归一化的伴随传播方向，则
 $$
-\begin{aligned}
-D_t&=\boldsymbol d_\tau^{\mathsf T}\boldsymbol W\boldsymbol\Phi_{t,\tau}^{-1}\boldsymbol W^{-1}\boldsymbol\Phi_{t,\tau}^{-\mathsf T}\boldsymbol W\boldsymbol d_\tau,\\
-\underline\Delta_t&=\frac{\underline\zeta_t(\boldsymbol d_t)^2}{D_t}
-\geqslant\frac{\zeta_\tau^2}{D_t}.
-\end{aligned}
+\underline\zeta_t(\boldsymbol d_t)\geqslant\zeta_\tau,
+\qquad
+\underline\Delta_t\geqslant\frac{\zeta_\tau^2}{D_t}.
 $$
-因此，静默期间偏差投影可沿伴随方向保持，而条件MSE改善下界还受方向加权范数 $D_t$ 影响；$D_t$ 增大时，该保证按其倒数减小。
+
+**证明**　静默时各 $h_i=0$，故 $G_{\tau,t}=0$ 且由定义 $\rho_{\tau,t}=1$。伴随传播关系给出 $\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol\Phi_{t,\tau}=\boldsymbol d_\tau^{\mathsf T}\boldsymbol W$，从而
+$$
+D_t=\boldsymbol d_\tau^{\mathsf T}\boldsymbol W\boldsymbol\Phi_{t,\tau}^{-1}
+\boldsymbol W^{-1}\boldsymbol\Phi_{t,\tau}^{-\mathsf T}\boldsymbol W\boldsymbol d_\tau.
+$$
+由定理1和定理2的二次下界表达，得到推论中的两个不等式。证毕。
+
+因此，静默期间伴随投影保持不变；若系统动力学使 $D_t$ 增大，条件MSE改善下界将按 $1/D_t$ 减小。
 
 **例1**　考虑标量系统（$n=1$），取 $A=C=W=1$、$R=1$、$Q=0.5$、$P_0=1$，连续两个时刻均发送，增益为0.5。第一个时刻 $H_{0,0}=0.5$。令已有方向约束为 $d_0=1$、$\zeta_0=0.25$，幅值先验为 $[-1,1]$，则式（9）给出 $b\in[0.5,1]$。第二个时刻 $F_1=0.5$、$H_{0,1}=0.75$、$d_1=2$，新增投影 $h_1=1$。同一情形下，HS下界为 $-0.75$，FI下界为 $+0.75$。取 $a_1=0.375$（$\lambda=0.1875$），满足 $|a_1|\leqslant1$，由式（3）可知条件MSE改善至少为 $0.140625$。
 
 ### 3.3　单步安全补偿律与复杂度分析
 
-第3.1–3.2节建立了可传播的正投影下界；本节据此证明单步补偿安全。
+可传播的正投影下界给出补偿方向与步长的安全范围；本节据此构造单步补偿律。
 
 式（3）把补偿带来的风险变化分成两项：沿估计偏差方向移动可降低误差，补偿幅值过大则会增加误差。下面选择补偿方向与已认证方向一致，并用投影下界与输出幅值上限共同确定步长。
 
+记 $D_t=\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol d_t$。
+
 **定理2**　若方向 $\boldsymbol d_t$ 对所有相容参数均满足 $\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol\delta_t^+\geqslant\underline\zeta_t(\boldsymbol d_t)>0$，取补偿量 $\boldsymbol a_t=\lambda\boldsymbol d_t$，其中
 $$
-\begin{aligned}
-D_t&=\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol d_t,\\
-\lambda&=\min\left\{
+\lambda=\min\left\{
 \frac{\underline\zeta_t(\boldsymbol d_t)}{D_t},
 \frac{a_{\max}}{\|\boldsymbol d_t\|_1}
-\right\},\qquad a_{\max}>0.
-\end{aligned}\tag{14}
+\right\},\qquad a_{\max}>0.\tag{13}
 $$
-则 $\|\boldsymbol a_t\|_1\leqslant a_{\max}$，且在真参数属于相容集时，当前时刻条件均方误差严格下降。
+则 $\|\boldsymbol a_t\|_1\leqslant a_{\max}$，且在真参数受相容参数集覆盖的事件上，
+$$
+\Delta_t(\boldsymbol a_t\mid\theta)\geqslant
+\boldsymbol a_t^{\mathsf T}\boldsymbol W\boldsymbol a_t>0,
+$$
+即当前时刻条件均方误差严格下降。
 
 **证明**　由式（3）和方向约束，
 $$
@@ -362,7 +395,7 @@ $$
 1. 对 $t=0,1,\ldots$，按第1.1节及式（5）、（6）更新名义估计、协方差和各起点单位响应。
 2. 传播已有方向：$\boldsymbol d_t^{\mathsf T}\boldsymbol W=\boldsymbol d_{t-1}^{\mathsf T}\boldsymbol W\boldsymbol F_t^{-1}$。若按正标量重标方向，则同步缩放投影约束。
 3. 若 $t\in\mathcal T_q$，检验新方向。仅当相容参数集中所有低投影参数均被排除时，才收紧各起点区间并保留该方向。
-4. 按式（10）计算各方向下界。对下界为正的方向，按式（14）生成限幅补偿，并用定理2的二次下界计算条件MSE改善下界；选择下界最大的FI补偿量，否则令 $\boldsymbol a_t=\boldsymbol 0$。
+4. 按式（10）计算各方向下界。对下界为正的方向，按式（13）生成限幅补偿，并用定理2的二次下界计算条件MSE改善下界；选择下界最大的FI补偿量，否则令 $\boldsymbol a_t=\boldsymbol 0$。
 5. 比较FI与HS可行方案的条件MSE改善下界，采用下界较大方案对应的补偿量，并计算输出端估计 $\boldsymbol m_t^R=\boldsymbol m_t^M-\boldsymbol a_t$。
 
 **输出**　输出端补偿估计 $\boldsymbol m_t^R$。
@@ -385,12 +418,12 @@ $$
 
 共进行116次独立蒙特卡洛仿真，每次608步。其中36次为正常工况，40次为正、负向大偏置，24次为正、负向中偏置，16次为微弱偏置。攻击从第50时刻开始，评估窗口为第50至561步；相容集在第127、255、383和511时刻更新，显著性水平 $\varepsilon=0.001$。双侧偏置先验为 $[-0.35,0.35]$ cm，参考幅值为 $\{\pm0.2b_{\max},\pm0.4b_{\max},\pm b_{\max}\}$。补偿幅值上限为 $a_{\max}=1$ cm，有效步阈值为 $\eta=6.25\times10^{-4}$ cm$^2$，已知参考微扰满足 $|r_t|<0.012$ cm。
 
-对比方法为名义估计器NOM、点补偿PC-0/PC-95/PC-99.5、半空间法HS和区间法FI。PC方法按最大似然参数生成点补偿，并通过 $\mathrm{sat}_{a_{\max}}(\cdot)$ 限制补偿幅值；PC-95与PC-99.5的阈值由200条正常开发轨迹标定，分别为4.12和5.46。有效补偿步数是评估窗口内条件MSE改善下界不低于 $\eta$ 的时刻数。表1的“累计条件MSE恶化”统计累计条件改善量为负的轨迹数；实际累计改善量 $J$ 则按真实状态轨迹计算：
+对比方法为名义估计器NOM、点补偿PC-0/PC-95/PC-99.5、半空间法HS和区间法FI。PC方法按最大似然参数生成点补偿，并通过 $\mathrm{sat}_{a_{\max}}(\cdot)$ 限制补偿幅值；PC-95与PC-99.5的阈值由200次正常工况离线仿真标定，分别为4.12和5.46。有效补偿步数是评估窗口内条件MSE改善下界不低于 $\eta$ 的时刻数。表1的“累计条件MSE恶化”统计累计条件改善量为负的轨迹数，累计实际改善量 $J$ 则由真实状态轨迹计算：
 $$
 J=\sum_{t\in\mathcal W}\left(\|\boldsymbol x_t-\boldsymbol m_t^M\|_{\boldsymbol W}^2-
 \|\boldsymbol x_t-\boldsymbol m_t^R\|_{\boldsymbol W}^2\right),
 $$
-其中 $\mathcal W$ 为评估窗口。因此，条件MSE保证统计与样本实际误差改善是两项不同指标。
+其中 $\mathcal W$ 为评估窗口。前者按条件分布计算，$J$ 按每条样本轨迹的实际状态误差计算。
 
 图2对齐展示一条正向大偏置代表轨迹。图2(a)为输出残余偏差，图2(b)为同一轨迹的条件MSE改善下界，竖虚线对应真实发送时刻。第511时刻更新方向约束后，下一次发送发生在第515时刻；HS下界在该次发送后归零，FI仍超过有效阈值并连续保持44步。正向样本的发送累积作用可从图2(b)直接辨认。负向大偏置代表轨迹在第386时刻发送后，FI连续有效15步，HS则在该次发送后归零。
 
@@ -429,9 +462,9 @@ $$
 $$
 谱半径为 $\rho(\boldsymbol A)=1.02$。其余参数为 $\boldsymbol C=[1,0]$、$\boldsymbol Q=0.05\boldsymbol I$、$R=0.20$、$Z=2$、$\boldsymbol P_0=0.8\boldsymbol I$。偏置先验为 $[0,0.25]$，参考幅值网格为 $\{0.05,0.10,0.25\}$。
 
-共进行130次独立仿真，每次608步。大偏置组有66次，其中56次攻击从 $k=50$ 开始，10次从 $k=96$ 开始；另外16次为幅值0.10的微弱偏置，早、晚起点各8次；48次为正常工况。攻击组评估窗口为 $[k,k+511]$，正常组为 $[50,561]$。相容集更新时刻、$\varepsilon$、$a_{\max}$及$\eta$沿用算例1，参考偏移满足 $r_0=0$、$|r_t|<0.012$。
+共进行130次独立仿真，每次608步。大偏置组（幅值0.25）共66次，其中56次从 $k=50$ 起始，10次从 $k=96$ 起始；另有16次幅值0.10的微弱偏置仿真，早、晚起点各8次，以及48次正常工况仿真。攻击组评估窗口为 $[k,k+511]$，正常组为 $[50,561]$。相容集更新时刻、$\varepsilon$、$a_{\max}$及$\eta$沿用算例1，参考偏移满足 $r_0=0$、$|r_t|<0.012$。
 
-表2只列出大偏置组。有效补偿次数表示至少有一个评估时刻达到有效阈值的仿真条数；平均有效步数是每条轨迹有效时刻数的组内平均；末期有效占比表示评估窗口最后时刻仍达到阈值的轨迹比例。配对改善差按同一轨迹的累计实际误差改善量计算。
+末期有效占比指评估窗口最后时刻仍达到有效阈值的轨迹比例。
 
 **表2　弱不稳定二维系统下FI与HS的蒙特卡洛配对比较**
 **Table 2　Paired Monte Carlo comparison of FI and HS in the weakly unstable system**
@@ -445,80 +478,67 @@ $$
 
 即使利用单侧先验，HS仍会在每次发送时重新取最不利幅值。对同向发送 $h_i>0$，HS从 $[0,0.25]$ 得到的最坏增量为零，无法抵消静默期方向范数增大造成的改善下界衰减。FI则将当前方向约束反演为 $L_{k,\tau}>0$ 的幅值区间下端，每次同向发送可增加至少 $L_{k,\tau}h_i$ 的投影下界。与此机制一致，早、晚期大偏置的平均有效步数分别由HS的3.9和2.7步提高至FI的97.1和89.2步；早期组有33/56条轨迹在评估窗口结束时仍有效。配对改善差的95%置信区间均为正，说明该差异也反映在逐轨迹实际误差改善中。
 
-### 4.3　偏置缓慢衰减下的适应性讨论
-
-从双容正向大偏置工况中选取前12次独立蒙特卡洛仿真，考察偏置在评估窗口内线性衰减至初值50%的情形。图4(a)显示，偏置衰减比例增大时静态FI的平均有效补偿步数下降；最大衰减下虽有单步条件MSE改善低于标称下界，累计条件改善仍非负。
-
-![](submission_evidence/final_figures/decay_2panel.png){width="6.3in"}
-
-**图4　偏置衰减下有效补偿步数与下界越界次数**
-**Fig. 4　Effective compensation steps and lower-bound exceedances under bias decay**
-注：(b)静态FI与FI-d各核验1202个非零补偿步，越界分别为28/1202（2.3%）和0/1202。
-
-令 $\kappa_b$ 为单步偏置漂移幅值上界。50%衰减时取 $\kappa_b=0.175/511\approx3.42\times10^{-4}$ cm/步，并在下游投影下界中扣除漂移余量 $\kappa_b\sum_{s=\tau+1}^t(s-\tau)|h_s|$。12条轨迹的评估窗口内，静态FI与FI-d各自对1202个非零补偿步进行下界核验；静态FI有28次低于标称下界（28/1202，2.3%），FI-d为0/1202，见图4(b)。平均有效补偿步数由18.1步变为16.5步。该余量只处理集合更新后的漂移，尚未纳入更新前历史漂移对上游相容集覆盖的影响，因此这一试验说明的是下游松弛的经验效果，不构成时变偏置下的同时覆盖证明。
-
 ## 5　结束语
 
-本文针对随机事件触发远程估计中的触发后恒定偏置，提出输出端固定幅值区间补偿方法。该方法将可信历史所得方向约束反演为逐起点幅值区间，保留恒定偏置跨发送时刻的相关性，并据正投影下界构造单步条件MSE非恶化补偿。
+本文针对随机事件触发远程状态估计中的触发后恒定偏置，提出一种非侵入式输出端固定幅值区间补偿方法。该方法将可信历史所得方向约束反演为逐起点幅值区间，保留恒定偏置跨发送时刻的相关性，并据正投影下界构造单步条件MSE非恶化补偿。
 
-双容与弱不稳定系统仿真中，大偏置下FI有效补偿步数约为HS的4倍和20倍以上，正常工况无误补偿，攻击轨迹未见累计条件恶化；608步计算平均耗时29.75 ms。50%衰减试验中，FI-d将下游下界越界由28/1202降至0/1202。后续将研究时变偏置的上游覆盖，以及触发前攻击与闭环反馈耦合。
+在双容液位过程和弱不稳定二维系统仿真中，大偏置下FI有效补偿步数约为HS的4倍和20倍以上。正常工况无误补偿，64次大、中偏置试验均未出现累计条件MSE恶化；单次608步计算平均耗时29.75 ms。后续工作将重点研究时变与缓变偏置下的同时覆盖与补偿机制，以及触发检验前攻击与闭环反馈耦合对补偿性能的影响。
 
 ## 参考文献
 
+[1]	HAN D, MO Y, WU J, et al. Stochastic event-triggered sensor schedule for remote state estimation[J]. IEEE Transactions on Automatic Control, 2015, 60(10): 2661–2675. DOI: 10.1109/TAC.2015.2406975.
 
-[1] HAN D, MO Y, WU J, et al. Stochastic event-triggered sensor schedule for remote state estimation[J]. IEEE Transactions on Automatic Control, 2015, 60(10): 2661–2675. DOI: 10.1109/TAC.2015.2406975.
+[2]	吴寒, 丁文杰, 杨文. 基于新息的网络化系统高效量化编码通信方法[J]. 华东理工大学学报（自然科学版）, 2026, 52(4): 543–552. DOI: 10.14135/j.cnki.1006-3080.20251214001.
 
-[2] 吴寒, 丁文杰, 杨文. 基于新息的网络化系统高效量化编码通信方法[J]. 华东理工大学学报（自然科学版）, 2026, 52(4): 543–552. DOI: 10.14135/j.cnki.1006-3080.20251214001.
+[3]	HU Z, CHEN B, WANG R, et al. Multi-sensor state estimation with a sequential stochastic event-triggered mechanism[J]. IEEE Transactions on Signal and Information Processing over Networks, 2025, 11: 342–352. DOI: 10.1109/TSIPN.2025.3546477.
 
-[3] HU Z, CHEN B, WANG R, et al. Multi-sensor state estimation with a sequential stochastic event-triggered mechanism[J]. IEEE Transactions on Signal and Information Processing over Networks, 2025, 11: 342–352. DOI: 10.1109/TSIPN.2025.3546477.
+[4]	SHEN Y, SHUI Y, HU Z, et al. Event-triggered nonlinear state estimation with quantized innovations[J]. Journal of the Franklin Institute, 2025, 362(1): 107339. DOI: 10.1016/j.jfranklin.2024.107339.
 
-[4] SHEN Y, SHUI Y, HU Z, et al. Event-triggered nonlinear state estimation with quantized innovations[J]. Journal of the Franklin Institute, 2025, 362(1): 107339. DOI: 10.1016/j.jfranklin.2024.107339.
+[5]	HU Z Y, CHEN B, WANG R S, et al. Remote state estimation with posterior-based stochastic event-triggered schedule[J]. IEEE Transactions on Automatic Control, 2024, 69(2): 1194–1201. DOI: 10.1109/TAC.2023.3278943.
 
-[5] HU Z Y, CHEN B, WANG R S, et al. Remote state estimation with posterior-based stochastic event-triggered schedule[J]. IEEE Transactions on Automatic Control, 2024, 69(2): 1194–1201. DOI: 10.1109/TAC.2023.3278943.
+[6]	王彩云, 李芳菲. 基于KL散度检测器下的最优线性欺诈攻击[J]. 华东理工大学学报（自然科学版）, 2021, 47(5): 627–634. DOI: 10.14135/j.cnki.1006-3080.20200802001.
 
-[6] 王彩云, 李芳菲. 基于KL散度检测器下的最优线性欺诈攻击[J]. 华东理工大学学报（自然科学版）, 2021, 47(5): 627–634. DOI: 10.14135/j.cnki.1006-3080.20200802001.
+[7]	陈佳玲, 杨文. 基于水印的参数不确定性电力系统攻击检测方法[J]. 华东理工大学学报（自然科学版）, 2025, 51(5): 671–680. DOI: 10.14135/j.cnki.1006-3080.20241227001.
 
-[7] 陈佳玲, 杨文. 基于水印的参数不确定性电力系统攻击检测方法[J]. 华东理工大学学报（自然科学版）, 2025, 51(5): 671–680. DOI: 10.14135/j.cnki.1006-3080.20241227001.
+[8]	SHANG J, YU H, CHEN T. Worst-case stealthy attacks on stochastic event-based state estimation[J]. IEEE Transactions on Automatic Control, 2022, 67(4): 2052–2059. DOI: 10.1109/TAC.2021.3071948.
 
-[8] SHANG J, YU H, CHEN T. Worst-case stealthy attacks on stochastic event-based state estimation[J]. IEEE Transactions on Automatic Control, 2022, 67(4): 2052–2059. DOI: 10.1109/TAC.2021.3071948.
+[9]	GUO Z, ZHOU J, CHEN T. Optimal stochastic event-triggered attack on remote state estimation[J]. Automatica, 2025, 179: 112463. DOI: 10.1016/j.automatica.2025.112463.
 
-[9] GUO Z, ZHOU J, CHEN T. Optimal stochastic event-triggered attack on remote state estimation[J]. Automatica, 2025, 179: 112463. DOI: 10.1016/j.automatica.2025.112463.
+[10]	SONG Y, YE D. Optimal stealthy attack against stochastic event-based scheduling for remote state estimation in cyber-physical systems[J]. International Journal of Robust and Nonlinear Control, 2022, 32(6): 3511–3526. DOI: 10.1002/rnc.5967.
 
-[10] SONG Y, YE D. Optimal stealthy attack against stochastic event-based scheduling for remote state estimation in cyber-physical systems[J]. International Journal of Robust and Nonlinear Control, 2022, 32(6): 3511–3526. DOI: 10.1002/rnc.5967.
+[11]	DENG Y H, YU H, LI Y Z. Stealthy insider attack on stochastic event-triggered scheduler: Dealing with non-Gaussian components[J]. IEEE Transactions on Information Forensics and Security, 2024, 19: 6886–6895. DOI: 10.1109/TIFS.2024.3427005.
 
-[11] DENG Y H, YU H, LI Y Z. Stealthy insider attack on stochastic event-triggered scheduler: Dealing with non-Gaussian components[J]. IEEE Transactions on Information Forensics and Security, 2024, 19: 6886–6895. DOI: 10.1109/TIFS.2024.3427005.
+[12]	XU Q, XIONG J. Scheduler-pointed false data injection attack for event-based remote state estimation[J]. Automatica, 2024, 162: 111523. DOI: 10.1016/j.automatica.2024.111523.
 
-[12] XU Q, XIONG J. Scheduler-pointed false data injection attack for event-based remote state estimation[J]. Automatica, 2024, 162: 111523. DOI: 10.1016/j.automatica.2024.111523.
+[13]	ZHANG L B, SHANG J, WANG Z D, et al. Remote state estimation under stochastic stealthy attacks: Short-term optimization and long-term convergence analysis[J]. IEEE Transactions on Automatic Control, 2026, 71(8): 5382–5396. DOI: 10.1109/TAC.2026.3672354.
 
-[13] ZHANG L B, SHANG J, WANG Z D, et al. Remote state estimation under stochastic stealthy attacks: Short-term optimization and long-term convergence analysis[J]. IEEE Transactions on Automatic Control, 2026, 71(8): 5382–5396. DOI: 10.1109/TAC.2026.3672354.
+[14]	SHANG J, ZHAO D, ZHANG H, et al. Single-dimensional encryption against stealthy attacks on stochastic event-based estimation[J]. IEEE/CAA Journal of Automatica Sinica, 2026, 13(1): 233–235. DOI: 10.1109/JAS.2025.125381.
 
-[14] SHANG J, ZHAO D, ZHANG H, et al. Single-dimensional encryption against stealthy attacks on stochastic event-based estimation[J]. IEEE/CAA Journal of Automatica Sinica, 2026, 13(1): 233–235. DOI: 10.1109/JAS.2025.125381.
+[15]	FRIEDLAND B. Treatment of bias in recursive filtering[J]. IEEE Transactions on Automatic Control, 1969, 14(4): 359–367. DOI: 10.1109/TAC.1969.1099223.
 
-[15] FRIEDLAND B. Treatment of bias in recursive filtering[J]. IEEE Transactions on Automatic Control, 1969, 14(4): 359–367. DOI: 10.1109/TAC.1969.1099223.
+[16]	LI M, HU Y, GUO J. State estimation for linear discrete-time systems with binary-valued quantized innovations against data tampering attacks[J]. Journal of the Franklin Institute, 2024, 361(8): 106817. DOI: 10.1016/j.jfranklin.2024.106817.
 
-[16] LI M, HU Y, GUO J. State estimation for linear discrete-time systems with binary-valued quantized innovations against data tampering attacks[J]. Journal of the Franklin Institute, 2024, 361(8): 106817. DOI: 10.1016/j.jfranklin.2024.106817.
+[17]	LI M, HU Y, GUO J. Fusion state estimation of CPS under quantized observations and tampering attacks[J]. IEEE Sensors Journal, 2024, 24(11): 18232–18243. DOI: 10.1109/JSEN.2024.3393725.
 
-[17] LI M, HU Y, GUO J. Fusion state estimation of CPS under quantized observations and tampering attacks[J]. IEEE Sensors Journal, 2024, 24(11): 18232–18243. DOI: 10.1109/JSEN.2024.3393725.
+[18]	LI M, HU Y, GUO J. Transmission scheduling for remote state estimation with quantized communication against tampering attacks[J]. Ad Hoc Networks, 2025, 178: 103997. DOI: 10.1016/j.adhoc.2025.103997.
 
-[18] LI M, HU Y, GUO J. Transmission scheduling for remote state estimation with quantized communication against tampering attacks[J]. Ad Hoc Networks, 2025, 178: 103997. DOI: 10.1016/j.adhoc.2025.103997.
+[19]	LI M, XUE W, ZHAO Y, et al. Remote state estimation with quantized communication against Markov tampering attack[J]. IEEE Transactions on Signal and Information Processing over Networks, 2026, 12: 452–463. DOI: 10.1109/TSIPN.2026.3672342.
 
-[19] LI M, XUE W, ZHAO Y, et al. Remote state estimation with quantized communication against Markov tampering attack[J]. IEEE Transactions on Signal and Information Processing over Networks, 2026, 12: 452–463. DOI: 10.1109/TSIPN.2026.3672342.
+[20]	LIU J, LI M, GUO J. Remote estimation with binary-switching sensors under tampering attack: Identification-compensated method using quantized communication[J]. Ad Hoc Networks, 2026, 190: 104269. DOI: 10.1016/j.adhoc.2026.104269.
 
-[20] LIU J, LI M, GUO J. Remote estimation with binary-switching sensors under tampering attack: Identification-compensated method using quantized communication[J]. Ad Hoc Networks, 2026, 190: 104269. DOI: 10.1016/j.adhoc.2026.104269.
+[21]	DEGHAT M, UGRINOVSKII V, SHAMES I, et al. Detection and mitigation of biasing attacks on distributed estimation networks[J]. Automatica, 2019, 99: 369–381. DOI: 10.1016/j.automatica.2018.10.052.
 
-[21] DEGHAT M, UGRINOVSKII V, SHAMES I, et al. Detection and mitigation of biasing attacks on distributed estimation networks[J]. Automatica, 2019, 99: 369–381. DOI: 10.1016/j.automatica.2018.10.052.
+[22]	XU H, YANG Y, SHANG J, et al. Integrity attacks on remote estimation with spatial-temporal information sources[J]. Automatica, 2023, 155: 111172. DOI: 10.1016/j.automatica.2023.111172.
 
-[22] XU H, YANG Y, SHANG J, et al. Integrity attacks on remote estimation with spatial-temporal information sources[J]. Automatica, 2023, 155: 111172. DOI: 10.1016/j.automatica.2023.111172.
+[23]	KHAZRAEI A, PAJIĆ M. Attack-resilient state estimation with intermittent data authentication[J]. Automatica, 2022, 138: 110035. DOI: 10.1016/j.automatica.2021.110035.
 
-[23] KHAZRAEI A, PAJIĆ M. Attack-resilient state estimation with intermittent data authentication[J]. Automatica, 2022, 138: 110035. DOI: 10.1016/j.automatica.2021.110035.
+[24]	XU W Y, WANG Z D, HU L, et al. State estimation under joint false data injection attacks: Dealing with constraints and insecurity[J]. IEEE Transactions on Automatic Control, 2022, 67(12): 6745–6753. DOI: 10.1109/TAC.2021.3131145.
 
-[24] XU W Y, WANG Z D, HU L, et al. State estimation under joint false data injection attacks: Dealing with constraints and insecurity[J]. IEEE Transactions on Automatic Control, 2022, 67(12): 6745–6753. DOI: 10.1109/TAC.2021.3131145.
+[25]	CHEN K, SONG H, SHI P, et al. Probability-guaranteed distributed set-membership secure fusion estimation against nonlinear hybrid attacks[J]. IEEE Transactions on Automation Science and Engineering, 2025, 22: 5539–5550. DOI: 10.1109/TASE.2024.3424190.
 
-[25] CHEN K, SONG H, SHI P, et al. Probability-guaranteed distributed set-membership secure fusion estimation against nonlinear hybrid attacks[J]. IEEE Transactions on Automation Science and Engineering, 2025, 22: 5539–5550. DOI: 10.1109/TASE.2024.3424190.
+[26]	ZHANG X Y, YANG G H. Distributed secure state estimation for cyber-physical systems: A residual-exchanging approach under FDI attacks[J]. Journal of the Franklin Institute, 2026, 363(13): 108914. DOI: 10.1016/j.jfranklin.2026.108914.
 
-[26] ZHANG X Y, YANG G H. Distributed secure state estimation for cyber-physical systems: A residual-exchanging approach under FDI attacks[J]. Journal of the Franklin Institute, 2026, 363(13): 108914. DOI: 10.1016/j.jfranklin.2026.108914.
-
-[27] HOWARD S R, RAMDAS A, MCAULIFFE J, et al. Time-uniform, nonparametric, nonasymptotic confidence sequences[J]. The Annals of Statistics, 2021, 49(2): 1055–1080. DOI: 10.1214/20-AOS1991.
+[27]	HOWARD S R, RAMDAS A, MCAULIFFE J, et al. Time-uniform, nonparametric, nonasymptotic confidence sequences[J]. The Annals of Statistics, 2021, 49(2): 1055–1080. DOI: 10.1214/20-AOS1991.
 
 ## Interval-Based Compensation for Constant Bias in Stochastic Event-Triggered Remote Estimation
 
@@ -526,6 +546,6 @@ $$
 
 **Affiliation(s):** ____________________
 
-**Abstract:**　An output-end compensation method based on fixed bias-magnitude intervals is proposed for single-sensor remote state estimation with stochastic event-triggered transmission and post-trigger constant-bias attacks of unknown onset and magnitude. The event-triggered measurement and silence distributions are first combined to derive a linear relation between the conditional estimation error and the unknown bias. A causal predictive likelihood ratio then defines a compatible parameter set with a finite-horizon simultaneous coverage guarantee at all prescribed update times. The log-likelihood is strictly concave on each interval separated by its trigger singularities, which permits the exclusion of low-projection parameter values and yields a linear error-direction constraint. Inverting this constraint gives an onset-specific interval for the constant bias. Because the same bias magnitude is retained across successive transmissions, the resulting fixed-interval propagation avoids the incompatible sign changes that can make half-space propagation lose its positive lower bound. An output-limited compensation law is derived from this bound and guarantees non-increasing conditional mean-square error whenever the true parameter belongs to the compatible set. In Monte Carlo studies of a two-tank process and a weakly unstable two-dimensional system, the method requires no threshold calibration from attack-free samples. For large biases, its mean effective duration increases from 9.2 to 34.9 steps and from 7.3 to 28.4 steps in the two-tank case. In the weakly unstable case, the corresponding increase is from 3.9 to 97.1 steps for early-onset attacks and from 2.7 to 89.2 steps for later-onset attacks. No cumulative conditional-risk degradation was observed in the 64 large- and medium-bias runs, and the method produced no false compensation in 36 nominal runs. A double-precision implementation requires an average of 29.75 ms for a 608-step run. In a separate 12-trajectory study with a 50% linearly decaying bias, downstream drift relaxation reduced lower-bound exceedances from 28/1,202 to zero; this result concerns the tested downstream interval and does not establish simultaneous coverage for time-varying bias.
+**Abstract:**　An output-end fixed-interval compensation method is proposed for single-sensor stochastic event-triggered remote estimation under post-trigger constant-bias attacks with unknown onset and magnitude. The event-conditioned distribution yields a linear bias-response model. A causal predictive likelihood ratio defines a parameter set with simultaneous coverage at prescribed update times. Piecewise strict concavity of the log-likelihood yields a linear error-direction constraint by excluding parameter values with insufficient projection. The constraint is inverted into onset-specific intervals that retain the common bias across transmissions. We give a sufficient condition under which fixed-interval propagation preserves a positive projection lower bound after half-space propagation loses its positive bound. An output-limited law guarantees non-increasing conditional MSE on this event. Simulations show that attack-free threshold calibration is unnecessary. Large-bias effective duration rises from 9.2 to 34.9 and 7.3 to 28.4 steps in the two-tank case, and from 3.9 to 97.1 and 2.7 to 89.2 steps for early- and late-onset attacks in the weakly unstable case. No cumulative conditional-risk degradation occurred in 64 large- and medium-bias trials, and 36 nominal trials had no false compensation. A 608-step double-precision simulation takes 29.75 ms.
 
 **Key words:**　stochastic event triggering; remote state estimation; constant bias; magnitude interval; conditional mean-square error

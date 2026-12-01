@@ -11,7 +11,7 @@ import subprocess
 from tempfile import TemporaryDirectory, gettempdir
 
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -34,7 +34,6 @@ def validate_source(text: str) -> None:
         "submission_evidence/final_figures/architecture.png",
         "submission_evidence/final_figures/two_tank_dynamics.png",
         "submission_evidence/final_figures/mean_cumulative_gain.png",
-        "submission_evidence/final_figures/decay_2panel.png",
     ]
     figure_paths = re.findall(r"!\[\]\(([^)]+\.png)\)", text)
     if figure_paths != expected_figures:
@@ -43,16 +42,46 @@ def validate_source(text: str) -> None:
         if not (ROOT / image_path).is_file() or not (ROOT / Path(image_path).with_suffix(".pdf")).is_file():
             raise FileNotFoundError(f"Both PNG and vector PDF are required for {image_path}")
 
-    if text.count("**图") != 4 or text.count("**Fig.") != 4:
-        raise ValueError("The final source must contain four bilingual figure captions.")
+    if text.count("**图") != 3 or text.count("**Fig.") != 3:
+        raise ValueError("The final source must contain three bilingual figure captions.")
     if text.count("**表") != 2 or text.count("**Table") != 2:
         raise ValueError("The final source must contain two bilingual table captions.")
-    if "separation_bounds" in text:
-        raise ValueError("The superseded two-case separation figure is still referenced.")
+    for removed_term in ("FI-d", "漂移松弛", "1202", "decay_2panel"):
+        if removed_term in text:
+            raise ValueError(f"A removed bias-decay item remains in the final source: {removed_term}")
+    if re.search(r"(?m)^### 4\.3|图\s*4|Fig\.\s*4", text):
+        raise ValueError("The removed Section 4.3 or Figure 4 remains in the final source.")
 
     references = text.split("## 参考文献", 1)[1].split("## Interval-Based Compensation", 1)[0]
-    if len(re.findall(r"^\[\d+\]", references, flags=re.M)) != 27:
+    entries = re.findall(r"(?m)^\[(\d{1,2})\]\t(.+)$", references)
+    if len(entries) != 27:
         raise ValueError("The final source must retain all 27 references.")
+    for _, entry in entries:
+        doi = re.search(r"DOI:\s*(.+)$", entry)
+        if doi and any(character.isspace() for character in doi.group(1)):
+            raise ValueError("A DOI contains an embedded space.")
+
+
+def references_to_latex(references: str) -> str:
+    formatted = []
+    for line in references.splitlines():
+        match = re.match(r"^\[(\d{1,2})\]\t(.+)$", line)
+        if match is None:
+            continue
+        number, content = match.groups()
+        rendered = md_to_latex(content).strip()
+        rendered = re.sub(
+            r"DOI:\s*(10\.[A-Za-z0-9./-]+)",
+            lambda doi: r"DOI: \url{" + doi.group(1) + "}",
+            rendered,
+        )
+        formatted.append(
+            r"\noindent\hangindent=2.2em\hangafter=1\makebox[2.2em][l]{["
+            + number + r"]}" + rendered + r"\par"
+        )
+    if len(formatted) != 27:
+        raise ValueError(f"Expected 27 formatted references, found {len(formatted)}")
+    return "\n".join(formatted)
 
 
 def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
@@ -214,8 +243,8 @@ def build_pdf(text: str, out: Path) -> None:
     en_title = english.splitlines()[0].removeprefix("## ")
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.5}{11.7}\selectfont\setlength{\parskip}{0pt}\raggedright "
-                 + md_to_latex(references) + r"\par}\end{multicols}"
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.2}{10.8}\selectfont\setlength{\parskip}{0pt}\raggedright "
+                 + references_to_latex(references) + r"}\end{multicols}"
                  + r"\par\noindent\begin{minipage}{\textwidth}\centering\fontsize{8.3}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{12}\selectfont " + md_to_latex(en_title) + r"\par}\smallskip "
                  + r"Author(s): \underline{\hspace{40mm}}\par "
@@ -267,6 +296,21 @@ def build_docx(text: str, output: Path) -> None:
         subprocess.run([PANDOC, "-f", "markdown-implicit_figures-smart", "-t", "docx", "--wrap=none", "-o", str(raw)],
                        input=clean, encoding="utf8", check=True, cwd=ROOT)
         doc = Document(raw)
+        for paragraph in doc.paragraphs:
+            match = re.match(r"^\[(\d{1,2})\]\s+(.+)$", paragraph.text)
+            if match is None:
+                continue
+            number, content = match.groups()
+            for run in list(paragraph.runs):
+                paragraph._p.remove(run._r)
+            paragraph.add_run(f"[{number}]\t{content}")
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            paragraph.paragraph_format.left_indent = Cm(.75)
+            paragraph.paragraph_format.first_line_indent = Cm(-.75)
+            paragraph.paragraph_format.tab_stops.add_tab_stop(Cm(.75), WD_TAB_ALIGNMENT.LEFT)
+            paragraph.paragraph_format.space_after = Pt(0)
+            paragraph.paragraph_format.keep_together = True
+            paragraph.paragraph_format.line_spacing = Pt(11)
         doc.core_properties.author = ""
         doc.core_properties.title = "基于幅值区间的事件触发偏置补偿方法"
         sec = doc.sections[0]
@@ -384,12 +428,15 @@ def build_docx(text: str, output: Path) -> None:
         for para in doc.paragraphs:
             is_caption = para.text.startswith(("图","Fig.","表","Table","注："))
             is_heading = para.style.name.startswith("Heading")
+            is_reference = re.match(r"^\[\d{1,2}\]\t", para.text) is not None
             if is_caption:
                 para.paragraph_format.line_spacing = Pt(12)
             for run in para.runs:
                 run.font.name = "Times New Roman"
                 run._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"),"黑体" if is_heading else "宋体")
-                if not is_heading:
+                if is_reference:
+                    run.font.size = Pt(9.2)
+                elif not is_heading:
                     run.font.size = Pt(9 if is_caption else 10.5)
             if is_caption and not para.text.startswith("注："):
                 para.paragraph_format.keep_with_next = True
@@ -433,9 +480,9 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
     )
     if any("??" in value for value in word_text):
         raise ValueError("The generated DOCX contains an encoding placeholder.")
-    if len(doc.tables) != 2 or len(doc.inline_shapes) != 4:
+    if len(doc.tables) != 2 or len(doc.inline_shapes) != 3:
         raise ValueError(
-            f"The generated DOCX should contain two tables and four figures, "
+            f"The generated DOCX should contain two tables and three figures, "
             f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
         )
 

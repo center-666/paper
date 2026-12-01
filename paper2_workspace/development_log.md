@@ -114,3 +114,32 @@ C 盘另移走 18 个指向旧位置的最近使用快捷方式，并移除 36 �
 本轮先在从共享Git恢复的临时工作树C:/Users/zhongxin/shixidoc/mypaper_stage8_v12完成。推送前发现D盘迁移提交已更新远端，已变基保留迁移工作，并将新稿同步到主工作区D:/wenxian/paper2。旧v11三个正式稿哈希均与原提交一致。
 
 D盘同步时发现14个同名v12未跟踪文件，已逐一复制到local_only/v12_pre_sync_20261129_210959并核对SHA-256，保留清单后完成快进。主工作区运行tools/verify_paper2_workspace.py通过6类、96个入口和151个链接检查。
+
+## 2026-12-01　最终稿去除漂移实验并完成理论与题录精修
+
+### 目标与基线
+
+基于分支 `paper2-stage8-deepening-20261125`、提交 `27bac927`，按本轮任务删除偏置衰减实验，重构第2–3节的陈述和证明结构，修订图2、图3，规范题录缩进并重建匿名审读稿。
+
+### 修改内容
+
+1. 删除第4.3节、图4及中英文摘要、结束语中的漂移松弛内容。图件构建链现在生成图1–图3，清除最终图件目录中的衰减图。样本数据目录、116次与130次仿真记录未改动。
+2. 将引理1的辅助记号放到陈述前，简化引理1、引理2、性质1、定理1、推论1–2和定理2，并将性质1的凹性推导、定理证明和段后解释分开。式号整理为（1）–（13），第2.1节和第3.1节过渡及幅值区间端点定义已同步。
+3. 图2(a)纵轴下限改为0.06 cm，标出511时刻更新；移动子图标签与有效阈值标注。图3图例移至坐标框上方。实验文字说明表1中条件MSE恶化与实际累计误差改善的不同统计量，并注明200次正常工况离线仿真和第二算例的大偏置幅值0.25。
+4. 参考文献仍为27条，正文题录内容与冻结v12逐条比对一致。DOCX使用0.75 cm悬挂缩进和制表位，PDF采用左对齐悬挂缩进，DOI按可断行URL排版。英文摘要缩至190词，文末英文题名和作者栏保持在摘要前。
+
+### 构建与核验
+
+依次运行：
+
+```text
+uv run --script reviews/paper2_stage8_deepening/code/build_final_figures.py
+uv run --python 3.14 python reviews/paper2_stage8_deepening/code/prepare_submission_final.py
+uv run --script reviews/paper2_stage8_deepening/code/build_submission_final.py
+uv run --python 3.14 python -B tools/verify_paper2_workspace.py
+git diff --check
+```
+
+重建产物为10页A4 PDF、DOCX、Markdown以及3幅图的矢量PDF和600 DPI PNG。DOCX自动检查包含3幅图和2张表。PDF通过 `pdftotext` 检查无 `??` 占位符，XeLaTeX日志无Overfull或缺字提示。逐页渲染核对了第6–10页的图2、图3、双栏题录与英文摘要。算例1的34.9/28.4、0.380/0.509、29.75 ms及1.08 ms和算例2的97.1/89.2、33/56、0/66均与冻结稿和仓库记录一致。
+
+题录DOI照原文保留，例如DOI `10.1109/TIFS.2024.3427005` 内自然包含字符子串 `4.3`。本轮删除范围按章节标题和图题识别，未改写DOI元数据。
