@@ -76,8 +76,9 @@ def references_to_latex(references: str) -> str:
             rendered,
         )
         formatted.append(
-            r"\noindent\hangindent=2.2em\hangafter=1\makebox[2.2em][l]{["
-            + number + r"]}" + rendered + r"\par"
+            r"\begin{minipage}{\linewidth}\noindent\hangindent=2.2em\hangafter=1"
+            + r"\makebox[2.2em][l]{[" + number + r"]}" + rendered
+            + r"\par\end{minipage}\par"
         )
     if len(formatted) != 27:
         raise ValueError(f"Expected 27 formatted references, found {len(formatted)}")
@@ -485,6 +486,9 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
             f"The generated DOCX should contain two tables and three figures, "
             f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
         )
+    math_objects = len(doc.element.body.xpath(".//m:oMath"))
+    if math_objects < 100:
+        raise ValueError(f"The generated DOCX is missing display or inline equations, found {math_objects} math objects.")
 
     extracted = subprocess.run(
         ["pdftotext", str(pdf_path), "-"],

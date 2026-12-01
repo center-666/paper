@@ -19,6 +19,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "submission_evidence/final_figures"
 DATA = ROOT / "results/confirmation"
+LARGE_SAMPLE = ROOT / "large_sample_6000/results"
 FI, HS, NOM, DRIFT = "#00468B", "#C0392B", "#555555", "#4A5568"
 plt.rcParams.update({
     "font.family": ["SimSun", "Times New Roman"], "font.size": 8,
@@ -167,10 +168,6 @@ def dynamics():
                ylabel=r"$\|\boldsymbol{\delta}_t^+-\boldsymbol{a}_t\|_2\ /\ \mathrm{cm}$")
     ax_top.tick_params(axis="x", labelbottom=False)
     ax_top.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
-    ax_top.annotate("511 更新", xy=(511, fi[511-508]), xytext=(512.5, .315),
-                    arrowprops=dict(arrowstyle="->", lw=.75, color="#56616D"),
-                    fontsize=7.5, ha="left", va="center",
-                    bbox=dict(facecolor="white", edgecolor="none", alpha=.88, pad=1.2))
     ax_top.legend(loc="lower center", bbox_to_anchor=(.5, 1.02), ncol=4,
                   columnspacing=1.2, handlelength=2.0, frameon=False)
     ax_top.text(.015, .97, "(a)", transform=ax_top.transAxes, ha="left", va="top",
@@ -188,12 +185,16 @@ def dynamics():
     ax_bounds.axhline(eta, color="#D97706", ls=":", lw=1.8,
                       label=r"有效阈值 $\eta=0.625$", zorder=5)
     ax_bounds.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
-    ax_bounds.annotate("515 后 HS 下界归零", xy=(515, sample_bounds[515-508, 0]),
-                       xytext=(509.5, 4.2), arrowprops=dict(arrowstyle="->", lw=.75, color="#56616D"),
-                       fontsize=7.5, ha="left", va="center",
+    ax_bounds.annotate("511 更新", xy=(511, sample_bounds[511-508, 1]), xytext=(512.0, 27.2),
+                       arrowprops=dict(arrowstyle="->", lw=.65, color="#56616D"),
+                       fontsize=7.2, ha="left", va="center",
+                       bbox=dict(facecolor="white", edgecolor="none", alpha=.9, pad=1.0))
+    ax_bounds.annotate("515 后 HS\n下界归零", xy=(515, sample_bounds[515-508, 0]),
+                       xytext=(518.0, 4.8), arrowprops=dict(arrowstyle="->", lw=.65, color="#56616D"),
+                       fontsize=7.2, ha="left", va="center",
                        bbox=dict(facecolor="white", edgecolor="none", alpha=.90, pad=1.2))
-    ax_bounds.annotate(r"$\eta=0.625$", xy=(526, eta), xytext=(524.5, 1.65),
-                       arrowprops=dict(arrowstyle="->", lw=.7, color="#B85C00"),
+    ax_bounds.annotate(r"$\eta=0.625$", xy=(543, eta), xytext=(540.5, 8.5),
+                       arrowprops=dict(arrowstyle="->", lw=.65, color="#B85C00"),
                        color="#B85C00", fontsize=7.5, ha="left", va="bottom",
                        bbox=dict(facecolor="white", edgecolor="none", pad=.6))
     ax_bounds.text(526.5, 22.0, "FI 连续有效 44 步", color="#315C7D", fontsize=7.5,
@@ -211,12 +212,15 @@ def dynamics():
 
 
 def mean_cumulative_gain():
-    records = [record("strong_positive", index) for index in range(20)]
-    cumulative = [np.maximum(np.asarray(item["bounds"])[50:562, :2], 0).cumsum(axis=0)
-                  for item in records]
-    mean = np.mean(cumulative, axis=0)
-    time = np.arange(50, 562)
-    assert np.all(mean[:255-50] == 0), "Pre-255 values in the frozen records must remain zero."
+    rows = table(LARGE_SAMPLE / "two_tank_positive_large_mean_curve.csv")
+    time = np.asarray([int(row["time"]) for row in rows], dtype=int)
+    mean = np.asarray([
+        [float(row["HS_mean_cumulative_conditional_lower_bound"]),
+         float(row["FI_mean_cumulative_conditional_lower_bound"])]
+        for row in rows
+    ], dtype=float)
+    assert len(rows) == 512 and np.array_equal(time, np.arange(50, 562)), \
+        "Figure 3 must use all 512 registered times from the 500-run summary."
 
     fig, ax = plt.subplots(figsize=(7.0, 2.8))
     fig.subplots_adjust(left=.13, right=.985, top=.82, bottom=.22)
@@ -231,15 +235,8 @@ def mean_cumulative_gain():
                 bbox=dict(facecolor="white", edgecolor="none", pad=.4))
     ax.set(xlim=(240, 561), xticks=[250, 300, 350, 400, 450, 500, 550],
            xlabel=r"时刻 $t$", ylabel=r"平均累计条件 MSE 改善下界 / $\mathrm{cm}^2$")
-    pre_update = ax.text(265, .06, r"$t<255$：两法未启动", ha="left", va="bottom",
-                         fontsize=7.5, bbox=dict(facecolor="white", edgecolor="none", pad=.8))
     ax.legend(loc="lower center", bbox_to_anchor=(.5, 1.02), ncol=2, frameon=False)
     grid(ax)
-    fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    update_255 = next(item for item in ax.texts if item.get_text() == "255")
-    assert not pre_update.get_window_extent(renderer).overlaps(update_255.get_window_extent(renderer)), \
-        "The pre-update annotation must not overlap the 255 label."
     save(fig, "mean_cumulative_gain")
 
 if __name__ == "__main__":

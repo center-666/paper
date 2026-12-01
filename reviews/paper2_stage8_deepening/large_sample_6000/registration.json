@@ -1,0 +1,131 @@
+{
+  "protocol": "large_sample_6000_v1",
+  "source_commit": "ad655c031e87171d6ffa58d415f535489c211e2a",
+  "seed_policy": "NumPy SeedSequence([root_seed, fixed_group_id, episode_index]); one independent public trajectory per row",
+  "root_seeds": {
+    "two_tank": 202612020101,
+    "weakly_unstable": 202612020102,
+    "calibration": 202612020103
+  },
+  "workers": 12,
+  "chunk_size": 10,
+  "steps": 608,
+  "two_tank": {
+    "health": {
+      "count": 600,
+      "amplitude": 0.0,
+      "onset": 50,
+      "rng_group": 0
+    },
+    "strong_positive": {
+      "count": 500,
+      "amplitude": 0.35,
+      "onset": 50,
+      "rng_group": 1
+    },
+    "strong_negative": {
+      "count": 500,
+      "amplitude": -0.35,
+      "onset": 50,
+      "rng_group": 2
+    },
+    "transition_positive": {
+      "count": 500,
+      "amplitude": 0.25,
+      "onset": 50,
+      "rng_group": 3
+    },
+    "transition_negative": {
+      "count": 500,
+      "amplitude": -0.25,
+      "onset": 50,
+      "rng_group": 4
+    },
+    "weak_positive": {
+      "count": 200,
+      "amplitude": 0.032,
+      "onset": 50,
+      "rng_group": 5
+    },
+    "weak_negative": {
+      "count": 200,
+      "amplitude": -0.032,
+      "onset": 50,
+      "rng_group": 6
+    }
+  },
+  "weakly_unstable": {
+    "strong_early": {
+      "count": 1000,
+      "amplitude": 0.25,
+      "onset": 50,
+      "case": 0
+    },
+    "strong_late": {
+      "count": 1000,
+      "amplitude": 0.25,
+      "onset": 96,
+      "case": 1
+    },
+    "weak_early": {
+      "count": 200,
+      "amplitude": 0.1,
+      "onset": 50,
+      "case": 2
+    },
+    "weak_late": {
+      "count": 200,
+      "amplitude": 0.1,
+      "onset": 96,
+      "case": 3
+    },
+    "health": {
+      "count": 600,
+      "amplitude": 0.0,
+      "onset": 50,
+      "case": 4
+    }
+  },
+  "calibration": {
+    "normal_trajectories": 2000,
+    "confidence_levels": [
+      0.95,
+      0.995
+    ],
+    "statistic": "maximum MLE score across the four registered update times per independent normal trajectory",
+    "quantile_rule": "nearest-rank ceiling(quantile*n) order statistic"
+  },
+  "statistics": {
+    "pairwise_interval": "two-sided Student-t 95% interval over paired independent trajectories",
+    "conditional_step_tolerance": 1e-10,
+    "coverage_event": "no true-parameter omission at any registered update time in that trajectory"
+  },
+  "runtime": {
+    "python": "3.15.2 (main, Oct 26 2026, 14:23:21) [MSC v.1951 64 bit (AMD64)]",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "logical_processors": 16
+  },
+  "inputs_sha256": {
+    "paper2_stage8_deepening/large_sample_6000/run_large_sample.py": "4204feb7db349269ca1b5891aef9d2733c6e564540124ec23328265da48b6003",
+    "paper2_stage8_deepening/registration.json": "0655760cbd700034596771d7310a8e20ca2eff93a7a9c2ddea5681053d7f1993",
+    "paper2_stage8_deepening/config/confirmation_protocol.json": "ce27fd1d44ba7664ef9e9c65ccd085fa0142a71995b5666e8f6d927616f01844",
+    "paper2_stage8_deepening/config/plants.json": "556bf121f3b915f5e165dc8bd12cd262751ef77d1d0d985fb7ca1a557a02c984",
+    "paper2_stage8_deepening/code/experiment.py": "a81e5bfda41c70a56cbb811f825ec5671c4dc0ee3f87906f5e86810c4e9cb26e",
+    "paper2_stage8_deepening/code/signed_certify.py": "f859beeb4e1fe70fe78f6f24ea38af49043b2cf12a1d9ebe8891e64f2e53a666",
+    "paper2_stage8_deepening/code/propagation.py": "ba77c3419664929347597cad1bc7d6adcdd9afd1b8aaf9782afcb98cedece101",
+    "paper2_stage7_confirmation/registration.json": "137201774e28a1ef1fd99e2c9fba1c96adcabeb22384a415485a95c3676e5956",
+    "paper2_stage7_confirmation/code/engine.py": "021c8ea4e09bf2d3707d805b40214973376df9e0aa48010d876ef9ed68b2c3d7",
+    "paper2_stage7_confirmation/code/common.py": "35ef33d0aefd2688422e84a72eb2d7ef363a179a2f2384285eda8c62f00fd07d",
+    "paper2_stage7_confirmation/config/confirmation_protocol.json": "a2bcb72c0a669b31da8bfbd020bbd677374ee6a23c8729369f9a837c2766d001",
+    "paper2_stage7_fixed_amplitude_20261122/fixed_amplitude.py": "0a433a2b30cb694cbc831a7a70007522aa1aa5d54ff504f688c474b149bdb1de",
+    "paper2_stage7_fixed_amplitude_20261122/direction_cache_corrected.py": "c9e66da5ae6a2a3c905d7bf77036848748c8489bb23f8fc32bfab76cfd75269f",
+    "paper2_stage6_vector_correction_20261122/pilot_v2.py": "f6892268474c54af97bfbcc5e6bc419d7b97c8c9daa0ef5773fa97a0b4609ffa",
+    "paper2_stage6_vector_correction_20261122/vector_record.py": "74721abc915603a7ee0465041b18f39a652aa8c84aacbfd8d96b7c341482c724",
+    "paper2_stage6_vector_correction_20261122/exact_linear.py": "feb0548d3fc0ae788a0dfa9806616ca6bfe07f24c26ab57b87149ae0b9781958",
+    "paper2_stage6_vector_correction_20261122/model.json": "f5d9b3048df500f6b164dfdd7f9a7bbafdfe6c38aeded20a01561a9565a5498a",
+    "paper2_stage4_certified_correction_20261122/certificate.py": "9c4573362284eae73f7ef4b76a5894bf8be2ced3590e72677423342851bb1abd",
+    "paper2_stage4_certified_correction_20261122/interval_arithmetic.py": "92ae767d665ccf38c41301b49ce4404607afdc7d61b6b6ddd0914c7715ceda95",
+    "paper2_stage5_certification_acceleration_20261122/strong_concavity.py": "7be82132fcb4f5f4a69d29e15643715c1bfea79142b02927891772aa2b5c26b6"
+  }
+}
