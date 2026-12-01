@@ -50,6 +50,8 @@
 
 双容液位主集 92 条、补充集 24 条与 V2 130 条各有冻结身份。116 条回放包含原主集和补充集，Stage B 又复用了部分种子。沿用已登记数据做统计时保留这些来源标签。复算指令和依赖版本按对应实验 README 使用。将产生写入的 rebuild 或 check 脚本放在独立任务副本核验，或者先确认其输出目录。
 
+v12 稿件实验由 `paper2_workspace/03_code_experiments/reproducibility_package/` 建立统一索引。源码和数据权威版本仍在各 Stage 原目录。修改统计脚本或冻结输入后，重新运行 `build_manifest.py` 更新身份清单，再运行 `verify_and_rebuild.py --rebuild` 检查派生报告。需要重新打包时运行 `build_bundle.py`。ZIP 是便携副本，后续开发应先回到原 Stage 源码，不要在解压包中形成第二个维护分支。
+
 在本机根目录进行轻量工作区校验：
 
     uv run --python 3.14 python -B tools/verify_paper2_workspace.py

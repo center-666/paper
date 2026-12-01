@@ -22,3 +22,7 @@
 ## 路径维护
 
 执行路径以仓库根目录为基准。各阶段脚本根据 __file__ 定位其他 review 模块，阶段目录名称与相对层级是依赖接口。分类页提供维护视图，原始实验依赖按其已有结构放置。新增实验在新的 review 子目录中登记和输出。
+
+## v12 论文复现包
+
+[复现包说明与命令](reproducibility_package/README.md) 提供按稿件表图反查数据与源码的矩阵、理论—代码对应表、逐文件 SHA-256 清单、临时副本统计重建脚本及可交付 ZIP 包。快速核验不运行新随机实验；`--rebuild` 从冻结轨迹重建表格和报告，并与现有归档结果比较。已完成核验记录见 [verification_report.md](reproducibility_package/verification_report.md)。
