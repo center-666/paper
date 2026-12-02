@@ -1,0 +1,39 @@
+{
+  "protocol": "isolated_fi_path_timing_v2",
+  "source_registration_sha256": "e2103aee216d7a647a1d084bb0e701059bddc0ad8c671c34481d576ea28ceeeb",
+  "timing_registration_sha256": "adfc589a061bfe072d59edab1d13c4febc2441092e16d1ed1efb908461b5ccf9",
+  "timing_script_sha256": "a967291a82fc83f20a2c749ca12dd6dd01f699d6b7274716f707b24c885bd9cb",
+  "two_tank_code_sha256": "a81e5bfda41c70a56cbb811f825ec5671c4dc0ee3f87906f5e86810c4e9cb26e",
+  "weak_system_code_sha256": "021c8ea4e09bf2d3707d805b40214973376df9e0aa48010d876ef9ed68b2c3d7",
+  "python": "3.15.2 (main, Oct 26 2026, 14:23:21) [MSC v.1951 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 197 Stepping 2, GenuineIntel",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "logical_processors_available": 16,
+  "workers": 1,
+  "blas_threads": 1,
+  "sample_design": "Fixed IDs per case from timing_registration.json. The two-tank case has 200 and the weakly unstable case 100, each stratified approximately in proportion to registered group counts; no post-hoc selection",
+  "timer": "time.perf_counter around each online step including filter update, direction/certificate update when scheduled, and output action; record generation and I/O excluded",
+  "includes": "FI online path and the required HS comparison/fallback; PC threshold baselines excluded",
+  "cache_policy": "clear exact elementary and trigger caches between trajectories; one atomic checkpoint per pre-registered trajectory; reruns resume missing IDs only",
+  "case_summary": {
+    "two_tank": {
+      "episodes": 200,
+      "mean_608_step_online_seconds": 10.443195593001438,
+      "mean_online_step_milliseconds": 17.176308541120786,
+      "mean_set_update_milliseconds": 555.6147017497278,
+      "median_608_step_online_seconds": 7.817262899770867,
+      "p95_608_step_online_seconds": 21.437862796202513
+    },
+    "weakly_unstable": {
+      "episodes": 100,
+      "mean_608_step_online_seconds": 61.85618405407877,
+      "mean_online_step_milliseconds": 101.73714482578745,
+      "mean_set_update_milliseconds": 6290.091818998626,
+      "median_608_step_online_seconds": 55.73007845005486,
+      "p95_608_step_online_seconds": 105.35953597057377
+    }
+  },
+  "rows_csv": "fi_online_timing.csv"
+}

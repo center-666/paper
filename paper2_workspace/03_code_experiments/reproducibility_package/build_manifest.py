@@ -37,6 +37,7 @@ def main() -> None:
         "reviews/paper2_stage8_deepening/code/prepare_submission_final.py",
         "reviews/paper2_stage8_deepening/code/build_final_figures.py",
         "reviews/paper2_stage8_deepening/code/build_submission_final.py",
+        "reviews/paper2_stage8_deepening/submission_evidence/fast/method.py",
         "reviews/paper2_stage8_deepening/large_sample_6000/registration.json",
         "reviews/paper2_stage8_deepening/large_sample_6000/run_large_sample.py",
     ):

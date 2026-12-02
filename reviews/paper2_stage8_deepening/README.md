@@ -18,4 +18,4 @@ python code/rebuild.py
 
 [观测与风险定义](design.md) · [开发强度阶梯](results/development_ladder.json) · [弱档开发核验](results/development_weak.json) · [健康门限定标](results/calibration.json) · [精确递推](results/wp1_checks.json) · [镜像与起点核验](results/signed_checks.json)
 
-最终稿独立在线计时使用固定分层样本，不重新运行或改动6000条冻结结果：[预注册样本方案](large_sample_6000/timing_registration.json)、[单进程单线程计时脚本](large_sample_6000/runtime_benchmark.py)、[逐轨迹计时结果](large_sample_6000/results/fi_online_timing_200_each.csv)与[计时汇总](large_sample_6000/results/fi_online_timing_200_each.json)。
+最终稿的独立在线计时采用固定分层样本，双容液位为200条，弱不稳定系统为100条。双容的双精度实现另与3000条归档结果逐条核对，并在同一组200条轨迹上计时。[样本方案](large_sample_6000/timing_registration.json) · [区间认证计时脚本](large_sample_6000/runtime_benchmark.py) · [逐轨计时结果](large_sample_6000/results/fi_online_timing.csv) · [区间认证计时汇总](large_sample_6000/results/fi_online_timing.json) · [双精度核对与计时脚本](large_sample_6000/benchmark_binary64.py) · [双精度计时结果](large_sample_6000/results/fi_binary64_two_tank_timing.json)

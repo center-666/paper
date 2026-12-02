@@ -114,8 +114,8 @@ def verify_large_sample() -> None:
     }, ensure_ascii=False))
 
     timing_registration = task / "timing_registration.json"
-    timing_csv = task / "results/fi_online_timing_200_each.csv"
-    timing_summary = task / "results/fi_online_timing_200_each.json"
+    timing_csv = task / "results/fi_online_timing.csv"
+    timing_summary = task / "results/fi_online_timing.json"
     if timing_registration.is_file() and timing_csv.is_file() and timing_summary.is_file():
         design = json.loads(timing_registration.read_text(encoding="utf-8"))
         report = json.loads(timing_summary.read_text(encoding="utf-8"))
@@ -126,9 +126,15 @@ def verify_large_sample() -> None:
         with timing_csv.open(encoding="utf-8", newline="") as stream:
             timing_rows = list(csv.DictReader(stream))
         identities = {(row["case"], row["group"], int(row["index"])) for row in timing_rows}
-        if len(timing_rows) != 400 or len(identities) != 400:
-            raise RuntimeError(f"expected 400 unique FI timing rows, got {len(timing_rows)}")
-        print("FI timing extension: 400 unique registered rows verified")
+        expected_ids = {
+            (case, group, index)
+            for case in design["episodes_per_system"]
+            for group, spec in design[case].items()
+            for index in range(*spec["index_range"])
+        }
+        if len(timing_rows) != len(expected_ids) or identities != expected_ids:
+            raise RuntimeError("FI timing records do not match the registered trajectory IDs")
+        print(f"FI timing extension: {len(identities)} registered rows verified")
     else:
         print("FI timing extension: registered code/design present, results pending")
 

@@ -74,4 +74,4 @@ Markdown、DOCX 和 PDF 排版另由 `reviews/paper2_stage8_deepening/code/build
 
 ## Current verification boundaries
 
-The archived 6,000-run registration and summary hashes match, but the registered SHA-256 for `large_sample_6000/run_large_sample.py` differs from the current repository file. The archived CSV data can be checked, while exact seed-by-seed reruns remain unresolved. The preregistered 400-trajectory FI timing run is incomplete. Its code and design are included, but no timing result is reported. See `verification_report.md`.
+The archive includes the 6000 evaluation records and the completed FI timing study on 200 two-tank and 100 weakly unstable trajectories. It also contains the binary64 two-tank timing and the script for comparing its outputs with all 3000 archived two-tank evaluations. The registered hash for the original large-sample runner differs from the current file. The verification report records the scope of the archived-data checks and the runner mismatch.

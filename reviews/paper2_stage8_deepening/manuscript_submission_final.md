@@ -1,22 +1,24 @@
-# 基于幅值区间的事件触发偏置补偿方法
+# 基于固定幅值区间的随机事件触发远程估计安全补偿方法
 
-**摘要：**　针对单传感器随机事件触发远程状态估计中，上行量测触发发送后遭受未知起点和幅值恒定偏置攻击的问题，提出一种非侵入式输出端固定幅值区间补偿方法。基于发送量测与静默事件的混合条件分布，建立估计偏差与偏置幅值的线性解耦模型；利用因果参考预测似然比构造在预设更新时刻同时覆盖真参数的相容参数集，并依据对数似然分段严格凹性提取线性方向偏差约束。进一步将约束反演为逐起点偏置幅值区间，给出半空间下界失效后固定区间传播仍保持正偏差投影下界的充分条件，并构造输出限幅的单步补偿律。在双容液位过程和弱不稳定二维系统各3,000次仿真中，双容正、负向大偏置及二维系统早、晚期大偏置下的有效补偿步数分别增至HS的3.42、3.86、26.79和33.96倍。合计4,000次大、中偏置攻击中，FI累计条件MSE恶化0次；理论保证限于相容参数集同时覆盖真参数的条件。
+**摘要：**　针对单传感器随机事件触发远程状态估计中触发发送后的未知恒定偏置攻击，提出固定幅值区间传播方法（Fixed Magnitude-Interval Propagation, FI）。基于发送量测与静默事件的混合条件分布建立线性偏置响应模型，利用因果参考预测似然比构造预设更新时刻同时覆盖真参数的相容参数集，并由对数似然分段严格凹性提取线性方向偏差约束。将该约束反演为逐起点偏置幅值区间后，可在半空间传播方法（Half-Space Propagation, HS）失去正下界时继续保持正偏差投影下界，并据此设计输出限幅补偿律。在相容参数集同时覆盖真参数的条件下，所提方法保证单步条件均方误差（MSE）不恶化，且无需离线正常样本阈值标定。在双容液位过程和弱不稳定二维系统各3000次仿真中，大偏置下FI平均有效步数分别增至HS的3.42、3.86、26.79和33.96倍。1200次正常仿真未出现误补偿，4000次大、中偏置攻击未出现累计条件MSE恶化。双容200条与弱不稳定系统100条预注册分层轨迹独立计时，FI在线路径单次608步平均耗时分别为10.443 s和61.856 s。
 
 **关键词：**　随机事件触发；远程状态估计；偏置攻击；幅值区间；条件均方误差
 
 **中图分类号：**TP273　　　　　　　　　**文献标志码：**A
 
-随着化工过程监控、智能电网与无人系统等工业信息物理系统（CPS）的广泛应用，现场传感器通常以固定周期采集过程量测，但多节点共享的受限无线信道难以承载全部量测数据的实时上传。事件触发状态估计依据量测新息或估计偏差按需触发传输，成为缓解通信带宽瓶颈的有效途径。在确定性阈值触发机制下，传感端静默意味着新息落入特定有界区间，导致后验状态分布呈现非高斯截断特性，往往需要借助近似滤波处理。为此，Han 等[1]提出了基于高斯型触发概率的随机事件触发调度机制，使静默事件等价于以共享预测中心为虚拟量测、等效量测噪声方差增大的高斯更新，从而在削减发送率的同时严格保持条件高斯结构。围绕该框架，吴寒等[2]进一步结合新息统计特性设计了反馈量化编码通信方法以平衡精度与带宽；后续研究亦将其拓展至多传感器顺序随机触发[3]、带量化新息的非线性事件触发估计[4]以及基于后验信息的随机触发调度[5]。然而，在采集与转发分离的工业无线链路中，即便传感端依据本地干净量测完成事件触发检验，并通过链路层认证帧头保护事件位、时序与共享预测中心，触发发送后的上行量测数据仍可能在转发环节遭受恒定偏置形式的虚假数据注入（FDI）攻击。此时，单传感器接收端既须利用静默与发送事件更新状态，又须在攻击起点与幅值未知的条件下确定输出端状态估计应施加的补偿量；由于历次发送与静默序列直接决定了滤波增益及偏差传播路径，安全补偿设计必须严格依据接收端实际观测到的事件与量测历史。
+在带宽受限的远程监测系统中，传感器依据当前量测与共享预测中心的偏差决定是否发送。若偏置在触发判决之后注入，接收端仍可利用可信事件位，但通常难以从有限观测辨明偏置的起点与幅值。补偿的首要问题是判断当前估计能否安全修正，并确定允许的修正量。
+
+确定性阈值触发下，静默事件通常导致非高斯后验。Han 等[1]采用高斯型触发概率，使静默等价于以共享预测中心为虚拟量测的高斯更新。吴寒等[2]结合新息统计特性设计反馈量化编码。相关研究还涉及多传感器顺序随机触发[3]、带量化新息的非线性估计[4]和依托后验信息的发送调度[5]。
 
 针对网络化状态估计中的数据篡改威胁，已有研究首先分析攻击的隐蔽条件与检测方法。王彩云和李芳菲[6]在 KL 散度约束下研究最优线性欺诈攻击，陈佳玲和杨文[7]将物理水印与残差检验用于参数不确定电力系统。针对随机事件触发调度，Shang 等[8]、Guo 等[9]和 Song 等[10]分别分析隐蔽攻击及其对估计性能的影响；Deng 等[11]与 Xu 等[12]研究了非高斯调度器攻击和调度器指向型虚假数据注入。Zhang 等[13]进一步讨论随机隐蔽攻击下的短期优化与长期收敛，Shang 等[14]则利用单维加密增强主动辨识能力。
 
 当偏置已进入滤波器并造成估计偏差累积时，仅检测异常不能消除既有误差。Friedland[15]通过两级递归滤波分离状态动态与恒定偏置响应；Li 等[16–19]围绕二值新息、量化观测、传输调度及马尔可夫篡改攻击研究辨识与补偿，Liu 等[20]则面向二值切换传感器提出一体化估计方法。分布式偏置抑制[21]、时空信息完整性估计[22]、间歇认证[23]、受约束估计[24]、分布式集合成员融合[25]和残差交换[26]利用多节点观测、可信认证或集合约束提供安全估计。上述方法分别从检测、辨识和空间冗余出发，但单传感器稀疏触发条件下可直接利用的独立观测较少，攻击起点和幅值又未知，补偿决策仍需面对逐时刻风险约束。
 
-在单传感器场景中，异常检测仅能判别观测是否偏离名义无攻击模型。由于事件触发使可信发送稀疏，不同攻击起点与偏置幅值可能与现有观测历史相容，却对应不同的当前状态偏差。直接按最大似然参数补偿，可能对其他仍相容的真实参数过补偿；依赖正常样本离线标定阈值，也不能给出单次补偿后的条件MSE非恶化保证。
+在有限观测下，不同攻击起点和偏置幅值可能与同一观测历史相容，却对应不同的当前估计偏差。按最大似然参数直接补偿时，一旦真实参数对应的偏差较小，就可能补偿过量。基于正常样本标定的判决阈值可以抑制误启动。要保证每次补偿后的条件MSE不增，还需让同一补偿量对全部相容参数成立。
 
-另一困难来自方向约束的跨时刻传播。时间一致置信序列[27]可控制预设更新时刻上的参数遗漏概率，并据此给出名义估计偏差的线性方向约束。但常规半空间法（Half-Space Propagation, HS）在每次新发送后都从先验幅值区间独立选择最坏情形，允许相邻发送分别取相反符号。恒定偏置模型不允许这种组合；状态空间保守外逼近却会将其纳入，令方向下界可能过早降至零。
+时间一致置信序列[27]可控制真实参数在多次检查中被排除的概率。本文进一步将相容参数集映射为估计偏差的投影约束。常规半空间传播（Half-Space Propagation, HS）在每次发送时分别从先验区间取最不利的幅值。由此形成的状态空间保守外逼近包含符号相反的幅值组合，可能使投影下界过早失去正值。
 
-针对上述问题，本文提出固定幅值区间传播方法（Fixed-Interval Propagation, FI），作为不反馈至名义滤波器与事件触发闭环的输出端补偿器。方法将可信历史导出的方向约束反演为逐攻击起点的恒定幅值区间，并在后续发送中沿用同一区间。由此保留恒定偏置跨发送时刻的相关性，再依据正偏差投影下界计算满足输出限幅的补偿量。
+本文提出固定幅值区间传播方法（Fixed Magnitude-Interval Propagation, FI），在远程估计器输出端独立计算补偿。该方法把可信观测给出的投影约束反演为各候选起点的幅值区间，使各次发送共用同一未知偏置幅值，并由传播后的投影下界确定限幅补偿量。
 
 ## 1　问题描述与系统建模
 
@@ -33,7 +35,7 @@ y_t&=\boldsymbol{C}\boldsymbol{x}_t+v_t.
 $$
 其中 $\boldsymbol{x}_t\in\mathbb R^n$、$y_t\in\mathbb R$、$\boldsymbol{u}_t\in\mathbb R^p$；$\boldsymbol A$、$\boldsymbol B$、$\boldsymbol C$ 为相应维数的已知实矩阵，$\boldsymbol{u}_t$ 为收发两端已知的控制输入。
 
-**假设1**　初态 $\boldsymbol{x}_0\sim\mathcal N(\boldsymbol{m}_0,\boldsymbol{P}_0)$，过程噪声 $\boldsymbol{w}_t\sim\mathcal N(\boldsymbol{0},\boldsymbol{Q})$，量测噪声 $v_t\sim\mathcal N(0,R)$；均为相互独立的零均值高斯白噪声序列，且与初态及触发随机数相互独立。设 $\boldsymbol{P}_0\succ0$、$\boldsymbol{Q}\succeq0$、$R>0$，且系统 $(\boldsymbol{A},\boldsymbol{C})$ 可观。
+**假设1**　初态 $\boldsymbol x_0\sim\mathcal N(\boldsymbol m_0,\boldsymbol P_0)$。过程噪声 $\boldsymbol w_t\sim\mathcal N(\boldsymbol 0,\boldsymbol Q)$ 与量测噪声 $v_t\sim\mathcal N(0,R)$ 为相互独立的零均值高斯白噪声序列，且均独立于初态及触发随机数。设 $\boldsymbol P_0\succ0$、$\boldsymbol Q\succeq0$、$R>0$，且系统 $(\boldsymbol A,\boldsymbol C)$ 可观。
 
 名义估计器（NOM）从 $(\boldsymbol{m}_0^-,\boldsymbol{P}_0^-)=(\boldsymbol{m}_0,\boldsymbol{P}_0)$ 出发。记发送和静默的等效方差分别为 $R_1=R$ 和 $R_0=R+Z^{-1}$。令 $c_t$ 表示收发两端共享的触发中心（定义见第1.2节），用 $\bar z_t$ 表示当前时刻更新所用的等效量测，有
 $$
@@ -60,13 +62,13 @@ $$
 
 **假设2**　发送事件 $\gamma_t$ 在偏置注入前，由未受攻击的当前量测按式（2）产生。事件位、触发中心、时钟及记录顺序可由通信接口核验，且上行数据帧可靠到达。$\gamma_t=0$ 表示传感端报告的可信静默事件。攻击从未知时刻 $k$ 开始，仅在 $\gamma_t=1$ 时向上行量测注入同一未知恒定偏置 $b\in[l,u]$，其中 $l\leqslant0\leqslant u$。
 
-本文偏置先验可取双侧区间 $[-b_{\max},b_{\max}]$ 或单侧先验 $[0,b_{\max}]$。不考虑事件触发检验前的量测修改。
+本文采用双侧对称先验 $[-b_{\max},b_{\max}]$ 或单侧先验 $[0,b_{\max}]$。
 
 补偿器读取历史观测信息
 $$\mathcal H_t=\{(c_s,\gamma_s,\gamma_sz_s):0\leqslant s\leqslant t\},$$
 并在输出端给出补偿估计 $\boldsymbol{m}_t^R=\boldsymbol{m}_t^M-\boldsymbol{a}_t$。补偿量不反馈至触发中心、名义滤波器或控制器，故各方法处理同一观测历史。该结构用于状态监测、故障诊断或监督估计。若输出进入闭环控制，需将补偿引起的控制输入和后续触发变化纳入模型。
 
-给定真参数 $\theta=(k,b)$，记 $\boldsymbol{\mu}_t^{\theta,-}$ 为先验条件状态均值，$\boldsymbol{\mu}_t^{\theta,+}$ 为后验条件状态均值，令 $\boldsymbol{\delta}_t^+=\boldsymbol{m}_t^M-\boldsymbol{\mu}_t^{\theta,+}$。两种输出所对应估计误差的条件协方差同为 $\boldsymbol{P}_t^+$，且 $\mathrm{E}[\boldsymbol{\mu}_t^{\theta,+}-\boldsymbol{x}_t\mid\mathcal H_t,\theta]=0$；$\boldsymbol{\delta}_t^+-\boldsymbol{a}_t$ 由历史观测信息 $\mathcal H_t$ 唯一确定。记 $\mathcal R_t(\boldsymbol{m})=\mathrm{E}[\|\boldsymbol{m}-\boldsymbol{x}_t\|_{\boldsymbol{W}}^2\mid\mathcal H_t,\theta]$。展开平方项，交叉项的条件期望为零，故
+给定真参数 $\theta=(k,b)$，记 $\boldsymbol{\mu}_t^{\theta,-}$ 为先验条件状态均值，$\boldsymbol{\mu}_t^{\theta,+}$ 为后验条件状态均值，令 $\boldsymbol{\delta}_t^+=\boldsymbol{m}_t^M-\boldsymbol{\mu}_t^{\theta,+}$。由引理1证明中的条件高斯更新关系可知，两种输出所对应估计误差的条件协方差同为 $\boldsymbol{P}_t^+$，且 $\mathrm{E}[\boldsymbol{\mu}_t^{\theta,+}-\boldsymbol{x}_t\mid\mathcal H_t,\theta]=0$；对给定的真实参数 $\theta$，$\boldsymbol{\delta}_t^+-\boldsymbol{a}_t$ 是历史观测信息 $\mathcal H_t$ 的函数。记 $\mathcal R_t(\boldsymbol{m})=\mathrm{E}[\|\boldsymbol{m}-\boldsymbol{x}_t\|_{\boldsymbol{W}}^2\mid\mathcal H_t,\theta]$。展开平方项，交叉项的条件期望为零，故
 $$
 \begin{aligned}
 \mathcal R_t(\boldsymbol{m}_t^R)&=\operatorname{tr}(\boldsymbol{W}\boldsymbol{P}_t^+)+\|\boldsymbol{\delta}_t^+-\boldsymbol{a}_t\|_{\boldsymbol{W}}^2,\\
@@ -102,7 +104,11 @@ S_t&=\boldsymbol C\boldsymbol P_t^-\boldsymbol C^{\mathsf T}+R,\qquad
 \nu_t=z_t-\boldsymbol C\boldsymbol m_t^-.
 \end{aligned}
 $$
-其中 $\nu_t$ 仅在发送时定义，$\phi_{S_t}$ 表示方差为 $S_t$ 的零均值高斯密度。记 $\boldsymbol F_t$ 为滤波误差转移矩阵，$\boldsymbol H_{k,t}$ 为起点 $k$ 对应的单位偏置响应，并令 $\boldsymbol H_{k,-1}=\boldsymbol 0$。
+其中 $\nu_t$ 为名义新息，仅在发送时定义。$\phi_{S_t}$ 表示方差为 $S_t$ 的零均值高斯密度。定义滤波误差转移矩阵 $\boldsymbol F_t=(\boldsymbol I-\boldsymbol K_{\gamma_t,t}\boldsymbol C)\boldsymbol A$。令 $\boldsymbol H_{k,-1}=\boldsymbol 0$，并将单位偏置响应 $\boldsymbol H_{k,t}$ 定义为
+$$
+\boldsymbol H_{k,t}=\boldsymbol F_t\boldsymbol H_{k,t-1}
+ +\gamma_t\boldsymbol K_{1,t}\mathbf 1_{\{t\geqslant k\}}.
+$$
 
 **引理1（事件条件分布与偏置响应解耦）**　在假设1–2下，发送量测与静默事件的混合条件分布满足
 $$
@@ -119,22 +125,13 @@ $$
 
 估计偏差及单位响应的递推关系为
 $$
-\begin{aligned}
-\boldsymbol F_t&=(\boldsymbol I-\boldsymbol K_{\gamma_t,t}\boldsymbol C)\boldsymbol A,\\
-\boldsymbol\delta_t^+&=\boldsymbol F_t\boldsymbol\delta_{t-1}^+
- +\gamma_t\boldsymbol K_{1,t}b\mathbf 1_{\{t\geqslant k\}},
-\end{aligned}\tag{5}
+\boldsymbol\delta_t^+=\boldsymbol F_t\boldsymbol\delta_{t-1}^+
+ +\gamma_t\boldsymbol K_{1,t}b\mathbf 1_{\{t\geqslant k\}}.\tag{5}
 $$
 
 $$
-\begin{aligned}
-\boldsymbol H_{k,t}&=\boldsymbol F_t\boldsymbol H_{k,t-1}
- +\gamma_t\boldsymbol K_{1,t}\mathbf 1_{\{t\geqslant k\}},\\
-\boldsymbol\delta_t^+&=b\boldsymbol H_{k,t}.
-\end{aligned}\tag{6}
+\boldsymbol\delta_t^+=b\boldsymbol H_{k,t}.\tag{6}
 $$
-
-因此，估计偏差等于偏置幅值与单位响应的乘积。
 
 **证明**　发送分支给定量测后，触发因子只依赖已知量测和中心，在贝叶斯后验中消去，故仍为方差 $R$ 的高斯量测更新。静默分支令 $e_t=y_t-\boldsymbol C\boldsymbol m_t^-\sim\mathcal N(\xi_t^\theta,S_t)$。经配方法整理得
 $$
@@ -149,7 +146,9 @@ $$
 
 对第一项积分得到静默概率中的归一化常数 $(1+ZS_t)^{-1/2}$，从而得到式（4）。该静默更新等价于在 $c_t$ 处以方差 $R+Z^{-1}$ 进行虚拟量测更新[1]。
 
-发送与静默更新使用相同的控制输入，作差后控制项抵消，代入更新式即得式（5）–（6）。证毕。
+发送与静默更新使用相同的控制输入，作差后控制项抵消，代入更新式得到式（5）。由 $\boldsymbol\delta_{-1}^+=\boldsymbol 0$ 及单位响应的定义，按时刻递推即得式（6）。证毕。
+
+式（4）用于依据可见观测筛查攻击参数；式（5）–（6）将未知幅值 $b$ 解耦为单位响应 $\boldsymbol H_{k,t}$ 的比例因子，为后续跨步约束传播提供线性基础。
 
 ### 2.2　联合似然相容参数集与分段严格凹性
 
@@ -187,7 +186,7 @@ $$
 
 引理2控制预设更新时刻集合上的联合遗漏概率，因果参考预测分布 $q_t$ 则为似然比较提供逐时刻归一化基准。
 
-**性质1（对数似然的分段严格凹性）**　固定候选起点 $k$ 后，累计对数似然在触发似然奇异点切分所得的每个开子区间上严格凹。若起点之后没有发送，则似然与偏置幅值 $b$ 无关，且单位响应为零。
+**性质1（对数似然的分段严格凹性）**　固定候选起点 $k$ 后，若从该起点至当前时刻至少发生一次发送，则累计对数似然在触发似然奇异点切分所得的每个开子区间上严格凹。若起点之后没有发送，则似然与偏置幅值 $b$ 无关，且单位响应为零。
 
 **证明**　固定起点后，候选滤波均值与量测偏移关于 $b$ 呈仿射关系，故发送、静默分支的高斯对数似然项均为凹二次函数。每个受攻击发送时刻还包含触发项
 $$
@@ -197,7 +196,7 @@ $$
 $$
 Z\,\frac{e^{\chi_s}(1-2\chi_s)-1}{(e^{\chi_s}-1)^2}.
 $$
-令 $\psi(\chi)=e^\chi(1-2\chi)-1$，有 $\psi(0)=0$ 及 $\psi'(\chi)=-e^\chi(1+2\chi)<0$（$\chi>0$），故 $\psi(\chi_s)<0$，触发项严格凹。若起点后没有发送，则既无触发项，单位响应也恒为零。证毕。
+令 $\psi(\chi)=e^\chi(1-2\chi)-1$，有 $\psi(0)=0$ 及 $\psi'(\chi)=-e^\chi(1+2\chi)<0$（$\chi>0$），故 $\psi(\chi_s)<0$，触发项严格凹。若起点后没有发送，则无偏置注入滤波状态，$\boldsymbol H_{k,s}=\boldsymbol 0$ 且 $\xi_s^\theta=0$，发送与静默似然均与 $b$ 无关。证毕。
 
 因此，一维幅值搜索只需在各开子区间比较端点的单侧极限和可能存在的唯一内点驻点。
 
@@ -213,7 +212,7 @@ $$
 \left\{\theta=(k,b)\in\Theta: b s_{k,\tau}<\zeta_\tau\right\}.
 $$
 
-该集合也包含无攻击参数及未来起点 $k>\tau$，因为这些参数在时刻 $\tau$ 的响应为零。对每个起点，性质1将幅值先验分成若干开子区间。若低投影集合内每个区间的对数似然上确界均低于下列相容集阈值，则这些参数不属于相容集：
+无攻击参数和未来起点 $k>\tau$ 的响应为零，均属于低投影参数集。对每个起点，按性质1在低投影幅值范围内分段计算 $\ell_\tau(k,b)$ 的上界。若各段上界均低于式（7）对应的保留阈值，则相容参数集与低投影参数集无交集。该阈值为
 $$
 \ln\frac{q^{(\tau)}}{p_0^{(\tau)}}+\ln\varepsilon.
 $$
@@ -246,7 +245,7 @@ $$
 
 集合更新得到的方向约束需要沿滤波误差动态传播，才能判断后续时刻是否仍保持正投影下界。
 
-取集合更新时刻 $\tau\in\mathcal T_q$ 及其方向约束 $\boldsymbol d_\tau^{\mathsf T}\boldsymbol W\boldsymbol\delta_\tau^+\geqslant\zeta_\tau$。对 $j>i$ 定义状态转移矩阵乘积 $\boldsymbol\Phi_{j,i}=\boldsymbol F_j\cdots\boldsymbol F_{i+1}$，并令 $\boldsymbol\Phi_{i,i}=\boldsymbol I$。当 $\boldsymbol F_j$ 非奇异时，对 $j\geqslant i\geqslant\tau$ 定义伴随传播方向
+取集合更新时刻 $\tau\in\mathcal T_q$ 及其方向约束 $\boldsymbol d_\tau^{\mathsf T}\boldsymbol W\boldsymbol\delta_\tau^+\geqslant\zeta_\tau$。对 $j>i$ 定义滤波误差转移矩阵乘积 $\boldsymbol\Phi_{j,i}=\boldsymbol F_j\cdots\boldsymbol F_{i+1}$，并令 $\boldsymbol\Phi_{i,i}=\boldsymbol I$。当 $\boldsymbol F_j$ 非奇异时，对 $j\geqslant i\geqslant\tau$ 定义伴随传播方向
 $$
 \boldsymbol d_j=\boldsymbol W^{-1}\boldsymbol\Phi_{j,\tau}^{-\mathsf T}\boldsymbol W\boldsymbol d_\tau,
 $$
@@ -257,7 +256,7 @@ $$
 \det(\boldsymbol I-\boldsymbol K_{\gamma_t,t}\boldsymbol C)
 =\frac{R_{\gamma_t}}{\boldsymbol C\boldsymbol P_t^-\boldsymbol C^{\mathsf T}+R_{\gamma_t}}>0.
 $$
-因此 $\boldsymbol F_t=(\boldsymbol I-\boldsymbol K_{\gamma_t,t}\boldsymbol C)\boldsymbol A$ 可逆当且仅当 $\boldsymbol A$ 可逆。常规离散化系统状态矩阵 $\boldsymbol A$（包括第4节两个算例）均非奇异，满足这一条件。单位响应仍按式（6）正向递推；求逆仅用于伴随方向传播。
+因此，滤波误差转移矩阵 $\boldsymbol F_t$ 可逆当且仅当 $\boldsymbol A$ 可逆。第4节两个算例均满足这一条件。单位响应按第2.1节正向递推，矩阵求逆仅用于传播伴随方向。
 
 先考察状态空间半空间法（HS）。记每次发送产生的伴随投影增量为
 $$
@@ -284,9 +283,9 @@ $$
 \underline\zeta_t(\boldsymbol d_t)=
 \min_{k\in\mathcal K_\tau}\min\{L_{k,\tau}q_{k,t},U_{k,\tau}q_{k,t}\}.\tag{10}
 $$
-两次集合更新之间，各起点幅值区间保持不变，单位响应按式（6）递推，伴随方向按上式传播，静默时刻仍可计算投影下界。正标量缩放方向时须同步缩放对应投影与下界。多轮更新中，新认证方向可与既有未失效方向并行传播，并逐时刻择优取用。
+两次集合更新之间，各起点幅值区间保持不变，单位响应按第2.1节的递推式更新，伴随方向按本节开头的递推关系传播，静默时刻仍可计算投影下界。正标量缩放方向时须同步缩放对应投影与下界。多轮更新中，新认证方向可与既有未失效方向并行传播，并逐时刻择优取用。
 
-### 3.2　严格性能分离条件与动力学演化特性
+### 3.2　两种传播方法的投影下界比较
 
 定理1考察由时刻 $\tau$ 的可信观测历史得到的同一方向约束在后续时刻的传播。记每次发送在伴随方向上的新增投影为 $h_i$，并定义
 $$
@@ -324,29 +323,23 @@ $$
 
 定理1比较的是一次方向认证后的既有约束。后续集合更新可产生新方向，方法据此重新收紧区间；若既有方向仍有效，则可与新方向并行传播。
 
-**推论1（同向发送）**　若 $G_{\tau,t}$ 与所有 $s_{k,\tau}$ 同号，则 $\rho_{\tau,t}\geqslant1$，FI下界不低于 $\zeta_\tau$。若对所有 $k\in\mathcal K_\tau$ 均有 $G_{\tau,t}/s_{k,\tau}>0$，则下界严格增加。
+**推论1（同向发送）**　若 $G_{\tau,t}$ 与所有 $s_{k,\tau}$ 同号，则 $\rho_{\tau,t}\geqslant1$，FI下界不低于 $\zeta_\tau$。若对所有 $k\in\mathcal K_\tau$ 均有 $G_{\tau,t}/s_{k,\tau}>0$，则时刻 $t$ 的下界严格大于 $\zeta_\tau$。
 
 **证明**　由 $\rho_{\tau,t}$ 的定义，同号时各比例因子不小于1；若比值严格为正，则各因子严格大于1。证毕。
 
-同向发送时，新增投影不会削弱已认证的误差投影下界。
+同向发送时，新增投影不会削弱已认证的偏差投影下界。
 
-令 $D_t=\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol d_t$，并记 $\underline\Delta_t=\underline\zeta_t(\boldsymbol d_t)^2/D_t$ 为第3.3节定理2给出的条件MSE改善下界。
+记 $D_t=\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol d_t$。对式（13）确定的步长 $\lambda$，记二次改善下界为 $\underline\Delta_t=2\lambda\underline\zeta_t(\boldsymbol d_t)-\lambda^2D_t$。
 
-**推论2（静默期下界演化）**　若 $(\tau,t]$ 内无数据包发送且沿用未归一化的伴随传播方向，则
+**推论2（静默期下界演化）**　若 $(\tau,t]$ 内无数据包发送、沿用未经缩放的伴随传播方向且输出限幅未激活，则
 $$
-\underline\zeta_t(\boldsymbol d_t)\geqslant\zeta_\tau,
-\qquad
-\underline\Delta_t\geqslant\frac{\zeta_\tau^2}{D_t}.
+\underline\zeta_t(\boldsymbol d_t)\geqslant\zeta_\tau,\qquad
+\underline\Delta_t=\frac{\underline\zeta_t(\boldsymbol d_t)^2}{D_t}\geqslant\frac{\zeta_\tau^2}{D_t}.
 $$
 
-**证明**　静默时各 $h_i=0$，故 $G_{\tau,t}=0$ 且由定义 $\rho_{\tau,t}=1$。伴随传播关系给出 $\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol\Phi_{t,\tau}=\boldsymbol d_\tau^{\mathsf T}\boldsymbol W$，从而
-$$
-D_t=\boldsymbol d_\tau^{\mathsf T}\boldsymbol W\boldsymbol\Phi_{t,\tau}^{-1}
-\boldsymbol W^{-1}\boldsymbol\Phi_{t,\tau}^{-\mathsf T}\boldsymbol W\boldsymbol d_\tau.
-$$
-结合后文第3.3节定理2的二次下界表达，得到推论中的两个不等式。证毕。
+**证明**　静默时各 $h_i=0$，故 $G_{\tau,t}=0$、$\rho_{\tau,t}=1$。单位响应满足 $\boldsymbol H_{k,t}=\boldsymbol\Phi_{t,\tau}\boldsymbol H_{k,\tau}$，其在伴随方向上的投影保持不变，故式（10）给出的下界不小于 $\zeta_\tau$。结合第3.3节定理2，输出限幅未激活时取 $\lambda=\underline\zeta_t(\boldsymbol d_t)/D_t$，代入二次改善下界即得结论。证毕。
 
-因此，静默期间伴随投影保持不变；若系统动力学使 $D_t$ 增大，条件MSE改善下界将按 $1/D_t$ 减小。
+静默期间，若输出限幅未激活且滤波误差动态使 $D_t$ 增大，条件MSE改善下界随 $1/D_t$ 下降。限幅激活时，按实际步长计算上述二次下界。
 
 **例1**　考虑标量系统（$n=1$），取 $A=C=W=1$、$R=1$、$Q=0.5$、$P_0=1$，连续两个时刻均发送，增益为0.5。第一个时刻 $H_{0,0}=0.5$。令已有方向约束为 $d_0=1$、$\zeta_0=0.25$，幅值先验为 $[-1,1]$，则式（9）给出 $b\in[0.5,1]$。第二个时刻 $F_1=0.5$、$H_{0,1}=0.75$、$d_1=2$，新增投影 $h_1=1$。同一情形下，HS下界为 $-0.75$，FI下界为 $+0.75$。取 $a_1=0.375$（$\lambda=0.1875$），满足 $|a_1|\leqslant1$，由式（3）可知条件MSE改善至少为 $0.140625$。
 
@@ -365,7 +358,7 @@ $$
 \frac{a_{\max}}{\|\boldsymbol d_t\|_1}
 \right\},\qquad a_{\max}>0.\tag{13}
 $$
-则 $\|\boldsymbol a_t\|_1\leqslant a_{\max}$，且在真参数受相容参数集覆盖的事件上，
+则 $\|\boldsymbol a_t\|_1\leqslant a_{\max}$，且在相容参数集同时覆盖真参数的条件下，
 $$
 \Delta_t(\boldsymbol a_t\mid\theta)\geqslant
 \boldsymbol a_t^{\mathsf T}\boldsymbol W\boldsymbol a_t>0,
@@ -391,19 +384,19 @@ $$
 算法1按“更新名义滤波—传播历史约束—在更新时刻检验新方向—计算安全补偿”的顺序执行。集合更新只在预设时刻进行，其余量按每个采样时刻递推。
 
 **算法1　固定幅值区间补偿**
-**Algorithm 1　Fixed-interval bias compensation**
+**Algorithm 1　Fixed magnitude-interval bias compensation**
 
 **输入**　可信历史观测信息、偏置先验区间、显著性水平 $\varepsilon\in(0,1)$ 及输出幅值上限 $a_{\max}$。
 
-1. 对 $t=0,1,\ldots$，按第1.1节及式（5）、（6）更新名义估计、协方差和各起点单位响应。
-2. 传播已有方向：$\boldsymbol d_t^{\mathsf T}\boldsymbol W=\boldsymbol d_{t-1}^{\mathsf T}\boldsymbol W\boldsymbol F_t^{-1}$。若按正标量重标方向，则同步缩放投影约束。
-3. 若 $t\in\mathcal T_q$，检验新方向。仅当相容参数集中所有低投影参数均被排除时，才收紧各起点区间并保留该方向。
+1. 对 $t=0,1,\ldots$，按第1.1节更新名义估计与协方差，按第2.1节的递推式更新各起点单位响应。
+2. 传播已有方向：$\boldsymbol d_t^{\mathsf T}\boldsymbol W=\boldsymbol d_{t-1}^{\mathsf T}\boldsymbol W\boldsymbol F_t^{-1}$。若按正标量缩放方向，则同步缩放投影约束。
+3. 若 $t\in\mathcal T_q$，检验新方向。仅当相容参数集非空且与低投影参数集无交集时，才收紧各起点区间并保留该方向。
 4. 按式（10）计算各方向下界。对下界为正的方向，按式（13）生成限幅补偿，并用定理2的二次下界计算条件MSE改善下界；选择下界最大的FI补偿量，否则令 $\boldsymbol a_t=\boldsymbol 0$。
-5. 为避免长时域递推中的数值舍入误差，比较FI与HS的条件MSE改善下界，取下界较大者对应的补偿量，并计算输出端估计 $\boldsymbol m_t^R=\boldsymbol m_t^M-\boldsymbol a_t$。
+5. 分别复核FI与HS候选补偿的条件MSE改善下界。取已验证下界较大者对应的补偿量 $\boldsymbol a_t$，给出输出估计 $\boldsymbol m_t^R=\boldsymbol m_t^M-\boldsymbol a_t$。
 
 **输出**　输出端补偿估计 $\boldsymbol m_t^R$。
 
-**在线计算复杂度**　令 $\mathcal K_t$ 为当前活跃起点集合。非集合更新时刻主要涉及单位响应递推、方向传播和区间端点最小值，稠密矩阵实现每步计算量为 $O(|\mathcal K_t|n^2+n^3)$。周期更新时刻固定起点后，$N_{\mathrm{tx}}$ 次发送至多将先验幅值区间分为 $N_{\mathrm{tx}}+1$ 个开区间；由性质1在各段比较端点与唯一驻点，搜索规模随发送次数线性增长。长时域运行中，方向反演会持续淘汰不相容起点；也可结合有限滑动检测窗口控制 $|\mathcal K_t|$ 的上界。
+**在线计算复杂度**　令 $\mathcal K_t$ 为当前活跃起点集合。非集合更新时刻主要涉及单位响应递推、方向传播和区间端点最小值，稠密矩阵实现每步计算量为 $O(|\mathcal K_t|n^2+n^3)$。周期更新时刻固定起点后，$N_{\mathrm{tx}}$ 次发送至多将先验幅值区间分为 $N_{\mathrm{tx}}+1$ 个开区间。更新耗时还取决于候选起点数、检验方向数和各段的上界求解。长时域运行中，方向反演可淘汰不相容起点。若采用滑动检测窗口，还需保留被移出起点的影响。
 
 ## 4　仿真实验与分析
 
@@ -418,18 +411,23 @@ $$
 $$
 其余参数为 $\boldsymbol C=[1,0]$、$\boldsymbol Q=0.0025\boldsymbol I$、$R=0.02$、$Z=2$、$\boldsymbol P_0=0.25\boldsymbol I$、$\boldsymbol W=\boldsymbol I$。两组控制输入 $(0.15,0.05)^{\mathsf T}$ 与 $(0.08,0.05)^{\mathsf T}$ 每60步切换，状态为上下水箱液位相对工作点的偏差，单位为cm。
 
-共进行3,000次独立蒙特卡洛仿真，每次608步。其中正常工况600次；正向和负向大偏置（幅值$\pm0.350$ cm）各500次；正向和负向中偏置（幅值$\pm0.250$ cm）各500次；正向和负向微弱偏置（幅值$\pm0.032$ cm）各200次。攻击从第50时刻开始，评估窗口为第50至561步；相容参数集在第127、255、383和511时刻更新，显著性水平为$\varepsilon=0.001$。双侧偏置先验为$[-0.35,0.35]$ cm，参考幅值为$\{\pm0.2b_{\max},\pm0.4b_{\max},\pm b_{\max}\}$。补偿幅值上限为$a_{\max}=1$ cm，有效补偿阈值为$\eta=6.25\times10^{-4}$ cm$^2$，已知参考微扰满足$|r_t|<0.012$ cm。
+共进行3000次独立蒙特卡洛仿真，每次608步。其中正常工况600次；正向和负向大偏置（幅值$\pm0.350$ cm）各500次；正向和负向中偏置（幅值$\pm0.250$ cm）各500次；正向和负向微弱偏置（幅值$\pm0.032$ cm）各200次。攻击从第50时刻开始，评估窗口为第50至561步；相容参数集在第127、255、383和511时刻更新，显著性水平为$\varepsilon=0.001$。双侧偏置先验为$[-0.35,0.35]$ cm，参考幅值为$\{\pm0.2b_{\max},\pm0.4b_{\max},\pm b_{\max}\}$。补偿幅值上限为$a_{\max}=1$ cm，有效补偿阈值为$\eta=6.25\times10^{-4}$ cm$^2$，已知参考微扰满足$|r_t|<0.012$ cm。
 
-对比方法为名义估计器NOM、点补偿PC-0、PC-95和PC-99.5、半空间法HS及区间法FI。点补偿按最大似然参数估计生成，并由方向保形的$\ell_1$限幅算子$\mathrm{sat}_{a_{\max}}(\cdot)$约束幅值。PC-95和PC-99.5阈值由独立的2,000次正常工况离线仿真标定，分别为4.396 和 6.742；FI不需要离线正常样本阈值标定。有效补偿步数是评估窗口内条件MSE改善下界不低于$\eta$的时刻数。表1中的累计条件MSE恶化表示轨迹累计条件改善量为负；累计实际改善量$J$由真实状态误差计算。
+对比方法为名义估计器NOM、点补偿PC-0、PC-95和PC-99.5、半空间法HS及固定幅值区间法FI。点补偿按最大似然参数估计生成，并由方向保形的$\ell_1$限幅算子$\mathrm{sat}_{a_{\max}}(\cdot)$约束幅值。PC-95和PC-99.5阈值由独立的2000次正常工况离线仿真标定，分别为4.396 和 6.742；FI不需要离线正常样本阈值标定。有效补偿步数是评估窗口内条件MSE改善下界不低于$\eta$的时刻数。表1中的累计条件MSE恶化表示轨迹累计条件改善量为负；累计实际改善量按真实状态误差计算：
+$$
+J = \sum_{t\in\mathcal W} \left(\|\boldsymbol x_t-\boldsymbol m_t^M\|_{\boldsymbol W}^2-\|\boldsymbol x_t-\boldsymbol m_t^R\|_{\boldsymbol W}^2\right),
+$$
+其中$\mathcal W$为评估窗口。该统计量反映有限样本轨迹上的实际误差差值，与条件MSE保证分别报告。
 
-图2展示一条固定种子的正向大偏置代表轨迹。图2(a)给出输出残余偏差，图2(b)给出对应的条件MSE改善下界，竖虚线标示真实发送时刻。第511时刻更新方向约束后，第515时刻首次新发包，HS下界归零，FI仍高于有效阈值并连续有效44步。负向代表轨迹在第386时刻新发包后，FI连续有效15步，HS下界归零。
+图2展示正向大偏置下的一条轨迹。图2(a)为补偿后残余条件偏差的范数，图2(b)为同一轨迹的单步条件MSE改善下界。第511时刻更新方向约束，下一次发送发生在第515时刻，此后HS下界归零，FI连续44步达到有效阈值。负向大偏置的示例中，第386时刻发送后HS下界归零，FI连续有效15步。
 
 ![](submission_evidence/final_figures/two_tank_dynamics.png){width="6.3in"}
 
 **图2　代表轨迹的残余偏差与条件MSE改善下界**\
 **Fig. 2　Residual bias and conditional MSE-improvement bounds for a representative trajectory**
+注：轨迹取自前期确认试验。图2(b)的有效阈值为 $\eta=0.625\times10^{-3}$ cm$^2$。
 
-图3对500条正向大偏置轨迹逐时刻求平均。每条轨迹先累计非负条件MSE改善下界，再对累计曲线求样本均值。多轮更新后FI与HS的均值差持续扩大，说明代表轨迹中的续航优势在该固定随机种子批次中呈现为总体趋势。
+图3给出500条正向大偏置轨迹的平均累计改善下界。每条轨迹从第50时刻开始累计，图中显示第240时刻后的曲线。FI的组均值在后两次集合更新后与HS进一步拉开。
 
 ![](submission_evidence/final_figures/mean_cumulative_gain.png){width="6.3in"}
 
@@ -439,50 +437,49 @@ $$
 **表1　双容液位过程各补偿方法的蒙特卡洛综合性能对比**\
 **Table 1　Monte Carlo performance comparison of compensation methods in the two-tank process**
 
-| 方法 | 离线正常标定 | 正常误补偿（600次） | 累计条件MSE恶化（2,000次攻击） | 大偏置平均有效步数（正/负） | 累计实际改善 $J$（正/负）/ cm$^2$ |
+| 方法 | 离线正常标定 | 正常误补偿（600次） | 累计条件MSE恶化（2000次攻击） | 大偏置平均有效步数（正/负） | 累计实际改善 $J$（正/负）/ cm$^2$ |
 |---|---:|---:|---:|---:|---:|
-| PC-0 | 否 | 600/600 | 142/2,000 | 不适用 | 8.162 / 8.658 |
-| PC-95 | 是（2,000次） | 26/600 | 101/2,000 | 不适用 | 7.870 / 8.259 |
-| PC-99.5 | 是（2,000次） | 2/600 | 74/2,000 | 不适用 | 7.551 / 7.931 |
-| HS | 否 | 0/600 | 0/2,000 | 9.34 / 8.58 | 0.141 / 0.146 |
-| **FI（本文方法）** | 否 | 0/600 | 0/2,000 | 31.91 / 33.15 | 0.443 / 0.474 |
+| PC-0 | 否 | 600/600 | 142/2000 | 不适用 | 8.162 / 8.658 |
+| PC-95 | 是（2000次） | 26/600 | 101/2000 | 不适用 | 7.870 / 8.259 |
+| PC-99.5 | 是（2000次） | 2/600 | 74/2000 | 不适用 | 7.551 / 7.931 |
+| HS | 否 | 0/600 | 0/2000 | 9.34 / 8.58 | 0.141 / 0.146 |
+| **FI（本文方法）** | 否 | 0/600 | 0/2000 | 31.91 / 33.15 | 0.443 / 0.474 |
 
-注：正常误补偿统计评估窗口内至少出现一次非零补偿的轨迹数；攻击条件恶化统计正向大偏置、负向大偏置、正向中偏置和负向中偏置共2,000条轨迹。FI相对HS的配对实际累计改善差及其双侧配对 $t$ 置信区间，正、负大偏置分别为0.303 [0.269, 0.336] cm$^2$和0.328 [0.295, 0.361] cm$^2$。
+注：正常误补偿统计评估窗口内至少出现一次非零补偿的轨迹数；攻击条件恶化统计正向大偏置、负向大偏置、正向中偏置和负向中偏置共2000条轨迹。FI相对HS的配对实际累计改善差及其双侧配对 $t$ 置信区间，正、负大偏置分别为0.303 [0.269, 0.336] cm$^2$和0.328 [0.295, 0.361] cm$^2$。
 
-FI在正常组的误补偿为0/600；在2,000条大、中偏置轨迹中，FI未出现累计条件MSE恶化（0/2000）。点补偿的实际累计改善均值可与表中数据直接比较，但其条件安全性取决于阈值判决；FI则以同时覆盖条件下的方向约束构造补偿。3,000/3,000条双容轨迹满足同时覆盖；全体样本与同时覆盖子集的FI单步条件MSE恶化时刻数分别为0和0，累计恶化轨迹数分别为0和0。双容系统中，每条608步轨迹的仿真与配对评估完整流程平均CPU耗时为24.52 s，每次集合更新平均耗时为913.83 ms。
+FI在600条正常工况轨迹中未误补偿；在2000条大、中偏置攻击轨迹中，FI未出现累计条件MSE恶化（0/2000）。点补偿的实际累计改善均值较大，但部分攻击轨迹出现条件MSE恶化；FI则依据同时覆盖参数集上的方向约束确定补偿量。全部3000条轨迹的保留幅值区间均通过真参数核验。FI的单步与窗口累计条件MSE均未恶化。在1000条中偏置轨迹中，正向组HS与FI平均有效步数分别为2.36和5.63，负向组分别为2.89和6.47。另有400条微弱偏置轨迹，HS和FI均未启动（分别为0/400和0/400），FI累计条件MSE恶化为0/400。FI在线路径采用与大样本验证一致的区间认证Python实现，按工况比例预注册抽取200条轨迹、单进程单线程独立计时，不含轨迹生成、点补偿基准和文件I/O；单次608步平均耗时10.443 s，单步平均17.18 ms，更新时刻平均555.61 ms。
+
+双容液位的双精度实现与归档3000条轨迹的有效步数、非零补偿步数和累计实际改善量一致，累计实际改善量核对容差为$10^{-9}$。用同一组200条轨迹对双精度实现单独计时，单次608步平均耗时22.05 ms。
 
 ### 4.2　算例2　弱不稳定二维系统
 
-算例1已展示点补偿的平均实际误差改善与条件安全之间的权衡。算例2进一步考察弱不稳定系统中，在免离线阈值标定的安全框架下，幅值区间法FI相对半空间法HS能否延长有效补偿。
+算例1已展示点补偿的平均实际误差改善与条件安全之间的权衡。算例2聚焦在免离线阈值标定且保证零恶化的框架下，FI相对HS能否在弱不稳定系统中延长有效补偿。
 
 系统为无量纲自治模型，状态矩阵为
 $$
 \boldsymbol A=\begin{bmatrix}1.02&0.10\\0&0.97\end{bmatrix},
 $$
-谱半径为$\rho(\boldsymbol A)=1.02$。其余参数为$\boldsymbol C=[1,0]$、$\boldsymbol Q=0.05\boldsymbol I$、$R=0.20$、$Z=2$、$\boldsymbol P_0=0.8\boldsymbol I$。采用单侧偏置先验$[0,0.25]$和参考幅值网格$\{0.05,0.10,0.25\}$。共进行3,000次独立仿真，每次608步：早期大偏置（$k=50$、幅值0.25）1,000次，晚期大偏置（$k=96$、幅值0.25）1,000次；微弱偏置（幅值0.10）在$k=50$和$k=96$各200次；正常工况600次。攻击组评估窗口为$[k,k+511]$，正常组为$[50,561]$；集合更新时刻、$\varepsilon$、$a_{\max}$和$\eta$沿用算例1，参考偏移满足$r_0=0$、$|r_t|<0.012$。
+谱半径为$\rho(\boldsymbol A)=1.02$。其余参数为$\boldsymbol C=[1,0]$、$\boldsymbol Q=0.05\boldsymbol I$、$R=0.20$、$Z=2$、$\boldsymbol P_0=0.8\boldsymbol I$。采用单侧偏置先验$[0,0.25]$和参考幅值网格$\{0.05,0.10,0.25\}$。共进行3000次独立仿真，每次608步：早期大偏置（$k=50$、幅值0.25）1000次，晚期大偏置（$k=96$、幅值0.25）1000次；微弱偏置（幅值0.10）在$k=50$和$k=96$各200次；正常工况600次。攻击组评估窗口为$[k,k+511]$，正常组为$[50,561]$；集合更新时刻、$\varepsilon$、$a_{\max}$和$\eta$沿用算例1，参考偏移满足$r_0=0$、$|r_t|<0.012$。
 
-表2列出逐工况样本数、达到有效阈值的轨迹数、有效步数均值、FI相对HS的配对实际改善差及评估窗口末期仍有效的轨迹数。末期有效占比的分母为该行仿真次数。
+达标轨迹指评估窗口内至少一次达到有效阈值的轨迹。末期有效占比指窗口最后时刻仍达到有效阈值的轨迹比例。
 
 **表2　弱不稳定二维系统下FI与HS的蒙特卡洛配对比较**\
 **Table 2　Paired Monte Carlo comparison of FI and HS in the weakly unstable system**
 
-| 工况 | 仿真次数 | 有效补偿次数（HS/FI） | 平均有效步数（HS/FI） | FI−HS配对实际改善差 [95%区间] | 末期有效占比（FI） |
+| 工况 | 仿真次数 | 达标轨迹数（HS/FI） | 平均有效步数（HS/FI） | FI−HS配对实际改善差 [95%区间] | 末期有效占比（FI） |
 |---|---:|---:|---:|---:|---:|
 | 早期大偏置（$k=50$） | 1000 | 825/825 | 3.55 / **95.20** | 1.302 [1.216, 1.389] | **536/1000** |
 | 晚期大偏置（$k=96$） | 1000 | 720/720 | 2.21 / **75.16** | 1.028 [0.952, 1.104] | **405/1000** |
-| 微弱偏置（$k=50$） | 200 | 0/0 | 0.00 / **0.00** | 0.000 [0.000, 0.000] | **0/200** |
-| 微弱偏置（$k=96$） | 200 | 0/0 | 0.00 / **0.00** | 0.000 [0.000, 0.000] | **0/200** |
-| 正常工况 | 600 | 0/0 | 0.00 / **0.00** | 0.000 [0.000, 0.000] | **0/600** |
 
-注：状态与累计误差均为无量纲量；配对改善差及其95%置信区间按同组独立轨迹作双侧配对 $t$ 检验计算。两类大偏置合计2,000次。HS与FI的累计条件MSE恶化分别为0/2,000和0/2,000。另有400次微弱偏置与600次正常工况仿真。
+注：状态与累计误差均为无量纲量。以同一轨迹上两法的累计实际改善差为样本，计算其均值的双侧95%配对 $t$ 置信区间。大偏置组中HS、FI的累计条件MSE恶化均为0/2000。400次微弱偏置和600次正常工况仿真中，两法均未触发补偿。
 
-单侧先验下，若同向发送满足$h_i>0$，HS独立取幅值区间内的最坏值时下端为零，不能抵消静默期方向范数增大造成的改善下界衰减。FI保留经式（9）收紧的幅值区间；当$L_{k,\tau}>0$时，同向发送可贡献至少$L_{k,\tau}h_i$的投影增量。表2显示该机制在早期与晚期起点下均延长了有效时域。3,000/3,000条二维系统轨迹满足同时覆盖；全体样本与同时覆盖子集的FI单步条件MSE恶化时刻数分别为0和0，累计恶化轨迹数分别为0和0。弱不稳定系统中，每条608步轨迹的仿真与配对评估完整流程平均CPU耗时为102.16 s，每次集合更新平均耗时为14968.66 ms。
+单侧先验下，若同向发送满足$h_i>0$，HS独立取幅值区间内的最坏值时下端为零，不能抵消静默期方向范数增大造成的改善下界衰减。FI保留经式（9）收紧的幅值区间；当$L_{k,\tau}>0$时，同向发送可贡献至少$L_{k,\tau}h_i$的投影增量。表2显示早、晚期大偏置下FI的平均有效补偿步数分别为95.20和75.16，相对HS分别增至26.79倍和33.96倍。早期组有536/1000条轨迹在窗口末期仍有效。全部3000条轨迹的传播约束均通过真参数核验。FI的单步与窗口累计条件MSE均未恶化。采用同一实现，对另一个算例的100条预注册分层轨迹独立计时，单次608步平均耗时为61.856 s，单步平均101.74 ms，更新时刻平均6290.09 ms。
 
 ## 5　结束语
 
-本文针对单传感器随机事件触发远程状态估计中触发发送后的恒定偏置攻击，提出一种非侵入式输出端固定幅值区间补偿方法。通过发送量测与静默事件的混合条件分布，建立名义估计偏差与偏置幅值的线性解耦关系；再借助因果参考预测似然比构造预设更新时刻上的同时覆盖参数集，并由对数似然的分段严格凹性提取线性方向偏差约束。将该约束反演为逐起点幅值区间后，可在半空间传播失去正下界时继续保留恒定偏置模型中的跨发送幅值相关性，并据此构造输出受限的单步条件MSE安全补偿律。
+本文针对单传感器随机事件触发远程估计中的触发后恒定偏置攻击，提出固定幅值区间安全补偿方法。通过事件条件分布建立偏置响应的线性解耦关系，并将可信方向约束反演为逐起点幅值区间，使同一恒定偏置在多次发送间保持一致，从而延长安全补偿的有效时域。
 
-在双容液位过程和弱不稳定二维系统的各3,000次独立仿真中，FI的平均有效补偿步数分别增至HS的3.42倍、3.86倍，以及26.79倍、33.96倍。合并的4,000次大、中偏置攻击仿真未出现累计条件MSE恶化（0/4000）；6,000条轨迹中相容参数集同时覆盖率为6,000/6,000。两算例全部1,200次正常工况仿真中，FI在评估窗口内误补偿0/1,200。每条608步轨迹的仿真与方法评估平均CPU耗时，双容和弱不稳定系统分别为24.52 s和102.16 s。后续工作将研究时变与缓变偏置下的同时覆盖及补偿机制，并分析触发检验前攻击和闭环反馈耦合对补偿性能的影响。
+在两个系统各3000次仿真中，大偏置下FI平均有效步数分别为HS的3.42、3.86、26.79和33.96倍。1200次正常仿真中未出现FI误补偿，4000次大、中偏置攻击均无累计条件MSE恶化；本次6000条轨迹均保留真参数。按比例分层抽取的独立计时样本显示，FI在线路径单次608步平均耗时为10.443 s和61.856 s。后续将研究时变偏置、触发前攻击及闭环反馈耦合。
 
 ## 参考文献
 
@@ -546,6 +543,6 @@ $$
 
 **Affiliation(s):** ____________________
 
-**Abstract:**　An output-end fixed bias-magnitude-interval compensation method is proposed for single-sensor stochastic event-triggered remote estimation under transmitted constant-bias attacks with unknown onset and magnitude. Event-conditioned likelihoods yield a linear bias-response model and a parameter set simultaneously covering the true parameter at prescribed update times within a pre-specified finite evaluation horizon. Strict concavity on amplitude subintervals supplies directional bias constraints, inverted into onset-specific intervals that retain one bias across transmissions. A sufficient condition preserves positive projection bounds after half-space propagation loses positivity. An output-limited law guarantees non-increasing conditional MSE on the coverage event. Simulations use 3,000 trajectories per system and 2,000 attack-free calibration runs for point-compensation baselines. FI needs no offline threshold calibration. Relative to HS, its mean effective duration is 3.42, 3.86, 26.79, and 33.96 times as long under positive and negative large biases in the two-tank case and early- and late-onset large biases in the weakly unstable case, respectively. No cumulative conditional-MSE degradation occurred in FI across 4,000 large- and medium-bias attacks. A complete 608-step two-tank simulation and paired evaluation requires an average CPU time of 24.52 s.
+**Abstract:**　An output compensation method using fixed magnitude-interval propagation (FI) is proposed for single-sensor stochastic event-triggered remote estimation under post-trigger constant-bias attacks on transmitted measurements. The mixed conditional distribution yields a linear bias-response relation. A causal predictive likelihood ratio constructs a parameter set with simultaneous coverage at prescribed updates. Piecewise strict concavity gives directional bias constraints, inverted into onset-specific intervals retaining a common bias across transmissions. A sufficient condition preserves a positive projection lower bound after half-space propagation (HS) loses positivity. Output-limited correction guarantees non-increasing single-step conditional mean-square error (MSE) under simultaneous coverage and requires no offline attack-free threshold calibration. Across 3,000 runs per system, mean effective step counts with FI were 3.42 and 3.86 times those with HS for positive and negative large biases in a two-tank process, and 26.79 and 33.96 times those with HS for early and late large biases in a weakly unstable system. Among 1,200 nominal runs there was no false compensation, and 4,000 large- and medium-bias attacks had no cumulative conditional-MSE degradation. Single-thread Python timing on 200 two-tank and 100 weak-system stratified trajectories gave mean FI-path times of 10.443 s and 61.856 s per 608 steps.
 
 **Key words:**　stochastic event triggering; remote state estimation; bias attack; fixed magnitude interval; conditional mean-square error

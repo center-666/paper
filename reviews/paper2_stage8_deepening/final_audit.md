@@ -1,40 +1,36 @@
-﻿# Large-sample submission audit
+# 最终稿修订与核验
 
-## Registered simulation batch
+## 正文与排版
 
-- Protocol `large_sample_6000_v1`, registration SHA-256 `e2103aee216d7a647a1d084bb0e701059bddc0ad8c671c34481d576ea28ceeeb`.
-- Runtime Python 3.15.2, NumPy 2.5.5, SciPy 1.18.1. Fixed root seeds are 202612020101 for the two-tank case, 202612020102 for the weakly unstable case, and 202612020103 for normal-data calibration. Each trajectory is generated from its group ID and episode index.
-- Calibration uses 2,000 independent normal-condition trajectories. The nearest-rank thresholds are 4.3962088101422809305992535515941372344927786745945 at rank 1,900 for PC-95 and 6.7420055906875085273987349900225325000728590845715 at rank 1,990 for PC-99.5.
-- The two-tank case contains 600 normal, 500 each positive and negative large-bias, 500 each positive and negative medium-bias, and 200 each positive and negative weak-bias trajectories. Bias magnitudes are 0.35, 0.25, and 0.032 cm.
-- The weakly unstable case contains 600 normal trajectories, 1,000 early and 1,000 late large-bias trajectories at magnitude 0.25, and 200 each early and late weak-bias trajectories at magnitude 0.10.
-- The calibration CSV has 2,000 unique rows. The two simulation CSVs each have 3,000 unique trajectory IDs, all group counts match registration, and batch summary and audit hashes match the registration file.
+1. 重构标题、摘要、引言与实验叙述。推论2补明输出限幅未激活的条件，第4.1节恢复累计实际改善量的定义。
+2. 图2标出阈值的单位并说明轨迹取自前期确认试验。图3使用500条正向大偏置轨迹。表2保留早、晚起点大偏置两行，微弱偏置和正常工况结果写入表注。
+3. PDF与Word实排均为10页。27条参考文献采用两端对齐和悬挂缩进，逐条核验编号与DOI。英文题名在作者和单位栏上方单独排版。Word中图片与独立公式段落可扩展行高，表题随表体排版。
 
-## Results reproduced in the manuscript
+## 冻结样本
 
-- Simultaneous-coverage misses are zero in both 3,000-trajectory cases. Certificate-risk violations are zero in both cases.
-- FI single-step conditional-MSE degradation counts are zero in both the full samples and their simultaneous-coverage subsets. Cumulative conditional-MSE degradation is zero in the 2,000 two-tank large- and medium-bias trajectories and the 2,000 weakly unstable large-bias trajectories.
-- The mean effective-step ratios FI/HS are 3.42 and 3.86 for positive and negative large biases in the two-tank case, and 26.79 and 33.96 for early and late large biases in the weakly unstable case.
-- FI has zero false compensation among the 600 normal trajectories in each case. The comparison point compensators use the independent 2,000-trajectory threshold calibration pool.
-- Mean end-to-end CPU time, including simulation and paired method evaluation, is 24.52 s per two-tank trajectory and 102.16 s per weakly unstable trajectory. Mean set-update time is 0.91 ms and 14.97 ms, respectively. These values come from the registered run CSVs.
-- Figure 3 averages the cumulative nonnegative conditional-MSE lower-bound curves over all 500 positive large-bias two-tank trajectories.
+- 两个算例各3000条评估轨迹。另有2000条独立正常轨迹用于点补偿阈值标定。1200条正常工况轨迹中FI无误补偿。4000条大、中偏置攻击轨迹中FI无累计条件MSE恶化。6000条评估轨迹未发现FI单步条件MSE恶化，传播区间与约束的真参数核验也未发现遗漏。
+- 双容液位正、负大偏置的平均有效补偿步数分别为HS的3.42倍和3.86倍。弱不稳定系统早、晚起点大偏置分别为26.79倍和33.96倍。
+- 双容液位正向中偏置500条，HS、FI平均有效步数为2.360和5.630。负向中偏置500条，相应均值为2.894和6.466。400条微弱偏置轨迹上，HS与FI均无非零补偿，FI无累计条件MSE恶化。
 
-## Deliverables and visual checks
+## FI独立在线计时
 
-- `manuscript_submission_final.md`, `.docx`, and `.pdf` were rebuilt from the source script and registered CSV/JSON outputs. The PDF has 10 A4 pages.
-- The DOCX contains three embedded figures, two tables, and 327 editable Word math objects. Its package structure was checked for figures, tables, font declarations, and equation objects. Microsoft Word is not installed in the build environment, so DOCX pagination was checked structurally, while page-level visual inspection was performed on the PDF.
-- The final PDF was rendered at 120 dpi. All 10 pages were visually inspected. Particular checks covered the system diagram, the 511–514 residual dip, the 500-trajectory cumulative plot, both tables, the 27-item bibliography, and the final English title/abstract block. The title stays above the author line, each reference entry remains together within a column, and the PDF has no additional overflow page.
-- Figure 2 shows the 511 update label in panel (b), the complete 511–514 response dip, the 515 HS-bound collapse, and the effective-threshold label without text/curve overlap. Figure 3 uses the registered 500-run curve.
-- Bibliography numbering remains [1]–[27]. DOI strings are intact in the source. Final PDF extraction contains all entries and no `??` placeholders.
-- The original bias-decay scripts and data remain in the repository. The submitted manuscript has no Section 4.3, Figure 4, FI-d, or drift-relaxation claim.
+前版29.75 ms来自116条双容轨迹上的双精度工程实现。后版所引24.52 s和102.16 s是大样本仿真与事后配对评估的进程CPU时间。双容整流程另含PC基准评估，弱不稳定整流程包含名义滤波、HS与FI的配对评估。大样本归档中集合更新均值的单位为秒，双容为0.9138 s，弱不稳定算例为14.9687 s。
 
-## Reproduction commands
+独立计时采用Windows 11、Intel Core Ultra 9 285H，单进程运行，数值库单线程。墙钟计时包括滤波递推、方向检验、区间更新、补偿和算法所需的半空间备选计算。轨迹生成、点补偿基准、事后评分及文件读写在计时区间之外。
 
-```text
-uv run --python 3.15 --with numpy==2.5.5 --with scipy==1.18.1 python reviews/paper2_stage8_deepening/large_sample_6000/run_large_sample.py all --workers 12
-uv run --python 3.14 --with matplotlib==3.11.2 --with numpy==2.5.5 --with pillow==12.1.0 python reviews/paper2_stage8_deepening/code/build_final_figures.py
-python3.15 reviews/paper2_stage8_deepening/code/prepare_submission_final.py
-uv run --python 3.14 --with pypandoc-binary --with python-docx python reviews/paper2_stage8_deepening/code/build_submission_final.py
-pdfinfo reviews/paper2_stage8_deepening/manuscript_submission_final.pdf
-pdftotext reviews/paper2_stage8_deepening/manuscript_submission_final.pdf -
-git diff --check
-```
+| 算例及实现 | 轨迹数 | 608步平均耗时 | 单步平均/ms | 集合更新平均/ms |
+|---|---:|---:|---:|---:|
+| 双容液位，区间认证实现 | 200 | 10.443 s | 17.18 | 555.61 |
+| 弱不稳定二维系统，区间认证实现 | 100 | 61.856 s | 101.74 | 6290.09 |
+| 双容液位，双精度实现 | 200 | 22.05 ms | 0.0363 | 0.93 |
+
+弱不稳定系统按工况比例从各组起始编号选择100条样本，双容液位选择200条。双容双精度实现对全部3000条归档轨迹逐条复核，有效步数与非零补偿步数一致，累计实际改善量在绝对容差1e−9内一致。
+
+逐轨数据见[区间认证计时](large_sample_6000/results/fi_online_timing.csv)、[区间认证汇总](large_sample_6000/results/fi_online_timing.json)及[双精度计时](large_sample_6000/results/fi_binary64_two_tank_timing.json)。
+
+## 重建入口
+
+- [区间认证测时](large_sample_6000/runtime_benchmark.py)
+- [双精度复算及测时](large_sample_6000/benchmark_binary64.py)
+- [生成Markdown](code/prepare_submission_final.py)
+- [生成PDF与Word](code/build_submission_final.py)

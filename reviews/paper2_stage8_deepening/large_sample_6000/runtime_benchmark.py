@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import statistics
 import sys
 import tempfile
@@ -42,7 +43,7 @@ TIMING_REGISTRATION_PATH = HERE / "timing_registration.json"
 TIMING_REGISTRATION = json.loads(TIMING_REGISTRATION_PATH.read_text(encoding="utf8"))
 OUTPUT = HERE / "results"
 REGISTRATION_SHA256 = hashlib.sha256((HERE / "registration.json").read_bytes()).hexdigest()
-TIMING_CACHE = (Path(tempfile.gettempdir()) / "paper2-fi-online-timing-200-each"
+TIMING_CACHE = (Path(tempfile.gettempdir()) / "paper2-fi-online-timing"
                 / f"{hashlib.sha256(TIMING_REGISTRATION_PATH.read_bytes()).hexdigest()[:16]}-"
                   f"{hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]}")
 
@@ -127,8 +128,9 @@ def planned_runs() -> list[tuple]:
                 raise ValueError(f"Out-of-range weak-system trajectory index in {group}: {index}")
             weak_system.append((group, index, spec["amplitude"], spec["onset"], spec["case"]))
 
-    if len(two_tank) != 200 or len(weak_system) != 200:
-        raise ArithmeticError("The timing subsample design is not balanced at 200 per case.")
+    expected_counts = TIMING_REGISTRATION["episodes_per_system"]
+    if len(two_tank) != expected_counts["two_tank"] or len(weak_system) != expected_counts["weakly_unstable"]:
+        raise ArithmeticError("The timing subsample counts do not match their registered design.")
     return [("two_tank", *row) for row in two_tank] + [("weakly_unstable", *row) for row in weak_system]
 
 
@@ -158,6 +160,11 @@ def main() -> None:
         raise RuntimeError("All numerical-library thread limits must be set to one.")
     rows = []
     jobs = planned_runs()
+    registered_hashes = REGISTRATION["inputs_sha256"]
+    if digest(STAGE8_CODE / "experiment.py") != registered_hashes["paper2_stage8_deepening/code/experiment.py"]:
+        raise ValueError("The two-tank online code differs from the frozen batch registration.")
+    if digest(STAGE7 / "code" / "engine.py") != registered_hashes["paper2_stage7_confirmation/code/engine.py"]:
+        raise ValueError("The weak-system online engine differs from the frozen batch registration.")
     for offset, item in enumerate(jobs, start=1):
         case = item[0]
         cached = cached_result(case, item[1], item[2])
@@ -176,7 +183,7 @@ def main() -> None:
             print(f"FI-path timing: {offset}/{len(jobs)} trajectories", flush=True)
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    csv_path = OUTPUT / "fi_online_timing_200_each.csv"
+    csv_path = OUTPUT / "fi_online_timing.csv"
     with csv_path.open("w", encoding="utf8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
         writer.writeheader()
@@ -198,26 +205,28 @@ def main() -> None:
         }
 
     manifest = {
-        "protocol": "isolated_fi_path_timing_200_each_v1",
+        "protocol": "isolated_fi_path_timing_v2",
         "source_registration_sha256": digest(HERE / "registration.json"),
         "timing_registration_sha256": digest(TIMING_REGISTRATION_PATH),
         "timing_script_sha256": digest(Path(__file__).resolve()),
         "two_tank_code_sha256": digest(STAGE8_CODE / "experiment.py"),
         "weak_system_code_sha256": digest(STAGE7 / "code" / "engine.py"),
         "python": sys.version,
+        "platform": platform.platform(),
+        "processor": platform.processor(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
         "logical_processors_available": os.cpu_count(),
         "workers": 1,
         "blas_threads": 1,
-        "sample_design": "200 fixed IDs per system from timing_registration.json, stratified approximately in proportion to registered group counts; no post-hoc selection",
+        "sample_design": "Fixed IDs per case from timing_registration.json. The two-tank case has 200 and the weakly unstable case 100, each stratified approximately in proportion to registered group counts; no post-hoc selection",
         "timer": "time.perf_counter around each online step including filter update, direction/certificate update when scheduled, and output action; record generation and I/O excluded",
         "includes": "FI online path and the required HS comparison/fallback; PC threshold baselines excluded",
         "cache_policy": "clear exact elementary and trigger caches between trajectories; one atomic checkpoint per pre-registered trajectory; reruns resume missing IDs only",
         "case_summary": summary,
         "rows_csv": csv_path.name,
     }
-    (OUTPUT / "fi_online_timing_200_each.json").write_text(
+    (OUTPUT / "fi_online_timing.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
 

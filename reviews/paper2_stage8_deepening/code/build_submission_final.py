@@ -11,7 +11,7 @@ import subprocess
 from tempfile import TemporaryDirectory, gettempdir
 
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -20,7 +20,7 @@ from pypandoc import get_pandoc_path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "manuscript_submission_final.md"
 PANDOC = get_pandoc_path()
-ENGLISH_TITLE = "Fixed-Magnitude-Interval Safety Compensation for Stochastic Event-Triggered Remote Estimation"
+ENGLISH_TITLE = "Interval-Based Compensation for Constant Bias in Stochastic Event-Triggered Remote Estimation"
 
 def md_to_latex(text: str) -> str:
     return subprocess.run([PANDOC, "-f", "markdown-implicit_figures-smart", "-t", "latex", "--wrap=none"],
@@ -47,6 +47,12 @@ def validate_source(text: str) -> None:
         raise ValueError("The final source must contain three bilingual figure captions.")
     if text.count("**表") != 2 or text.count("**Table") != 2:
         raise ValueError("The final source must contain two bilingual table captions.")
+    if ENGLISH_TITLE not in text:
+        raise ValueError("The English title heading is missing or misspelled.")
+    if "J =" not in text or "\\mathcal W" not in text:
+        raise ValueError("The cumulative actual-improvement definition is missing.")
+    if "输出限幅未激活" not in text:
+        raise ValueError("Corollary 2 is missing the inactive-output-limit condition.")
     for removed_term in ("FI-d", "漂移松弛", "1202", "decay_2panel"):
         if removed_term in text:
             raise ValueError(f"A removed bias-decay item remains in the final source: {removed_term}")
@@ -73,13 +79,13 @@ def references_to_latex(references: str) -> str:
         rendered = md_to_latex(content).strip()
         rendered = re.sub(
             r"DOI:\s*(10\.[A-Za-z0-9./-]+)",
-            lambda doi: r"DOI: \url{" + doi.group(1) + "}",
+            lambda doi: r"\mbox{DOI: \url{" + doi.group(1).rstrip(".") + "}.}",
             rendered,
         )
         formatted.append(
-            r"\begin{minipage}{\linewidth}\noindent\hangindent=2.2em\hangafter=1"
+            r"\noindent\begin{minipage}{\linewidth}\noindent\hangindent=2.2em\hangafter=1"
             + r"\makebox[2.2em][l]{[" + number + r"]}" + rendered
-            + r"\par\end{minipage}\par"
+            + r"\par\end{minipage}\par\vspace{1.4pt}"
         )
     if len(formatted) != 27:
         raise ValueError(f"Expected 27 formatted references, found {len(formatted)}")
@@ -166,7 +172,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
 
 
 LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexart}
-\usepackage[textwidth=6.3in,top=20mm,bottom=20mm,columnsep=16mm]{geometry}
+\usepackage[textwidth=6.3in,top=20mm,bottom=20mm,columnsep=10mm]{geometry}
 \usepackage{amsmath,amssymb,array,booktabs,graphicx,setspace,caption,hyperref,multicol,float,bm}
 \setmainfont{Times New Roman}
 \setCJKmainfont{SimSun}[BoldFont=SimHei]
@@ -176,7 +182,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 % Preserve the required table*[t] source block and keep its contents indivisible.
 % H places this single grouped table at its marked source location in multicols.
 \renewenvironment{table*}[1][t]{\table[H]}{\endtable}
-\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{14.2bp}}
+\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{14.5bp}}
 \renewcommand\small{\@setfontsize\small{9bp}{12bp}}
 \renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
 \renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
@@ -185,7 +191,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 \setcounter{secnumdepth}{-1}
 \ctexset{section={format=\centering\heiti\fontsize{12}{16}\selectfont,beforeskip=10pt,afterskip=5pt},subsection={format=\heiti\fontsize{10.5}{14}\selectfont,beforeskip=7pt,afterskip=3pt}}
 \setstretch{1.0}\normalsize
-\setlength{\columnsep}{16mm}\setlength{\multicolsep}{5pt}\tolerance=2600
+\setlength{\columnsep}{10mm}\setlength{\multicolsep}{5pt}\tolerance=2600
 \raggedbottom\raggedcolumns\setlength{\emergencystretch}{1.5em}\setlength{\parindent}{2em}\setlength{\parskip}{1pt plus .2pt}
 \setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
@@ -206,7 +212,7 @@ def build_pdf(text: str, out: Path) -> None:
     abstract = re.search(r"\*\*摘要：\*\*\s*(.*?)\n\n\*\*关键词：\*\*", text, re.S).group(1)
     keywords = re.search(r"\*\*关键词：\*\*\s*(.*?)\n\n\*\*中图分类号：", text, re.S).group(1)
     class_code = re.search(r"\*\*中图分类号：\*\*\s*(.*?)\n", text).group(1)
-    title_block = (" \\begingroup\\centering\\heiti\\zihao{2} " + md_to_latex(title) + r"\par\endgroup\smallskip "
+    title_block = (r"\begingroup\centering\heiti\fontsize{18}{22}\selectfont " + md_to_latex(title) + r"\par\endgroup\smallskip "
                    + r"\small\noindent\textbf{摘要：} " + md_to_latex(abstract)
                    + r"\par\smallskip\noindent\textbf{关键词：} " + md_to_latex(keywords)
                    + r"\par\smallskip\noindent\textbf{中图分类号：} " + md_to_latex(class_code)
@@ -243,15 +249,19 @@ def build_pdf(text: str, out: Path) -> None:
                      + r"\par\vspace{6pt}\begin{multicols}{2}")
         latex_body = latex_body.replace(key, value)
     en_title = english.splitlines()[0].removeprefix("## ")
+    title_first, title_second = en_title.split(" in Stochastic ", 1)
+    en_title_tex = md_to_latex(title_first).strip() + r"\newline " + md_to_latex("in Stochastic " + title_second).strip()
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.2}{10.8}\selectfont\setlength{\parskip}{0pt}\raggedright "
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.4}{13.5}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
                  + references_to_latex(references) + r"}\end{multicols}"
-                 + r"\par\noindent\begin{minipage}{\textwidth}\centering\fontsize{8.3}{9.5}\selectfont "
-                 + r"{\bfseries\fontsize{11}{12}\selectfont " + md_to_latex(en_title) + r"\par}\smallskip "
+                 + r"\par\medskip\noindent\begin{minipage}{\textwidth}\centering\fontsize{8.3}{9.5}\selectfont "
+                 + r"{\bfseries\fontsize{11}{13}\selectfont "
+                 + en_title_tex
+                 + r"\par}\smallskip "
                  + r"Author(s): \underline{\hspace{40mm}}\par "
                  + r"Affiliation(s): \underline{\hspace{60mm}}\par\end{minipage}\par\smallskip "
-                 + r"\noindent\begin{minipage}{\textwidth}\raggedright\fontsize{10}{13}\selectfont "
+                 + r"\noindent\begin{minipage}{\textwidth}\raggedright\fontsize{10}{15}\selectfont "
                  + r"\textbf{Abstract:} " + md_to_latex(en_abstract)
                  + r"\par\smallskip\textbf{Key words:} " + md_to_latex(en_keywords)
                  + r"\par\end{minipage}\end{document}")
@@ -306,7 +316,7 @@ def build_docx(text: str, output: Path) -> None:
             for run in list(paragraph.runs):
                 paragraph._p.remove(run._r)
             paragraph.add_run(f"[{number}]\t{content}")
-            paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
             paragraph.paragraph_format.left_indent = Cm(.75)
             paragraph.paragraph_format.first_line_indent = Cm(-.75)
             paragraph.paragraph_format.tab_stops.add_tab_stop(Cm(.75), WD_TAB_ALIGNMENT.LEFT)
@@ -327,7 +337,7 @@ def build_docx(text: str, output: Path) -> None:
         cols.set(qn("w:space"), "397")
         normal = doc.styles["Normal"]
         set_font(normal, "宋体", 10.5)
-        normal.paragraph_format.line_spacing = Pt(15)
+        normal.paragraph_format.line_spacing = Pt(13.5)
         normal.paragraph_format.space_after = Pt(0)
         normal.paragraph_format.first_line_indent = Pt(21)
         for level, size in [(1, 16), (2, 14), (3, 12)]:
@@ -347,17 +357,24 @@ def build_docx(text: str, output: Path) -> None:
             if para._p.xpath(".//w:drawing"):
                 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 para.paragraph_format.first_line_indent = Pt(0)
+                para.paragraph_format.line_spacing = 1.0
+                para.paragraph_format.keep_together = True
                 para.paragraph_format.keep_with_next = True
-        for index, image in enumerate(doc.inline_shapes):
+            elif para._p.xpath(".//m:oMathPara"):
+                para.paragraph_format.line_spacing = 1.0
+        for image in doc.inline_shapes:
             width = Cm(16.002)
             image.height = int(image.height * width / image.width)
             image.width = width
         for table in doc.tables:
-            for row in table.rows:
+            for row_number, row in enumerate(table.rows):
+                no_split = OxmlElement("w:cantSplit")
+                row._tr.get_or_add_trPr().append(no_split)
                 for cell in row.cells:
                     for para in cell.paragraphs:
                         para.paragraph_format.first_line_indent = Pt(0)
                         para.paragraph_format.line_spacing = 1.0
+                        para.paragraph_format.keep_with_next = row_number + 1 < len(table.rows)
                         for run in para.runs:
                             run.font.size = Pt(8.5)
 
@@ -381,6 +398,11 @@ def build_docx(text: str, output: Path) -> None:
                 continue
             end = index_by_id[id(table._tbl)]
             start = end - 1 if end and children[end - 1].tag == qn("w:p") else end
+            if end + 1 < len(children) and "注：" in "".join(children[end + 1].itertext()):
+                for cell in table.rows[-1].cells:
+                    for para in cell.paragraphs:
+                        para.paragraph_format.keep_with_next = True
+                end += 1
             wide_blocks.append((start, end))
 
         base_sect_pr = deepcopy(body.sectPr)
@@ -407,6 +429,10 @@ def build_docx(text: str, output: Path) -> None:
         for start, end in sorted(wide_blocks, reverse=True):
             body.insert(start, section_marker(2))
             body.insert(end + 2, section_marker(1))
+        metadata = next(para for para in doc.paragraphs if para.text.startswith("中图分类号"))
+        metadata._p.addnext(section_marker(1))
+        for para in doc.paragraphs[:4]:
+            para.paragraph_format.first_line_indent = Pt(0)
         final_cols = body.sectPr.find(qn("w:cols"))
         if final_cols is None:
             final_cols = OxmlElement("w:cols")
@@ -433,6 +459,13 @@ def build_docx(text: str, output: Path) -> None:
             is_reference = re.match(r"^\[\d{1,2}\]\t", para.text) is not None
             if is_caption:
                 para.paragraph_format.line_spacing = Pt(12)
+                para.paragraph_format.space_after = Pt(0)
+                para.paragraph_format.space_before = Pt(0)
+            elif not is_heading and not is_reference and not para._p.xpath(".//w:drawing"):
+                para.paragraph_format.space_before = Pt(0)
+                para.paragraph_format.space_after = Pt(2)
+                para.paragraph_format.line_spacing = Pt(13.5)
+                para.paragraph_format.line_spacing_rule = WD_LINE_SPACING.AT_LEAST
             for run in para.runs:
                 run.font.name = "Times New Roman"
                 run._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"),"黑体" if is_heading else "宋体")
@@ -468,6 +501,7 @@ def build_docx(text: str, output: Path) -> None:
                 para.style = doc.styles["Normal"]
                 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 para.paragraph_format.first_line_indent = Pt(0)
+                para.paragraph_format.keep_together = True
                 para.paragraph_format.keep_with_next = True
                 para.paragraph_format.space_before = Pt(0)
                 para.paragraph_format.space_after = Pt(4)
@@ -479,6 +513,11 @@ def build_docx(text: str, output: Path) -> None:
                     run._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), "宋体")
                 break
         body.sectPr.find(qn("w:cols")).set(qn("w:num"),"1")
+        final_section_type = body.sectPr.find(qn("w:type"))
+        if final_section_type is None:
+            final_section_type = OxmlElement("w:type")
+            body.sectPr.insert(0, final_section_type)
+        final_section_type.set(qn("w:val"), "continuous")
         doc.save(output)
 
 
@@ -494,6 +533,8 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
     )
     if any("??" in value for value in word_text):
         raise ValueError("The generated DOCX contains an encoding placeholder.")
+    if not any(ENGLISH_TITLE in value for value in word_text):
+        raise ValueError("The generated DOCX does not contain the complete English title.")
     if len(doc.tables) != 2 or len(doc.inline_shapes) != 3:
         raise ValueError(
             f"The generated DOCX should contain two tables and three figures, "

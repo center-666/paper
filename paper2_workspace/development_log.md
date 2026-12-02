@@ -159,3 +159,10 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - The registered SHA-256 for `large_sample_6000/run_large_sample.py` differs from the current repository file. The registration source commit predates that runner. Archived records are auditable, but exact seed-by-seed reproduction remains unresolved.
 - Added a pre-registered FI online timing extension with 200 fixed IDs per system. The serial run reached 140/400 trajectories and was stopped before aggregate files were produced. The partial checkpoints remain local and are excluded from the deliverable archive.
 - The current modified final-manuscript preparation script requires the complete timing summary. Do not rebuild the archived final manuscript from that script until the timing batch is complete.
+
+### 2026-12-02　最终稿修订、独立计时与参考文献排版
+
+- 以大样本结果为依据修订正文。推论2补回输出限幅条件，算例1恢复累计实际改善量的定义与中、微弱偏置统计，并区分传播约束的真参数核验和引理2的覆盖保证。
+- 采用单进程、单线程分层抽样计时。双容200条与弱不稳定100条的区间认证实现平均每608步分别耗时10.443 s和61.856 s。双容双精度实现复核了3000条归档轨迹的有效步数、非零补偿步数及实际累计改善量，以同一组200条独立计时，平均22.05 ms。
+- 参考文献采用两端对齐和悬挂缩进，DOI整体换行。重建PDF与Word，复核两者均为10页，Word包含3幅图、2张表及339个数学对象。
+- 运行 `tools/verify_paper2_workspace.py` 和复现包清单验证。最终包包括300条区间认证计时、双容双精度计时及对应脚本。区间认证和批量仿真源文件的散列核验分别记录于计时汇总与复现报告。
