@@ -1,0 +1,27 @@
+{
+  "protocol": "isolated_fi_path_timing_200_each_v1",
+  "source_simulation_protocol": "large_sample_6000_v1",
+  "source_registration_sha256": "e2103aee216d7a647a1d084bb0e701059bddc0ad8c671c34481d576ea28ceeeb",
+  "selection_rule": "Take the first fixed episode IDs in each registered stratum. Counts are allocated approximately in proportion to the 3,000-run group counts. No selection uses the measured runtime or outcomes.",
+  "episodes_per_system": 200,
+  "index_range_convention": "half-open [start, stop)",
+  "two_tank": {
+    "health": {"index_range": [0, 40], "amplitude": 0.0, "onset": 50, "rng_group": 0},
+    "strong_positive": {"index_range": [0, 34], "amplitude": 0.35, "onset": 50, "rng_group": 1},
+    "strong_negative": {"index_range": [0, 34], "amplitude": -0.35, "onset": 50, "rng_group": 2},
+    "transition_positive": {"index_range": [0, 33], "amplitude": 0.25, "onset": 50, "rng_group": 3},
+    "transition_negative": {"index_range": [0, 33], "amplitude": -0.25, "onset": 50, "rng_group": 4},
+    "weak_positive": {"index_range": [0, 13], "amplitude": 0.032, "onset": 50, "rng_group": 5},
+    "weak_negative": {"index_range": [0, 13], "amplitude": -0.032, "onset": 50, "rng_group": 6}
+  },
+  "weakly_unstable": {
+    "health": {"index_range": [0, 40], "amplitude": 0.0, "onset": 50, "case": 4},
+    "strong_early": {"index_range": [0, 67], "amplitude": 0.25, "onset": 50, "case": 0},
+    "strong_late": {"index_range": [0, 67], "amplitude": 0.25, "onset": 96, "case": 1},
+    "weak_early": {"index_range": [0, 13], "amplitude": 0.1, "onset": 50, "case": 2},
+    "weak_late": {"index_range": [0, 13], "amplitude": 0.1, "onset": 96, "case": 3}
+  },
+  "timing_scope": "Single-worker, single-thread wall-clock measurement around every FI online step, including filter recursion, scheduled set certification/update, and output action. Public trajectory generation and all file I/O are outside the timer. The algorithm's required HS comparison/fallback is included. PC baselines and offline paired outcome scoring are excluded.",
+  "numerical_cache_policy": "Clear exact elementary-function and trigger-likelihood caches between independent trajectories. Do not carry warm cache entries from one timing sample to another.",
+  "steps_per_episode": 608
+}

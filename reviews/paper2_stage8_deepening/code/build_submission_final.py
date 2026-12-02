@@ -20,6 +20,7 @@ from pypandoc import get_pandoc_path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "manuscript_submission_final.md"
 PANDOC = get_pandoc_path()
+ENGLISH_TITLE = "Fixed-Magnitude-Interval Safety Compensation for Stochastic Event-Triggered Remote Estimation"
 
 def md_to_latex(text: str) -> str:
     return subprocess.run([PANDOC, "-f", "markdown-implicit_figures-smart", "-t", "latex", "--wrap=none"],
@@ -52,7 +53,7 @@ def validate_source(text: str) -> None:
     if re.search(r"(?m)^### 4\.3|图\s*4|Fig\.\s*4", text):
         raise ValueError("The removed Section 4.3 or Figure 4 remains in the final source.")
 
-    references = text.split("## 参考文献", 1)[1].split("## Interval-Based Compensation", 1)[0]
+    references = text.split("## 参考文献", 1)[1].split("## " + ENGLISH_TITLE, 1)[0]
     entries = re.findall(r"(?m)^\[(\d{1,2})\]\t(.+)$", references)
     if len(entries) != 27:
         raise ValueError("The final source must retain all 27 references.")
@@ -180,7 +181,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 \renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
 \renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
 \makeatother
-\hypersetup{hidelinks,pdfauthor={},pdftitle={基于幅值区间的事件触发偏置补偿方法}}
+\hypersetup{hidelinks,pdfauthor={},pdftitle={基于固定幅值区间的随机事件触发远程估计安全补偿方法}}
 \setcounter{secnumdepth}{-1}
 \ctexset{section={format=\centering\heiti\fontsize{12}{16}\selectfont,beforeskip=10pt,afterskip=5pt},subsection={format=\heiti\fontsize{10.5}{14}\selectfont,beforeskip=7pt,afterskip=3pt}}
 \setstretch{1.0}\normalsize
@@ -213,7 +214,7 @@ def build_pdf(text: str, out: Path) -> None:
     class_line_end = text.index("\n", re.search(r"\*\*中图分类号：\*\*", text).start())
     body = text[class_line_end:].strip()
     reference_start = body.index("## 参考文献")
-    english_start = body.index("## Interval-Based Compensation")
+    english_start = body.index("## " + ENGLISH_TITLE)
     references = body[reference_start:english_start].split("\n",1)[1]
     english = body[english_start:]
     body = body[:reference_start]
@@ -290,7 +291,7 @@ def build_docx(text: str, output: Path) -> None:
     # Preserve the matrix columns when stripping alignment markers for Word.
     clean = re.sub(r"(?m)^(\*\*(?:图\d|表\d|Fig\.|Table).+?\*\*)\n(?=\*\*|注：)", r"\1  \n", clean)
     clean = clean.replace("**算法1　固定幅值区间补偿**\n", "**算法1　固定幅值区间补偿**  \n")
-    clean = clean.replace("**Algorithm 1　Fixed-interval bias compensation**\n","**Algorithm 1　Fixed-interval bias compensation**  \n")
+    clean = clean.replace("**Algorithm 1　Fixed magnitude-interval bias compensation**\n","**Algorithm 1　Fixed magnitude-interval bias compensation**  \n")
     with TemporaryDirectory(prefix="paper2-final-docx-") as temp_name:
         temp = Path(temp_name)
         raw = temp / "raw.docx"
@@ -313,7 +314,7 @@ def build_docx(text: str, output: Path) -> None:
             paragraph.paragraph_format.keep_together = True
             paragraph.paragraph_format.line_spacing = Pt(11)
         doc.core_properties.author = ""
-        doc.core_properties.title = "基于幅值区间的事件触发偏置补偿方法"
+        doc.core_properties.title = "基于固定幅值区间的随机事件触发远程估计安全补偿方法"
         sec = doc.sections[0]
         sec.page_width, sec.page_height = Cm(21), Cm(29.7)
         sec.left_margin = sec.right_margin = Cm(1.8)
@@ -462,8 +463,20 @@ def build_docx(text: str, output: Path) -> None:
 
         # End the two-column bibliography before the final full-width English block.
         for para in doc.paragraphs:
-            if para.text.startswith("Interval-Based Compensation"):
+            if para.text.startswith(ENGLISH_TITLE):
                 para._p.addprevious(section_marker(2))
+                para.style = doc.styles["Normal"]
+                para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                para.paragraph_format.first_line_indent = Pt(0)
+                para.paragraph_format.keep_with_next = True
+                para.paragraph_format.space_before = Pt(0)
+                para.paragraph_format.space_after = Pt(4)
+                para.paragraph_format.line_spacing = Pt(13)
+                for run in para.runs:
+                    run.bold = True
+                    run.font.name = "Times New Roman"
+                    run.font.size = Pt(11)
+                    run._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), "宋体")
                 break
         body.sectPr.find(qn("w:cols")).set(qn("w:num"),"1")
         doc.save(output)

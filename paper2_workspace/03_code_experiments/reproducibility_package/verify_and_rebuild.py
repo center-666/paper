@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import importlib
 import json
@@ -50,6 +51,15 @@ def verify_submission_links() -> None:
     tables = re.findall(r"^\*\*Table ([12])", text, re.MULTILINE)
     if tables != ["1", "2"]:
         raise RuntimeError(f"expected manuscript tables 1 and 2, found {tables}")
+    final_manuscript = ROOT / "reviews/paper2_stage8_deepening/manuscript_submission_final.md"
+    final_text = final_manuscript.read_text(encoding="utf-8")
+    final_images = re.findall(r"!\[\]\(([^)]+)\)", final_text)
+    final_missing = [name for name in final_images if not (final_manuscript.parent / name).is_file()]
+    if final_missing:
+        raise RuntimeError(f"missing final manuscript image assets: {final_missing}")
+    final_tables = re.findall(r"^\*\*Table ([12])", final_text, re.MULTILINE)
+    if final_tables != ["1", "2"]:
+        raise RuntimeError(f"expected final manuscript tables 1 and 2, found {final_tables}")
     counts = {
         "two_tank_main": len(list((manuscript.parent / "results/confirmation").glob("*.json"))),
         "two_tank_transition": len(list((manuscript.parent / "supplement/results/transition").glob("*.json"))),
@@ -58,8 +68,69 @@ def verify_submission_links() -> None:
     expected = {"two_tank_main": 92, "two_tank_transition": 24, "v2_confirmation": 130}
     if counts != expected:
         raise RuntimeError(f"registered record counts differ: {counts}, expected {expected}")
-    print(f"manuscript: {len(images)} image assets and tables {tables} verified")
+    print(f"v12 manuscript: {len(images)} assets and tables {tables}; final manuscript: {len(final_images)} assets and tables {final_tables}")
     print("frozen cohorts:", json.dumps(counts, ensure_ascii=False))
+
+
+def verify_large_sample() -> None:
+    task = ROOT / "reviews/paper2_stage8_deepening/large_sample_6000"
+    registration_path = task / "registration.json"
+    registration = json.loads(registration_path.read_text(encoding="utf-8"))
+    expected_hash = hashlib.sha256(registration_path.read_bytes()).hexdigest()
+    source_mismatches = []
+    for relative, expected in registration["inputs_sha256"].items():
+        source = ROOT / "reviews" / Path(relative)
+        normalized_hash = hashlib.sha256(source.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if source.is_file() else None
+        if normalized_hash != expected:
+            source_mismatches.append(relative)
+    audit = json.loads((task / "results/batch_audit.json").read_text(encoding="utf-8"))
+    summary = json.loads((task / "results/batch_summary.json").read_text(encoding="utf-8"))
+    if audit["registration_sha256"] != expected_hash or summary["registration_sha256"] != expected_hash:
+        raise RuntimeError("large-sample summary/audit registration hash mismatch")
+    expected = {
+        "calibration_scores.csv": registration["calibration"]["normal_trajectories"],
+        "two_tank_runs.csv": sum(row["count"] for row in registration["two_tank"].values()),
+        "weak_v2_runs.csv": sum(row["count"] for row in registration["weakly_unstable"].values()),
+    }
+    checked = {}
+    for filename, count in expected.items():
+        with (task / "results" / filename).open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        if len(rows) != count:
+            raise RuntimeError(f"{filename}: expected {count} registered rows, found {len(rows)}")
+        if filename.endswith("_runs.csv") and len({row["id"] for row in rows}) != count:
+            raise RuntimeError(f"{filename}: trajectory IDs are not unique")
+        checked[filename] = count
+    if summary["total_independent_simulations"] != sum(expected.values()):
+        raise RuntimeError("large-sample total differs from registered data")
+    misses = audit["certificate_coverage_misses"]
+    violations = audit["certificate_risk_violations"]
+    print("large-sample batch:", json.dumps({
+        "rows": checked,
+        "registration_sha256": expected_hash,
+        "coverage_misses": misses,
+        "risk_violations": violations,
+        "registered_source_mismatches": source_mismatches,
+    }, ensure_ascii=False))
+
+    timing_registration = task / "timing_registration.json"
+    timing_csv = task / "results/fi_online_timing_200_each.csv"
+    timing_summary = task / "results/fi_online_timing_200_each.json"
+    if timing_registration.is_file() and timing_csv.is_file() and timing_summary.is_file():
+        design = json.loads(timing_registration.read_text(encoding="utf-8"))
+        report = json.loads(timing_summary.read_text(encoding="utf-8"))
+        if design["source_registration_sha256"] != expected_hash:
+            raise RuntimeError("FI timing design does not match the 6,000-run registration")
+        if report["source_registration_sha256"] != expected_hash:
+            raise RuntimeError("FI timing summary does not match the 6,000-run registration")
+        with timing_csv.open(encoding="utf-8", newline="") as stream:
+            timing_rows = list(csv.DictReader(stream))
+        identities = {(row["case"], row["group"], int(row["index"])) for row in timing_rows}
+        if len(timing_rows) != 400 or len(identities) != 400:
+            raise RuntimeError(f"expected 400 unique FI timing rows, got {len(timing_rows)}")
+        print("FI timing extension: 400 unique registered rows verified")
+    else:
+        print("FI timing extension: registered code/design present, results pending")
 
 
 def copy_task(source: Path, destination: Path, ignore: set[str] | None = None) -> None:
@@ -215,6 +286,7 @@ def main() -> None:
     args = parser.parse_args()
     verify_manifest()
     verify_submission_links()
+    verify_large_sample()
     if args.rebuild:
         rebuild_all()
 

@@ -1,8 +1,8 @@
-# 第二篇论文 v12 复现包
+# 第二篇论文复现包
 
-此目录是 v12 稿件对应的统一复现入口。源码、注册配置和冻结轨迹仍以仓库中各 Stage 目录为准，本目录用清单把它们按用途归类，并提供完整性检查与隔离式统计重建。没有把源码复制成第二份，避免出现“包内版本”和实际实验版本逐渐分叉。
+此目录是当前最终稿及其先前 v12 证据的统一复现入口。源码、注册配置和冻结轨迹仍以仓库中各 Stage 目录为准，本目录用清单把它们按用途归类，并提供完整性检查与隔离式统计重建。清单同时收录 6,000 条扩展仿真数据。另有预注册的固定样本 FI 在线计时扩展，计时代码与设计一并收录。计时结果尚未完成时，最终稿件不应引用这项计时扩展。
 
-`paper2_v12_reproducibility_bundle.zip` 是便于归档或转交的实体包，按原仓库相对路径收录清单中的稿件、理论与算法源码、注册配置、冻结轨迹、报告和图件。解压到空目录后，仓库根目录结构仍可供脚本使用。ZIP 条目均通过 CRC 检查，独立 SHA-256 记录在 `bundle_sha256.txt`。重新生成 ZIP 可运行 `build_bundle.py`。
+`paper2_final_reproducibility_bundle_20261202.zip` 是便于归档或转交的实体包，按原仓库相对路径收录清单中的稿件、理论与算法源码、注册配置、冻结轨迹、报告和图件。解压到空目录后，仓库根目录结构仍可供脚本使用。ZIP 条目均通过 CRC 检查，独立 SHA-256 记录在 `bundle_sha256.txt`。重新生成 ZIP 可运行 `build_bundle.py`。原 v12 包和 2026-12-01 本地快照继续保留，便于版本回溯。
 
 ## 快速开始
 
@@ -54,7 +54,8 @@ Markdown、DOCX 和 PDF 排版另由 `reviews/paper2_stage8_deepening/code/build
 
 | 内容 | 权威位置 | 复现或核验入口 |
 |---|---|---|
-| 最新稿件及图表 | `reviews/paper2_stage8_deepening/manuscript_submission_v12.md`、`submission_evidence/v12_figures/` | `code/build_v12_figures.py`、`code/check_submission_v12.py` |
+| 当前最终稿及图表 | `reviews/paper2_stage8_deepening/manuscript_submission_final.md`、`submission_evidence/final_figures/` | `code/prepare_submission_final.py`、`code/build_final_figures.py`、`code/build_submission_final.py` |
+| 历史 v12 稿件与图表 | `reviews/paper2_stage8_deepening/manuscript_submission_v12.md`、`submission_evidence/v12_figures/` | `code/build_v12_figures.py`、`code/check_submission_v12.py` |
 | 双容液位 92 条主确认集 | `reviews/paper2_stage8_deepening/results/confirmation/` | `code/run.py`、`code/rebuild.py` |
 | 双容液位 24 条过渡补充集 | `reviews/paper2_stage8_deepening/supplement/results/transition/` | `supplement/code/extend.py`、补充目录 `code/rebuild.py` |
 | V2 130 条独立算例 | `reviews/paper2_stage7_confirmation/results/confirmation/` | `code/run.py`、`code/rebuild.py` |
@@ -70,3 +71,7 @@ Markdown、DOCX 和 PDF 排版另由 `reviews/paper2_stage8_deepening/code/build
 - 模型摄动、量化以及固定发送前缀诊断是失配探索。需按稳健性报告中的样本数、相容条件和失败记录解释，不能并入标称确认集。
 - 连续载荷的理论模型与有限位宽通信不是同一观测模型。
 - 统计覆盖与逐轨迹条件风险审计的零次失败仅描述当前样本，不能推出极小失效率。
+
+## Current verification boundaries
+
+The archived 6,000-run registration and summary hashes match, but the registered SHA-256 for `large_sample_6000/run_large_sample.py` differs from the current repository file. The archived CSV data can be checked, while exact seed-by-seed reruns remain unresolved. The preregistered 400-trajectory FI timing run is incomplete. Its code and design are included, but no timing result is reported. See `verification_report.md`.

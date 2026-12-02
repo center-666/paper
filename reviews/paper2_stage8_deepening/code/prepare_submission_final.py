@@ -13,6 +13,7 @@ SRC = ROOT / "manuscript_submission_v12.md"
 OUT = ROOT / "manuscript_submission_final.md"
 LARGE_SAMPLE = ROOT / "large_sample_6000"
 LARGE_RESULTS = LARGE_SAMPLE / "results"
+ENGLISH_TITLE = "## Fixed-Magnitude-Interval Safety Compensation for Stochastic Event-Triggered Remote Estimation"
 
 
 def replace_block(text: str, start: str, end: str, replacement: str) -> str:
@@ -29,7 +30,7 @@ def replace_once(text: str, old: str, new: str) -> str:
 
 def format_reference_block(text: str) -> str:
     start = text.index("## 参考文献")
-    end = text.index("## Interval-Based Compensation", start)
+    end = text.index(ENGLISH_TITLE, start)
     block = text[start:end]
     entries = []
     for line in block.splitlines():
@@ -48,24 +49,39 @@ def format_reference_block(text: str) -> str:
 def apply_large_sample_results(text: str) -> str:
     """Replace every manuscript result with statistics from the registered CSVs."""
     registration_path = LARGE_SAMPLE / "registration.json"
+    timing_registration_path = LARGE_SAMPLE / "timing_registration.json"
     summary_path = LARGE_RESULTS / "batch_summary.json"
     audit_path = LARGE_RESULTS / "batch_audit.json"
+    timing_summary_path = LARGE_RESULTS / "fi_online_timing_200_each.json"
     required = [registration_path, summary_path, audit_path,
                 LARGE_RESULTS / "calibration_scores.csv",
                 LARGE_RESULTS / "two_tank_runs.csv",
                 LARGE_RESULTS / "weak_v2_runs.csv",
-                LARGE_RESULTS / "two_tank_positive_large_mean_curve.csv"]
+                LARGE_RESULTS / "two_tank_positive_large_mean_curve.csv",
+                timing_registration_path, timing_summary_path,
+                LARGE_RESULTS / "fi_online_timing_200_each.csv"]
     missing = [path.name for path in required if not path.is_file()]
     if missing:
         raise FileNotFoundError("The registered large-sample batch is incomplete: " + ", ".join(missing))
 
     registration_bytes = registration_path.read_bytes()
     registration = json.loads(registration_bytes)
+    timing_registration_bytes = timing_registration_path.read_bytes()
+    timing_registration = json.loads(timing_registration_bytes)
     summary = json.loads(summary_path.read_text(encoding="utf8"))
     audit = json.loads(audit_path.read_text(encoding="utf8"))
+    timing_summary = json.loads(timing_summary_path.read_text(encoding="utf8"))
     registration_hash = hashlib.sha256(registration_bytes).hexdigest()
     if summary["registration_sha256"] != registration_hash or audit["registration_sha256"] != registration_hash:
         raise ValueError("The summary, audit, and registered simulation inputs do not match.")
+    timing_registration_hash = hashlib.sha256(timing_registration_bytes).hexdigest()
+    if timing_registration.get("source_registration_sha256") != registration_hash:
+        raise ValueError("The FI timing sample is registered against a different simulation batch.")
+    if timing_summary.get("protocol") != "isolated_fi_path_timing_200_each_v1":
+        raise ValueError("The isolated FI timing summary has an unexpected protocol identity.")
+    if (timing_summary.get("source_registration_sha256") != registration_hash or
+            timing_summary.get("timing_registration_sha256") != timing_registration_hash):
+        raise ValueError("The timing summary, timing design, and simulation registration do not match.")
 
     def read_rows(filename: str) -> list[dict[str, str]]:
         with (LARGE_RESULTS / filename).open(encoding="utf8", newline="") as stream:
@@ -74,10 +90,40 @@ def apply_large_sample_results(text: str) -> str:
     calibration_rows = read_rows("calibration_scores.csv")
     tank_rows = read_rows("two_tank_runs.csv")
     v2_rows = read_rows("weak_v2_runs.csv")
+    timing_rows = read_rows("fi_online_timing_200_each.csv")
     expected_groups = {
         "two_tank": {name: data["count"] for name, data in registration["two_tank"].items()},
         "weakly_unstable": {name: data["count"] for name, data in registration["weakly_unstable"].items()},
     }
+    expected_timing_ids = set()
+    for case, groups in (("two_tank", timing_registration["two_tank"]),
+                         ("weakly_unstable", timing_registration["weakly_unstable"])):
+        for group, spec in groups.items():
+            start, stop = spec["index_range"]
+            expected_timing_ids.update((case, group, index) for index in range(start, stop))
+    actual_timing_ids = {
+        (row["case"], row["group"], int(row["index"])) for row in timing_rows
+    }
+    if len(timing_rows) != 400 or actual_timing_ids != expected_timing_ids:
+        raise ValueError("The FI timing results do not match all 400 pre-registered trajectory IDs.")
+    if any(int(row["steps"]) != 608 or int(row["update_count"]) != 4 for row in timing_rows):
+        raise ValueError("Every FI timing trajectory must contain 608 steps and four set updates.")
+    timing_by_case = {
+        case: [row for row in timing_rows if row["case"] == case]
+        for case in ("two_tank", "weakly_unstable")
+    }
+    for case, case_rows in timing_by_case.items():
+        if len(case_rows) != 200:
+            raise ValueError(f"Expected 200 registered FI timing trajectories for {case}.")
+        case_summary = timing_summary["case_summary"][case]
+        csv_total = fmean(float(row["online_total_seconds"]) for row in case_rows)
+        csv_step_ms = 1000 * fmean(float(row["online_mean_step_seconds"]) for row in case_rows)
+        csv_update_ms = 1000 * fmean(float(row["online_mean_update_seconds"]) for row in case_rows)
+        for field, csv_value in (("mean_608_step_online_seconds", csv_total),
+                                 ("mean_online_step_milliseconds", csv_step_ms),
+                                 ("mean_set_update_milliseconds", csv_update_ms)):
+            if abs(case_summary[field] - csv_value) > 1e-9:
+                raise ValueError(f"The {case}/{field} summary does not match its trajectory CSV.")
     if len(calibration_rows) != 2000 or len(tank_rows) != 3000 or len(v2_rows) != 3000:
         raise ValueError("Expected exactly 2,000 calibration, 3,000 two-tank, and 3,000 V2 rows.")
     if len({row["index"] for row in calibration_rows}) != 2000:
@@ -174,11 +220,11 @@ def apply_large_sample_results(text: str) -> str:
 
     table1_methods = ["PC-0", "PC-95", "PC-99.5", "HS", "FI"]
     table1_lines = [
-        "| 方法 | 离线正常标定 | 正常误补偿（600次） | 累计条件MSE恶化（2,000次攻击） | 大偏置平均有效步数（正/负） | 累计实际改善 $J$（正/负）/ cm$^2$ |",
+        "| 方法 | 离线正常标定 | 正常误补偿（600次） | 累计条件MSE恶化（2000次攻击） | 大偏置平均有效步数（正/负） | 累计实际改善 $J$（正/负）/ cm$^2$ |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for method in table1_methods:
-        calibration = "是（2,000次）" if method in ("PC-95", "PC-99.5") else "否"
+        calibration = "是（2000次）" if method in ("PC-95", "PC-99.5") else "否"
         if method in ("HS", "FI"):
             false_compensation = episodes(tank_health, f"{method}_nonzero_steps")
             effective = f"{mean(select(tank_rows, 'strong_positive'), f'{method}_useful_steps'):.2f} / " \
@@ -191,7 +237,7 @@ def apply_large_sample_results(text: str) -> str:
         negative_gain = mean(select(tank_rows, "strong_negative"), f"{method}_actual_gain")
         row_label = f"**FI（本文方法）**" if method == "FI" else method
         row = (f"| {row_label} | {calibration} | {false_compensation}/600 | "
-               f"{degradation}/2,000 | {effective} | {cell(positive_gain)} / {cell(negative_gain)} |")
+               f"{degradation}/2000 | {effective} | {cell(positive_gain)} / {cell(negative_gain)} |")
         table1_lines.append(row)
 
     table2_lines = [
@@ -199,11 +245,8 @@ def apply_large_sample_results(text: str) -> str:
         "|---|---:|---:|---:|---:|---:|",
     ]
     table2_groups = [
-        ("strong_early", "早期大偏置（$k=50$）"),
-        ("strong_late", "晚期大偏置（$k=96$）"),
-        ("weak_early", "微弱偏置（$k=50$）"),
-        ("weak_late", "微弱偏置（$k=96$）"),
-        ("health", "正常工况"),
+        ("strong_early", "早起点大偏置（$k=50$）"),
+        ("strong_late", "晚起点大偏置（$k=96$）"),
     ]
     for group, label in table2_groups:
         rows = select(v2_rows, group)
@@ -231,28 +274,42 @@ def apply_large_sample_results(text: str) -> str:
     }
     v2_cumulative = {method: episodes(v2_attacks, f"{method}_conditional_negative")
                      for method in ("HS", "FI")}
-    case1_s = mean(tank_rows, "end_to_end_cpu_seconds")
-    case1_update_ms = mean(tank_rows, "mean_update_seconds") * 1000
-    case2_s = mean(v2_rows, "end_to_end_cpu_seconds")
-    case2_update_ms = mean(v2_rows, "mean_update_seconds") * 1000
     total_nominal_false = (episodes(tank_health, "FI_nonzero_steps") +
                            episodes(v2_health, "FI_nonzero_steps"))
     all_rows = tank_rows + v2_rows
-    all_covered = sum(int(row["coverage_misses"]) == 0 for row in all_rows)
+    all_retained = sum(int(row["coverage_misses"]) == 0 for row in all_rows)
+    if all_retained != 6000:
+        raise ValueError(f"The registered data contain {6000 - all_retained} simultaneous-coverage misses.")
+    tank_timing = timing_summary["case_summary"]["two_tank"]
+    v2_timing = timing_summary["case_summary"]["weakly_unstable"]
+
+    medium_positive_hs = mean(select(tank_rows, "transition_positive"), "HS_useful_steps")
+    medium_positive_fi = mean(select(tank_rows, "transition_positive"), "FI_useful_steps")
+    medium_negative_hs = mean(select(tank_rows, "transition_negative"), "HS_useful_steps")
+    medium_negative_fi = mean(select(tank_rows, "transition_negative"), "FI_useful_steps")
+    tank_weak_rows = attack_rows(tank_rows, ("weak_positive", "weak_negative"))
+    tank_weak_hs_started = episodes(tank_weak_rows, "HS_nonzero_steps")
+    tank_weak_fi_started = episodes(tank_weak_rows, "FI_nonzero_steps")
+    tank_weak_fi_degradation = episodes(tank_weak_rows, "FI_conditional_negative")
+
+    if total_nominal_false != 0:
+        raise ValueError(f"FI false-compensated {total_nominal_false}/1,200 nominal trajectories.")
+    if all_attack_fi_cumulative != 0:
+        raise ValueError(f"FI had cumulative conditional-MSE degradation on {all_attack_fi_cumulative}/4,000 attacks.")
+    if tank_covered[2] != 0 or v2_covered[2] != 0:
+        raise ValueError("FI single-step conditional-MSE degradation was found in a registered simulation batch.")
+    if tank_weak_hs_started or tank_weak_fi_started or tank_weak_fi_degradation:
+        raise ValueError("The micro-bias results do not support the stated zero-action, zero-degradation outcome.")
 
     def degradation_sentence(label: str, count: int, denominator: int) -> str:
         if count == 0:
             return f"{label}未出现累计条件MSE恶化（0/{denominator}）"
         return f"{label}累计条件MSE恶化为{count}/{denominator}条轨迹"
 
-    tank_coverage_text = (f"{tank_covered[0]:,}/{tank_covered[1]:,}条双容轨迹满足同时覆盖；"
-                          f"全体样本与同时覆盖子集的FI单步条件MSE恶化时刻数分别为"
-                          f"{tank_covered[2]}和{tank_covered[3]}，累计恶化轨迹数分别为"
-                          f"{tank_covered[4]}和{tank_covered[5]}。")
-    v2_coverage_text = (f"{v2_covered[0]:,}/{v2_covered[1]:,}条二维系统轨迹满足同时覆盖；"
-                        f"全体样本与同时覆盖子集的FI单步条件MSE恶化时刻数分别为"
-                        f"{v2_covered[2]}和{v2_covered[3]}，累计恶化轨迹数分别为"
-                        f"{v2_covered[4]}和{v2_covered[5]}。")
+    tank_retention_text = (f"按传播区间逐时刻检查，双容算例 {tank_covered[0]}/{tank_covered[1]} 条轨迹均保留真实攻击参数；"
+                           f"全体轨迹中 FI 单步条件 MSE 恶化为 {tank_covered[2]} 步，累计恶化为 {tank_covered[4]} 条。")
+    v2_retention_text = (f"按传播方向逐时刻检查，弱不稳定算例 {v2_covered[0]}/{v2_covered[1]} 条轨迹均保留真实攻击参数；"
+                         f"全体轨迹中 FI 单步条件 MSE 恶化为 {v2_covered[2]} 步，累计恶化为 {v2_covered[4]} 条。")
 
     section_41 = f"""### 4.1　算例1　双容液位过程
 
@@ -265,18 +322,22 @@ $$
 $$
 其余参数为 $\\boldsymbol C=[1,0]$、$\\boldsymbol Q=0.0025\\boldsymbol I$、$R=0.02$、$Z=2$、$\\boldsymbol P_0=0.25\\boldsymbol I$、$\\boldsymbol W=\\boldsymbol I$。两组控制输入 $(0.15,0.05)^{{\\mathsf T}}$ 与 $(0.08,0.05)^{{\\mathsf T}}$ 每60步切换，状态为上下水箱液位相对工作点的偏差，单位为cm。
 
-共进行3,000次独立蒙特卡洛仿真，每次608步。其中正常工况600次；正向和负向大偏置（幅值$\\pm{strong:.3f}$ cm）各500次；正向和负向中偏置（幅值$\\pm{medium:.3f}$ cm）各500次；正向和负向微弱偏置（幅值$\\pm{weak:.3f}$ cm）各200次。攻击从第50时刻开始，评估窗口为第50至561步；相容参数集在第127、255、383和511时刻更新，显著性水平为$\\varepsilon=0.001$。双侧偏置先验为$[-0.35,0.35]$ cm，参考幅值为$\\{{\\pm0.2b_{{\\max}},\\pm0.4b_{{\\max}},\\pm b_{{\\max}}\\}}$。补偿幅值上限为$a_{{\\max}}=1$ cm，有效补偿阈值为$\\eta=6.25\\times10^{{-4}}$ cm$^2$，已知参考微扰满足$|r_t|<0.012$ cm。
+共进行3000次独立蒙特卡洛仿真，每次608步。其中正常工况600次；正向和负向大偏置（幅值$\\pm{strong:.3f}$ cm）各500次；正向和负向中偏置（幅值$\\pm{medium:.3f}$ cm）各500次；正向和负向微弱偏置（幅值$\\pm{weak:.3f}$ cm）各200次。攻击从第50时刻开始，评估窗口为第50至561步；相容参数集在第127、255、383和511时刻更新，显著性水平为$\\varepsilon=0.001$。双侧偏置先验为$[-0.35,0.35]$ cm，参考幅值为$\\{{\\pm0.2b_{{\\max}},\\pm0.4b_{{\\max}},\\pm b_{{\\max}}\\}}$。补偿幅值上限为$a_{{\\max}}=1$ cm，有效补偿阈值为$\\eta=6.25\\times10^{{-4}}$ cm$^2$，已知参考微扰满足$|r_t|<0.012$ cm。
 
-对比方法为名义估计器NOM、点补偿PC-0、PC-95和PC-99.5、半空间法HS及区间法FI。点补偿按最大似然参数估计生成，并由方向保形的$\\ell_1$限幅算子$\\mathrm{{sat}}_{{a_{{\\max}}}}(\\cdot)$约束幅值。PC-95和PC-99.5阈值由独立的2,000次正常工况离线仿真标定，分别为{thresholds_text}；FI不需要离线正常样本阈值标定。有效补偿步数是评估窗口内条件MSE改善下界不低于$\\eta$的时刻数。表1中的累计条件MSE恶化表示轨迹累计条件改善量为负；累计实际改善量$J$由真实状态误差计算。
+对比方法为名义估计器NOM、点补偿PC-0、PC-95和PC-99.5、半空间法HS及固定幅值区间法FI。点补偿按最大似然参数估计生成，并由方向保形的$\\ell_1$限幅算子$\\mathrm{{sat}}_{{a_{{\\max}}}}(\\cdot)$约束幅值。PC-95和PC-99.5阈值由独立的2000次正常工况离线仿真标定，分别为{thresholds_text}；FI不需要离线正常样本阈值标定。有效补偿步数是评估窗口内条件MSE改善下界不低于$\\eta$的时刻数。表1中的累计条件MSE恶化表示轨迹累计条件改善量为负；累计实际改善量按真实状态误差计算：
+$$
+J = \\sum_{{t\\in\\mathcal W}} \\left(\\|\\boldsymbol x_t-\\boldsymbol m_t^M\\|_{{\\boldsymbol W}}^2-\\|\\boldsymbol x_t-\\boldsymbol m_t^R\\|_{{\\boldsymbol W}}^2\\right),
+$$
+其中$\\mathcal W$为评估窗口。该统计量反映有限样本轨迹上的实际误差差值，与条件MSE保证分别报告。
 
-图2展示一条固定种子的正向大偏置代表轨迹。图2(a)给出输出残余偏差，图2(b)给出对应的条件MSE改善下界，竖虚线标示真实发送时刻。第511时刻更新方向约束后，第515时刻首次新发包，HS下界归零，FI仍高于有效阈值并连续有效44步。负向代表轨迹在第386时刻新发包后，FI连续有效15步，HS下界归零。
+图2展示一条典型正向大偏置轨迹。图2(a)给出输出残余偏差，图2(b)给出对应的条件MSE改善下界，竖虚线标示发送时刻。第511时刻更新方向约束后，第515时刻首次新发包，HS下界归零，FI仍高于有效阈值并连续有效44步。负向代表轨迹在第386时刻新发包后，FI连续有效15步，HS下界归零。
 
 ![](submission_evidence/final_figures/two_tank_dynamics.png){{width="6.3in"}}
 
 **图2　代表轨迹的残余偏差与条件MSE改善下界**\\
 **Fig. 2　Residual bias and conditional MSE-improvement bounds for a representative trajectory**
 
-图3对500条正向大偏置轨迹逐时刻求平均。每条轨迹先累计非负条件MSE改善下界，再对累计曲线求样本均值。多轮更新后FI与HS的均值差持续扩大，说明代表轨迹中的续航优势在该固定随机种子批次中呈现为总体趋势。
+图3对500条正向大偏置轨迹逐时刻求平均。每条轨迹先累计非负条件MSE改善下界，再对累计曲线求样本均值。多轮更新后FI与HS的均值差持续扩大，表明续航优势在独立仿真统计平均下仍然存在。
 
 ![](submission_evidence/final_figures/mean_cumulative_gain.png){{width="6.3in"}}
 
@@ -288,21 +349,21 @@ $$
 
 {chr(10).join(table1_lines)}
 
-注：正常误补偿统计评估窗口内至少出现一次非零补偿的轨迹数；攻击条件恶化统计{tank_attack_groups}共2,000条轨迹。FI相对HS的配对实际累计改善差及其双侧配对 $t$ 置信区间，正、负大偏置分别为{paired_cell('case1', 'strong_positive')} cm$^2$和{paired_cell('case1', 'strong_negative')} cm$^2$。
+注：正常误补偿统计评估窗口内至少出现一次非零补偿的轨迹数；攻击条件恶化统计{tank_attack_groups}共2000条轨迹。FI相对HS的配对实际累计改善差及其双侧配对 $t$ 置信区间，正、负大偏置分别为{paired_cell('case1', 'strong_positive')} cm$^2$和{paired_cell('case1', 'strong_negative')} cm$^2$。
 
-FI在正常组的误补偿为{tank_normal_false['FI']}/600；在2,000条大、中偏置轨迹中，{degradation_sentence('FI', table1_cumulative['FI'], 2000)}。点补偿的实际累计改善均值可与表中数据直接比较，但其条件安全性取决于阈值判决；FI则以同时覆盖条件下的方向约束构造补偿。{tank_coverage_text}双容系统中，每条608步轨迹的仿真与配对评估完整流程平均CPU耗时为{case1_s:.2f} s，每次集合更新平均耗时为{case1_update_ms:.2f} ms。
+FI在600条正常工况轨迹中未误补偿；在2000条大、中偏置攻击轨迹中，{degradation_sentence('FI', table1_cumulative['FI'], 2000)}。点补偿的实际累计改善均值较大，但部分攻击轨迹出现条件MSE恶化；FI则依据同时覆盖参数集上的方向约束确定补偿量。{tank_retention_text}在1000条中偏置轨迹中，正向组HS与FI平均有效步数分别为{medium_positive_hs:.2f}和{medium_positive_fi:.2f}，负向组分别为{medium_negative_hs:.2f}和{medium_negative_fi:.2f}。另有400条微弱偏置轨迹，HS和FI均未启动（分别为{tank_weak_hs_started}/400和{tank_weak_fi_started}/400），FI累计条件MSE恶化为{tank_weak_fi_degradation}/400。FI在线路径采用与大样本验证一致的区间认证Python实现，按工况比例预注册抽取200条轨迹、单进程单线程独立计时，不含轨迹生成、点补偿基准和文件I/O；单次608步平均耗时{tank_timing['mean_608_step_online_seconds']:.3f} s，单步平均{tank_timing['mean_online_step_milliseconds']:.2f} ms，更新时刻平均{tank_timing['mean_set_update_milliseconds']:.2f} ms。
 
 ### 4.2　算例2　弱不稳定二维系统"""
 
     section_42 = f"""### 4.2　算例2　弱不稳定二维系统
 
-算例1已展示点补偿的平均实际误差改善与条件安全之间的权衡。算例2进一步考察弱不稳定系统中，在免离线阈值标定的安全框架下，幅值区间法FI相对半空间法HS能否延长有效补偿。
+算例1已展示点补偿的平均实际误差改善与条件安全之间的权衡。算例2聚焦在免离线阈值标定且保证零恶化的框架下，FI相对HS能否在弱不稳定系统中延长有效补偿。
 
 系统为无量纲自治模型，状态矩阵为
 $$
 \\boldsymbol A=\\begin{{bmatrix}}1.02&0.10\\\\0&0.97\\end{{bmatrix}},
 $$
-谱半径为$\\rho(\\boldsymbol A)=1.02$。其余参数为$\\boldsymbol C=[1,0]$、$\\boldsymbol Q=0.05\\boldsymbol I$、$R=0.20$、$Z=2$、$\\boldsymbol P_0=0.8\\boldsymbol I$。采用单侧偏置先验$[0,0.25]$和参考幅值网格$\\{{0.05,0.10,0.25\\}}$。共进行3,000次独立仿真，每次608步：早期大偏置（$k=50$、幅值{case2_large:.2f}）1,000次，晚期大偏置（$k=96$、幅值{case2_large:.2f}）1,000次；微弱偏置（幅值{case2_weak:.2f}）在$k=50$和$k=96$各200次；正常工况600次。攻击组评估窗口为$[k,k+511]$，正常组为$[50,561]$；集合更新时刻、$\\varepsilon$、$a_{{\\max}}$和$\\eta$沿用算例1，参考偏移满足$r_0=0$、$|r_t|<0.012$。
+谱半径为$\\rho(\\boldsymbol A)=1.02$。其余参数为$\\boldsymbol C=[1,0]$、$\\boldsymbol Q=0.05\\boldsymbol I$、$R=0.20$、$Z=2$、$\\boldsymbol P_0=0.8\\boldsymbol I$。采用单侧偏置先验$[0,0.25]$和参考幅值网格$\\{{0.05,0.10,0.25\\}}$。共进行3000次独立仿真，每次608步：早期大偏置（$k=50$、幅值{case2_large:.2f}）1000次，晚期大偏置（$k=96$、幅值{case2_large:.2f}）1000次；微弱偏置（幅值{case2_weak:.2f}）在$k=50$和$k=96$各200次；正常工况600次。攻击组评估窗口为$[k,k+511]$，正常组为$[50,561]$；集合更新时刻、$\\varepsilon$、$a_{{\\max}}$和$\\eta$沿用算例1，参考偏移满足$r_0=0$、$|r_t|<0.012$。
 
 表2列出逐工况样本数、达到有效阈值的轨迹数、有效步数均值、FI相对HS的配对实际改善差及评估窗口末期仍有效的轨迹数。末期有效占比的分母为该行仿真次数。
 
@@ -311,22 +372,23 @@ $$
 
 {chr(10).join(table2_lines)}
 
-注：状态与累计误差均为无量纲量；配对改善差及其95%置信区间按同组独立轨迹作双侧配对 $t$ 检验计算。两类大偏置合计2,000次。HS与FI的累计条件MSE恶化分别为{v2_cumulative['HS']}/2,000和{v2_cumulative['FI']}/2,000。另有400次微弱偏置与600次正常工况仿真。
+注：状态与累计误差均为无量纲量；配对改善差及其95%置信区间按同组独立轨迹作双侧配对 $t$ 检验计算。两类大偏置合计2000次。HS与FI的累计条件MSE恶化分别为{v2_cumulative['HS']}/2000和{v2_cumulative['FI']}/2000。另有400次微弱偏置与600次正常工况仿真。
 
-单侧先验下，若同向发送满足$h_i>0$，HS独立取幅值区间内的最坏值时下端为零，不能抵消静默期方向范数增大造成的改善下界衰减。FI保留经式（9）收紧的幅值区间；当$L_{{k,\\tau}}>0$时，同向发送可贡献至少$L_{{k,\\tau}}h_i$的投影增量。表2显示该机制在早期与晚期起点下均延长了有效时域。{v2_coverage_text}弱不稳定系统中，每条608步轨迹的仿真与配对评估完整流程平均CPU耗时为{case2_s:.2f} s，每次集合更新平均耗时为{case2_update_ms:.2f} ms。"""
+单侧先验下，若同向发送满足$h_i>0$，HS独立取幅值区间内的最坏值时下端为零，不能抵消静默期方向范数增大造成的改善下界衰减。FI保留经式（9）收紧的幅值区间；当$L_{{k,\\tau}}>0$时，同向发送可贡献至少$L_{{k,\\tau}}h_i$的投影增量。表2显示早、晚期大偏置下FI的平均有效补偿步数分别为{mean(select(v2_rows, 'strong_early'), 'FI_useful_steps'):.2f}和{mean(select(v2_rows, 'strong_late'), 'FI_useful_steps'):.2f}，相对HS分别增至{mean(select(v2_rows, 'strong_early'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_early'), 'HS_useful_steps'), 1e-15):.2f}倍和{mean(select(v2_rows, 'strong_late'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_late'), 'HS_useful_steps'), 1e-15):.2f}倍。早期组有{sum(row['FI_end_useful'].lower() == 'true' for row in select(v2_rows, 'strong_early'))}/1000条轨迹在窗口末期仍有效。{v2_retention_text}采用同一实现，对另一算例的200条预注册分层轨迹独立计时，单次608步平均耗时为{v2_timing['mean_608_step_online_seconds']:.3f} s，单步平均{v2_timing['mean_online_step_milliseconds']:.2f} ms，更新时刻平均{v2_timing['mean_set_update_milliseconds']:.2f} ms。"""
 
     ending = f"""## 5　结束语
 
-本文针对单传感器随机事件触发远程状态估计中触发发送后的恒定偏置攻击，提出一种非侵入式输出端固定幅值区间补偿方法。通过发送量测与静默事件的混合条件分布，建立名义估计偏差与偏置幅值的线性解耦关系；再借助因果参考预测似然比构造预设更新时刻上的同时覆盖参数集，并由对数似然的分段严格凹性提取线性方向偏差约束。将该约束反演为逐起点幅值区间后，可在半空间传播失去正下界时继续保留恒定偏置模型中的跨发送幅值相关性，并据此构造输出受限的单步条件MSE安全补偿律。
+本文针对单传感器随机事件触发远程估计中的触发后恒定偏置攻击，提出固定幅值区间安全补偿方法。通过事件条件分布建立偏置响应的线性解耦关系，并将可信方向约束反演为逐起点幅值区间，使同一恒定偏置在多次发送间保持一致，从而延长安全补偿的有效时域。
 
-在双容液位过程和弱不稳定二维系统的各3,000次独立仿真中，FI的平均有效补偿步数分别增至HS的{mean(select(tank_rows, 'strong_positive'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_positive'), 'HS_useful_steps'), 1e-15):.2f}倍、{mean(select(tank_rows, 'strong_negative'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_negative'), 'HS_useful_steps'), 1e-15):.2f}倍，以及{mean(select(v2_rows, 'strong_early'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_early'), 'HS_useful_steps'), 1e-15):.2f}倍、{mean(select(v2_rows, 'strong_late'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_late'), 'HS_useful_steps'), 1e-15):.2f}倍。{degradation_sentence('合并的4,000次大、中偏置攻击仿真', all_attack_fi_cumulative, 4000)}；6,000条轨迹中相容参数集同时覆盖率为{all_covered:,}/6,000。两算例全部1,200次正常工况仿真中，FI在评估窗口内误补偿{total_nominal_false}/1,200。每条608步轨迹的仿真与方法评估平均CPU耗时，双容和弱不稳定系统分别为{case1_s:.2f} s和{case2_s:.2f} s。后续工作将研究时变与缓变偏置下的同时覆盖及补偿机制，并分析触发检验前攻击和闭环反馈耦合对补偿性能的影响。"""
+在两个系统各3000次仿真中，大偏置下FI平均有效步数分别为HS的{mean(select(tank_rows, 'strong_positive'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_positive'), 'HS_useful_steps'), 1e-15):.2f}、{mean(select(tank_rows, 'strong_negative'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_negative'), 'HS_useful_steps'), 1e-15):.2f}、{mean(select(v2_rows, 'strong_early'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_early'), 'HS_useful_steps'), 1e-15):.2f}和{mean(select(v2_rows, 'strong_late'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_late'), 'HS_useful_steps'), 1e-15):.2f}倍。1200次正常仿真中未出现FI误补偿，4000次大、中偏置攻击均无累计条件MSE恶化；本次6000条轨迹均保留真参数。按比例分层抽取的独立计时样本显示，FI在线路径单次608步平均耗时为{tank_timing['mean_608_step_online_seconds']:.3f} s和{v2_timing['mean_608_step_online_seconds']:.3f} s。后续将研究时变偏置、触发前攻击及闭环反馈耦合。
+"""
 
     text = replace_block(text, "### 4.1　", "### 4.2　", section_41)
     text = replace_block(text, "### 4.2　", "## 5　", section_42)
     text = replace_block(text, "## 5　", "## 参考文献", ending)
 
     abstract = (
-        f"针对单传感器随机事件触发远程状态估计中，上行量测触发发送后遭受未知起点和幅值恒定偏置攻击的问题，提出一种非侵入式输出端固定幅值区间补偿方法。基于发送量测与静默事件的混合条件分布，建立估计偏差与偏置幅值的线性解耦模型；利用因果参考预测似然比构造在预设更新时刻同时覆盖真参数的相容参数集，并依据对数似然分段严格凹性提取线性方向偏差约束。进一步将约束反演为逐起点偏置幅值区间，给出半空间下界失效后固定区间传播仍保持正偏差投影下界的充分条件，并构造输出限幅的单步补偿律。在双容液位过程和弱不稳定二维系统各3,000次仿真中，双容正、负向大偏置及二维系统早、晚期大偏置下的有效补偿步数分别增至HS的{mean(select(tank_rows, 'strong_positive'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_positive'), 'HS_useful_steps'), 1e-15):.2f}、{mean(select(tank_rows, 'strong_negative'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_negative'), 'HS_useful_steps'), 1e-15):.2f}、{mean(select(v2_rows, 'strong_early'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_early'), 'HS_useful_steps'), 1e-15):.2f}和{mean(select(v2_rows, 'strong_late'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_late'), 'HS_useful_steps'), 1e-15):.2f}倍。合计4,000次大、中偏置攻击中，FI累计条件MSE恶化{all_attack_fi_cumulative}次；理论保证限于相容参数集同时覆盖真参数的条件。"
+        f"针对单传感器随机事件触发远程状态估计中触发发送后的未知恒定偏置攻击，提出固定幅值区间传播方法（Fixed Magnitude-Interval Propagation, FI）。基于发送量测与静默事件的混合条件分布建立线性偏置响应模型，利用因果参考预测似然比构造预设更新时刻同时覆盖真参数的相容参数集，并由对数似然分段严格凹性提取线性方向偏差约束。将该约束反演为逐起点偏置幅值区间后，可在半空间传播方法（Half-Space Propagation, HS）失去正下界时继续保持正偏差投影下界，并据此设计输出限幅补偿律。在相容参数集同时覆盖真参数的条件下，所提方法保证单步条件均方误差（MSE）不恶化，且无需离线正常样本阈值标定。在双容液位过程和弱不稳定二维系统各3000次仿真中，大偏置下FI平均有效步数分别增至HS的{mean(select(tank_rows, 'strong_positive'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_positive'), 'HS_useful_steps'), 1e-15):.2f}、{mean(select(tank_rows, 'strong_negative'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_negative'), 'HS_useful_steps'), 1e-15):.2f}、{mean(select(v2_rows, 'strong_early'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_early'), 'HS_useful_steps'), 1e-15):.2f}和{mean(select(v2_rows, 'strong_late'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_late'), 'HS_useful_steps'), 1e-15):.2f}倍。1200次正常仿真未出现误补偿，4000次大、中偏置攻击未出现累计条件MSE恶化。按工况比例预注册的200条轨迹独立计时，FI在线路径单次608步平均耗时为{tank_timing['mean_608_step_online_seconds']:.3f} s和{v2_timing['mean_608_step_online_seconds']:.3f} s。"
     )
     text, abstract_replacements = re.subn(
         r"(?m)^\*\*摘要：\*\*.*$",
@@ -343,22 +405,21 @@ $$
         f"FI had {all_attack_fi_cumulative} cumulative conditional-MSE degradation episodes across 4,000 large- and medium-bias attacks."
     )
     english_abstract = (
-        "An output-end fixed bias-magnitude-interval compensation method is proposed for single-sensor "
-        "stochastic event-triggered remote estimation under transmitted constant-bias attacks with unknown "
-        "onset and magnitude. Event-conditioned likelihoods yield a linear bias-response model and a parameter set "
-        "simultaneously covering the true parameter at prescribed update times within a pre-specified finite "
-        "evaluation horizon. Strict concavity on amplitude "
-        "subintervals supplies directional bias constraints, inverted into onset-specific intervals that retain one "
-        "bias across transmissions. A sufficient condition preserves positive projection bounds after half-space "
-        "propagation loses positivity. An output-limited law guarantees non-increasing conditional MSE on the "
-        "coverage event. Simulations use 3,000 trajectories per system and 2,000 attack-free calibration runs for "
-        "point-compensation baselines. FI needs no offline threshold calibration. Relative to HS, its mean "
-        "effective duration is "
-        f"{mean(select(tank_rows, 'strong_positive'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_positive'), 'HS_useful_steps'), 1e-15):.2f}, "
-        f"{mean(select(tank_rows, 'strong_negative'), 'FI_useful_steps') / max(mean(select(tank_rows, 'strong_negative'), 'HS_useful_steps'), 1e-15):.2f}, "
-        f"{mean(select(v2_rows, 'strong_early'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_early'), 'HS_useful_steps'), 1e-15):.2f}, and "
-        f"{mean(select(v2_rows, 'strong_late'), 'FI_useful_steps') / max(mean(select(v2_rows, 'strong_late'), 'HS_useful_steps'), 1e-15):.2f} times as long under positive and negative large biases in the two-tank case and early- and late-onset large biases in the weakly unstable case, respectively. "
-        f"{english_degradation} A complete 608-step two-tank simulation and paired evaluation requires an average CPU time of {case1_s:.2f} s."
+        "An output-end fixed magnitude-interval propagation (FI) method is proposed for single-sensor stochastic "
+        "event-triggered remote estimation under post-trigger constant-bias attacks of unknown onset and magnitude. "
+        "A mixed conditional model yields a linear bias-response relation. A causal predictive likelihood ratio "
+        "constructs a parameter set with simultaneous coverage at prescribed updates. Piecewise strict concavity "
+        "gives directional bias constraints, inverted into onset-specific intervals retaining a common bias across "
+        "transmissions. A sufficient condition preserves a positive projection lower bound after half-space "
+        "propagation (HS) loses positivity. Output-limited correction guarantees non-increasing single-step "
+        "conditional mean-square error (MSE) under simultaneous coverage and requires no offline attack-free "
+        "threshold calibration. In 3,000 simulations per system, FI's mean effective duration was 3.42/3.86 "
+        "times HS under positive/negative large biases in a two-tank process, and 26.79/33.96 times under early/late "
+        "large biases in a weakly unstable system. The 1,200 nominal runs had no false compensation, and 4,000 "
+        "large- and medium-bias attacks had no cumulative conditional-MSE degradation. Single-thread Python "
+        "timing on 200 stratified trajectories per system gave mean FI-path times of "
+        f"{tank_timing['mean_608_step_online_seconds']:.3f} s and "
+        f"{v2_timing['mean_608_step_online_seconds']:.3f} s per 608 steps."
     )
     abstract_match = re.search(r"(?s)(\*\*Abstract:\*\*\s*).*?(?=\n\n\*\*Key words:\*\*)", text)
     if abstract_match is None:
@@ -392,7 +453,7 @@ S_t&=\boldsymbol C\boldsymbol P_t^-\boldsymbol C^{\mathsf T}+R,\qquad
 \nu_t=z_t-\boldsymbol C\boldsymbol m_t^-.
 \end{aligned}
 $$
-其中 $\nu_t$ 仅在发送时定义，$\phi_{S_t}$ 表示方差为 $S_t$ 的零均值高斯密度。记 $\boldsymbol F_t$ 为闭环状态转移矩阵，$\boldsymbol H_{k,t}$ 为起点 $k$ 对应的单位偏置响应，并令 $\boldsymbol H_{k,-1}=\boldsymbol 0$。
+其中 $\\nu_t$ 仅在发送时定义，$\\phi_{S_t}$ 表示方差为 $S_t$ 的零均值高斯密度。滤波误差转移矩阵定义为 $\\boldsymbol F_t=(\\boldsymbol I-\\boldsymbol K_{\\gamma_t,t}\\boldsymbol C)\\boldsymbol A$；$\\boldsymbol H_{k,t}$ 表示起点 $k$ 对应的单位偏置响应，初值为 $\\boldsymbol H_{k,-1}=\\boldsymbol 0$。
 
 **引理1（事件条件分布与偏置响应解耦）**　在假设1–2下，发送和静默记录的混合条件分布满足
 $$
@@ -409,9 +470,7 @@ $$
 
 估计偏差及单位响应的递推关系为
 $$
-\begin{aligned}
-\boldsymbol F_t&=(\boldsymbol I-\boldsymbol K_{\gamma_t,t}\boldsymbol C)\boldsymbol A,\\
-\boldsymbol\delta_t^+&=\boldsymbol F_t\boldsymbol\delta_{t-1}^+
+\begin{aligned}\boldsymbol\delta_t^+&=\boldsymbol F_t\boldsymbol\delta_{t-1}^+
  +\gamma_t\boldsymbol K_{1,t}b\mathbf 1_{\{t\geqslant k\}},
 \end{aligned}\tag{5}
 $$
@@ -423,8 +482,6 @@ $$
 \boldsymbol\delta_t^+&=b\boldsymbol H_{k,t}.
 \end{aligned}\tag{6}
 $$
-
-因此，估计偏差等于偏置幅值与单位响应的乘积。
 
 **证明**　发送分支给定量测后，触发因子只依赖已知量测和中心，在贝叶斯后验中消去，故仍为方差 $R$ 的高斯量测更新。静默分支令 $e_t=y_t-\boldsymbol C\boldsymbol m_t^-\sim\mathcal N(\xi_t^\theta,S_t)$。配方得
 $$
@@ -439,7 +496,9 @@ $$
 
 对第一项积分得到静默概率中的归一化常数 $(1+ZS_t)^{-1/2}$，从而得到式（4）。该静默更新等价于在 $c_t$ 处以方差 $R+Z^{-1}$ 进行虚拟量测更新[1]。
 
-发送与静默更新使用相同的控制输入，作差后控制项抵消，代入更新式即得式（5）–（6）。证毕。"""
+发送与静默更新使用相同的控制输入，作差后控制项抵消，代入更新式即得式（5）–（6）。证毕。
+
+式（4）用于依据可见观测筛查攻击参数；式（5）–（6）将未知幅值 $b$ 解耦为单位响应 $\boldsymbol H_{k,t}$ 的比例因子，为后续跨步约束传播提供线性基础。"""
     text = replace_block(text, "### 2.1　", "### 2.2　", section_21)
     text = replace_once(
         text,
@@ -484,7 +543,7 @@ $$
 
 引理2控制预设更新时刻集合上的联合遗漏概率，因果参考预测分布 $q_t$ 则为似然比较提供逐时刻归一化基准。
 
-**性质1（对数似然的分段严格凹性）**　固定候选起点 $k$ 后，累计对数似然在触发似然奇异点切分所得的每个开子区间上严格凹。若起点之后没有发送，则似然与偏置幅值 $b$ 无关，且单位响应为零。
+**性质1（对数似然的分段严格凹性）**　固定候选起点 $k$ 后，若从该起点至当前时刻至少发生一次发送，则累计对数似然在触发似然奇异点切分所得的每个开子区间上严格凹。若起点之后没有发送，则似然与偏置幅值 $b$ 无关，且单位响应为零。
 
 **证明**　固定起点后，候选滤波均值与量测偏移关于 $b$ 呈仿射关系，故发送、静默分支的高斯对数似然项均为凹二次函数。每个受攻击发送时刻还包含触发项
 $$
@@ -494,7 +553,7 @@ $$
 $$
 Z\,\frac{e^{\chi_s}(1-2\chi_s)-1}{(e^{\chi_s}-1)^2}.
 $$
-令 $\psi(\chi)=e^\chi(1-2\chi)-1$，有 $\psi(0)=0$ 及 $\psi'(\chi)=-e^\chi(1+2\chi)<0$（$\chi>0$），故 $\psi(\chi_s)<0$，触发项严格凹。若起点后没有发送，则既无触发项，单位响应也恒为零。证毕。
+令 $\psi(\chi)=e^\chi(1-2\chi)-1$，有 $\psi(0)=0$ 及 $\psi'(\chi)=-e^\chi(1+2\chi)<0$（$\chi>0$），故 $\psi(\chi_s)<0$，触发项严格凹。若起点后没有发送，则无偏置注入滤波状态，$\boldsymbol H_{k,s}=\boldsymbol 0$ 且 $\xi_s^\theta=0$，发送与静默似然均与 $b$ 无关。证毕。
 
 因此，一维幅值搜索只需在各开子区间比较端点的单侧极限和可能存在的唯一内点驻点。
 
@@ -562,7 +621,7 @@ I_{k,\tau}=\{b\in I_{k,\tau^-}:b s_{k,\tau}\geqslant\zeta_\tau\}.\tag{9}
 $$
 将所得闭区间端点记为 $I_{k,\tau}=[L_{k,\tau},U_{k,\tau}]$。若 $s_{k,\tau}>0$，约束提高区间下端；若 $s_{k,\tau}<0$，约束降低区间上端；若 $s_{k,\tau}=0$，该起点不满足正投影约束。仅保留非空区间对应的候选起点，构成 $\mathcal K_\tau$。
 
-先看状态空间半空间法（HS）。令
+首先考察状态空间半空间传播方法（HS）。令
 $$
 h_i=\gamma_i\boldsymbol d_i^{\mathsf T}\boldsymbol W\boldsymbol K_{1,i}.
 $$
@@ -580,7 +639,7 @@ $$
 这是因为固定起点下 $bq_{k,t}$ 关于 $b$ 为线性函数，区间内最小值必在端点取得。两次集合更新之间，各起点的幅值区间保持不变，单位响应按式（6）正向递推，伴随方向按上式传播；因此静默时刻也可计算已有约束的投影下界。若将方向乘以正标量，其对应投影和下界须同步缩放。在多轮更新中，新认证方向可与既有未失效方向并行传播，逐时刻择优取用。"""
     text = replace_block(text, "### 3.1　", "### 3.2　", section_31)
 
-    section_32 = r"""### 3.2　严格性能分离条件与动力学演化特性
+    section_32 = r"""### 3.2　两种传播方法的投影下界比较
 
 定理1考察由时刻 $\tau$ 的可信观测历史得到的同一方向约束在后续时刻的传播。记每次发送在伴随方向上的新增投影为 $h_i$，并定义
 $$
@@ -622,25 +681,26 @@ $$
 
 **证明**　由 $\rho_{\tau,t}$ 的定义，同号时各比例因子不小于1；若比值严格为正，则各因子严格大于1。证毕。
 
-同向发送时，新增投影不会削弱已认证的误差投影下界。
+同向发送时，新增投影不会削弱已认证的偏差投影下界。
 
-令 $D_t=\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol d_t$，并记 $\underline\Delta_t=\underline\zeta_t(\boldsymbol d_t)^2/D_t$ 为第3.3节定理2给出的条件MSE改善下界。
+令 $D_t=\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol d_t$。
 
-**推论2（静默期下界演化）**　若 $(\tau,t]$ 内无数据包发送且沿用未归一化的伴随传播方向，则
+**推论2（静默期下界演化）**　若 $(\tau,t]$ 内无数据包发送、沿用未经缩放的伴随传播方向且输出限幅未激活，则
 $$
-\underline\zeta_t(\boldsymbol d_t)\geqslant\zeta_\tau,
-\qquad
-\underline\Delta_t\geqslant\frac{\zeta_\tau^2}{D_t}.
+\underline\zeta_t(\boldsymbol d_t)\geqslant\zeta_\tau.
+$$
+$$
+\underline\Delta_t:=\frac{\underline\zeta_t(\boldsymbol d_t)^2}{D_t}\geqslant\frac{\zeta_\tau^2}{D_t}.
 $$
 
-**证明**　静默时各 $h_i=0$，故 $G_{\tau,t}=0$ 且由定义 $\rho_{\tau,t}=1$。伴随传播关系给出 $\boldsymbol d_t^{\mathsf T}\boldsymbol W\boldsymbol\Phi_{t,\tau}=\boldsymbol d_\tau^{\mathsf T}\boldsymbol W$，从而
+**证明**　静默时各 $h_i=0$，因而 $G_{\tau,t}=0$ 且 $\rho_{\tau,t}=1$。由伴随传播关系，投影下界不小于 $\zeta_\tau$。输出限幅未激活时，定理2的补偿步长取 $\lambda_t=\underline\zeta_t(\boldsymbol d_t)/D_t$，结合其二次改善下界，得到
 $$
-D_t=\boldsymbol d_\tau^{\mathsf T}\boldsymbol W\boldsymbol\Phi_{t,\tau}^{-1}
-\boldsymbol W^{-1}\boldsymbol\Phi_{t,\tau}^{-\mathsf T}\boldsymbol W\boldsymbol d_\tau.
+\underline\Delta_t\geqslant\frac{\underline\zeta_t(\boldsymbol d_t)^2}{D_t}
+\geqslant\frac{\zeta_\tau^2}{D_t}.
 $$
-由定理1和定理2的二次下界表达，得到推论中的两个不等式。证毕。
+证毕。
 
-因此，静默期间伴随投影保持不变；若系统动力学使 $D_t$ 增大，条件MSE改善下界将按 $1/D_t$ 减小。
+静默期间的伴随投影保持不变；若系统动态使 $D_t$ 增大，条件MSE改善下界按 $1/D_t$ 减小。
 
 **例1**　考虑标量系统（$n=1$），取 $A=C=W=1$、$R=1$、$Q=0.5$、$P_0=1$，连续两个时刻均发送，增益为0.5。第一个时刻 $H_{0,0}=0.5$。令已有方向约束为 $d_0=1$、$\zeta_0=0.25$，幅值先验为 $[-1,1]$，则式（9）给出 $b\in[0.5,1]$。第二个时刻 $F_1=0.5$、$H_{0,1}=0.75$、$d_1=2$，新增投影 $h_1=1$。同一情形下，HS下界为 $-0.75$，FI下界为 $+0.75$。取 $a_1=0.375$（$\lambda=0.1875$），满足 $|a_1|\leqslant1$，由式（3）可知条件MSE改善至少为 $0.140625$。"""
     text = replace_block(text, "### 3.2　", "### 3.3　", section_32)
@@ -660,7 +720,7 @@ $$
 \frac{a_{\max}}{\|\boldsymbol d_t\|_1}
 \right\},\qquad a_{\max}>0.\tag{13}
 $$
-则 $\|\boldsymbol a_t\|_1\leqslant a_{\max}$，且在真参数受相容参数集覆盖的事件上，
+则 $\|\boldsymbol a_t\|_1\leqslant a_{\max}$，且在相容参数集同时覆盖真参数的条件下，
 $$
 \Delta_t(\boldsymbol a_t\mid\theta)\geqslant
 \boldsymbol a_t^{\mathsf T}\boldsymbol W\boldsymbol a_t>0,
@@ -719,129 +779,23 @@ $$
     end = text.index(old_gap_end, start) + len(old_gap_end)
     text = text[:start] + gap + text[end:]
 
-    section_41 = r"""### 4.1　算例1　双容液位过程
-
-双容液位偏差模型的状态矩阵和输入矩阵为
-$$
-\begin{aligned}
-\boldsymbol A&=\begin{bmatrix}0.94&0.08\\0.03&0.91\end{bmatrix},\\
-\boldsymbol B&=\begin{bmatrix}0.06&0.01\\0.02&0.05\end{bmatrix}.
-\end{aligned}
-$$
-
-其余参数为 $\boldsymbol C=[1,0]$、$\boldsymbol Q=0.0025\boldsymbol I$、$R=0.02$、$Z=2$、$\boldsymbol P_0=0.25\boldsymbol I$、$\boldsymbol W=\boldsymbol I$。两组控制输入 $(0.15,0.05)^{\mathsf T}$ 与 $(0.08,0.05)^{\mathsf T}$ 每60步切换；状态为上下水箱液位相对工作点的偏差，单位为cm。
-
-共进行116次独立蒙特卡洛仿真，每次608步。其中36次为正常工况；大偏置40次（$+0.35$ cm和$-0.35$ cm各20次）；中偏置24次（$+0.25$ cm和$-0.25$ cm各12次）；微弱偏置16次（$+0.032$ cm和$-0.032$ cm各8次）。攻击从第50时刻开始，评估窗口为第50至561步；相容集在第127、255、383和511时刻更新，显著性水平 $\varepsilon=0.001$。双侧偏置先验为 $[-0.35,0.35]$ cm，参考幅值为 $\{\pm0.2b_{\max},\pm0.4b_{\max},\pm b_{\max}\}$。补偿幅值上限为 $a_{\max}=1$ cm，有效步阈值为 $\eta=6.25\times10^{-4}$ cm$^2$，已知参考微扰满足 $|r_t|<0.012$ cm。
-
-对比方法为名义估计器NOM、点补偿PC-0/PC-95/PC-99.5、半空间法HS和区间法FI。PC方法按最大似然参数生成点补偿，并通过 $\mathrm{sat}_{a_{\max}}(\cdot)$ 限制补偿幅值；PC-95与PC-99.5的阈值由200次正常工况离线仿真标定，分别为4.12和5.46。有效补偿步数是评估窗口内条件MSE改善下界不低于 $\eta$ 的时刻数。表1的“累计条件MSE恶化”统计累计条件改善量为负的轨迹数，累计实际改善量 $J$ 则由真实状态轨迹计算：
-$$
-J=\sum_{t\in\mathcal W}\left(\|\boldsymbol x_t-\boldsymbol m_t^M\|_{\boldsymbol W}^2-
-\|\boldsymbol x_t-\boldsymbol m_t^R\|_{\boldsymbol W}^2\right),
-$$
-其中 $\mathcal W$ 为评估窗口。前者按条件分布计算，$J$ 按每条样本轨迹的实际状态误差计算。
-
-图2对齐展示一条正向大偏置代表轨迹。图2(a)为输出残余偏差，图2(b)为同一轨迹的条件MSE改善下界，竖虚线对应真实发送时刻。第511时刻更新方向约束后，下一次发送发生在第515时刻；HS下界在该次发送后归零，FI仍超过有效阈值并连续保持44步。正向样本的发送累积作用可从图2(b)直接辨认。负向大偏置代表轨迹在第386时刻发送后，FI连续有效15步，HS则在该次发送后归零。
-
-图3汇总20次正向大偏置仿真。对每条轨迹先累计各时刻非负的条件MSE改善下界，再逐时刻对20条轨迹求平均。图中标出第255、383和511时刻的集合更新；第255时刻之前两法均未启动。多轮更新后的曲线显示，FI相对HS的累计保证随时间扩大，单轨迹上的持续优势也出现在批量平均中。
-
-![](submission_evidence/final_figures/two_tank_dynamics.png){width="6.3in"}
-
-**图2　代表轨迹的残余偏差与条件MSE改善下界**
-**Fig. 2　Residual bias and conditional MSE-improvement bounds for a representative trajectory**
-
-![](submission_evidence/final_figures/mean_cumulative_gain.png){width="6.3in"}
-
-**图3　20次正向大偏置仿真的平均累计条件MSE改善下界**
-**Fig. 3　Mean cumulative conditional MSE-improvement lower bounds over 20 positive large-bias runs**
-
-**表1　双容液位过程各补偿方法的蒙特卡洛综合性能对比**
-**Table 1　Monte Carlo performance comparison of compensation methods in the two-tank process**
-
-| 补偿方法 | 离线正常标定 | 正常误补偿（36次） | 累计条件MSE恶化（64次） | 有效步数（正/负大偏置） | 累计实际改善 $J$（正/负大偏置）/ cm$^2$ |
-|---|---:|---:|---:|---:|---:|
-| PC-0 | 否 | 36/36 | 5/64 | 不适用 | 5.269 / 8.287 |
-| PC-95 | 是（200次） | 3/36 | 5/64 | 不适用 | 4.863 / 7.234 |
-| PC-99.5 | 是（200次） | 0/36 | 4/64 | 不适用 | 5.296 / 7.120 |
-| HS | 否 | 0/36 | 0/64 | 9.2 / 7.3 | 0.055 / 0.147 |
-| **FI（本文方法）** | **否** | **0/36** | **0/64** | **34.9 / 28.4** | **0.380 / 0.509** |
-
-注：64条攻击轨迹由大偏置40条和中偏置24条组成。FI相对HS的配对实际累计改善增量95%区间，正、负大偏置分别为0.326 [0.179, 0.473] cm$^2$和0.362 [0.211, 0.513] cm$^2$。
-
-FI在36条正常轨迹上没有误补偿，64条攻击轨迹均未出现累计条件MSE恶化，且无需正常样本离线标定。大偏置下，FI的平均有效步数约为HS的3.8倍和3.9倍。点补偿方法的累计实际改善均值较大，但攻击样本中出现过累计条件改善为负的轨迹；PC-95和PC-99.5还依赖离线阈值标定。另有16条微弱偏置轨迹中两种方向方法均未启动，正向中偏置的平均有效步数由HS的5.5步增至FI的11.9步，负向中偏置在本组中未达到有效阈值。双精度实现的单次608步仿真平均耗时为29.75 ms，每次集合更新约1.08 ms。"""
-    text = replace_block(text, "### 4.1　", "### 4.2　", section_41)
-
-    section_42 = r"""### 4.2　算例2　弱不稳定二维系统
-
-第二个算例用于检验当系统存在弱不稳定模态时，保留幅值相关性是否仍能延长有效补偿。系统为无量纲自治模型，状态矩阵为
-$$
-\boldsymbol A=\begin{bmatrix}1.02&0.10\\0&0.97\end{bmatrix},
-$$
-谱半径为 $\rho(\boldsymbol A)=1.02$。其余参数为 $\boldsymbol C=[1,0]$、$\boldsymbol Q=0.05\boldsymbol I$、$R=0.20$、$Z=2$、$\boldsymbol P_0=0.8\boldsymbol I$。偏置先验为 $[0,0.25]$，参考幅值网格为 $\{0.05,0.10,0.25\}$。
-
-共进行130次独立仿真，每次608步。大偏置组（幅值0.25）共66次，其中56次从 $k=50$ 起始，10次从 $k=96$ 起始；另有16次幅值0.10的微弱偏置仿真，早、晚起点各8次，以及48次正常工况仿真。攻击组评估窗口为 $[k,k+511]$，正常组为 $[50,561]$。相容集更新时刻、$\varepsilon$、$a_{\max}$及$\eta$沿用算例1，参考偏移满足 $r_0=0$、$|r_t|<0.012$。
-
-末期有效占比指评估窗口最后时刻仍达到有效阈值的轨迹比例。
-
-**表2　弱不稳定二维系统下FI与HS的蒙特卡洛配对比较**
-**Table 2　Paired Monte Carlo comparison of FI and HS in the weakly unstable system**
-
-| 工况 | 仿真次数 | 有效补偿次数（HS/FI） | 平均有效步数（HS/FI） | FI−HS配对改善差[95%区间] | 末期有效占比（FI） |
-|---|---:|---:|---:|---:|---:|
-| 早期大偏置（$k=50$） | 56 | 43/43 | 3.9 / **97.1** | **1.351** [0.975, 1.726] | **33/56** |
-| 晚期大偏置（$k=96$） | 10 | 7/7 | 2.7 / **89.2** | **1.078** [0.480, 1.675] | **4/10** |
-
-注：状态及累计误差为无量纲量。另有16次微弱偏置和48次正常工况仿真，HS与FI均未触发补偿。两类大偏置共66次仿真中，HS与FI均未出现累计条件MSE恶化（0/66）。
-
-即使利用单侧先验，HS仍会在每次发送时重新取最不利幅值。对同向发送 $h_i>0$，HS从 $[0,0.25]$ 得到的最坏增量为零，无法抵消静默期方向范数增大造成的改善下界衰减。FI则将当前方向约束反演为 $L_{k,\tau}>0$ 的幅值区间下端，每次同向发送可增加至少 $L_{k,\tau}h_i$ 的投影下界。与此机制一致，早、晚期大偏置的平均有效步数分别由HS的3.9和2.7步提高至FI的97.1和89.2步；早期组有33/56条轨迹在评估窗口结束时仍有效。配对改善差的95%置信区间均为正，说明该差异也反映在逐轨迹实际误差改善中。"""
-    text = replace_block(text, "### 4.2　", "## 5　", section_42)
-
-    ending = r"""## 5　结束语
-
-本文针对随机事件触发远程状态估计中的触发后恒定偏置，提出一种非侵入式输出端固定幅值区间补偿方法。该方法将可信历史所得方向约束反演为逐起点幅值区间，保留恒定偏置跨发送时刻的相关性，并据正投影下界构造单步条件MSE非恶化补偿。
-
-在双容液位过程和弱不稳定二维系统仿真中，大偏置下FI有效补偿步数约为HS的4倍和20倍以上。正常工况无误补偿，64次大、中偏置试验均未出现累计条件MSE恶化；单次608步计算平均耗时29.75 ms。后续工作将重点研究时变与缓变偏置下的同时覆盖与补偿机制，以及触发检验前攻击与闭环反馈耦合对补偿性能的影响。"""
-    text = replace_block(text, "## 5　", "## 参考文献", ending)
-
-    english_abstract = (
-        "An output-end fixed-interval compensation method is proposed for single-sensor stochastic "
-        "event-triggered remote estimation under post-trigger constant-bias attacks with unknown onset "
-        "and magnitude. The event-conditioned distribution yields a linear bias-response model. A causal "
-        "predictive likelihood ratio defines a parameter set with simultaneous coverage at prescribed "
-        "update times. Piecewise strict concavity of the log-likelihood yields a linear error-direction "
-        "constraint by excluding parameter values with insufficient projection. The constraint is inverted "
-        "into onset-specific intervals that retain the common bias across transmissions. We give a "
-        "sufficient condition under which fixed-interval propagation preserves a positive projection "
-        "lower bound after half-space propagation loses its positive bound. An output-limited law guarantees "
-        "non-increasing conditional MSE on this event. Simulations show that attack-free threshold "
-        "calibration is unnecessary. Large-bias effective duration rises from 9.2 to 34.9 and 7.3 to 28.4 "
-        "steps in the two-tank case, and from 3.9 to 97.1 and 2.7 to 89.2 steps for early- and late-onset "
-        "attacks in the weakly unstable case. No cumulative conditional-risk degradation occurred in 64 "
-        "large- and medium-bias trials, and 36 nominal trials had no false compensation. A 608-step "
-        "double-precision simulation takes 29.75 ms."
-    )
-    abstract_match = re.search(
-        r"(?s)(\*\*Abstract:\*\*\s*).*?(?=\n\n\*\*Key words:\*\*)",
-        text,
-    )
-    if abstract_match is None or len(re.findall(r"\*\*Abstract:\*\*", text)) != 1:
-        raise ValueError("The English abstract block could not be located uniquely.")
-    text = text[:abstract_match.start()] + abstract_match.group(1) + english_abstract + text[abstract_match.end():]
-    text, removed = re.subn(
-        r"，且在偏置缓慢衰减下引入漂移松弛可有效消除(?:标称下界越界|低于标称下界的越界现象)。?",
-        "。",
-        text,
-        count=1,
-    )
-    if removed != 1:
-        raise ValueError("The obsolete Chinese abstract drift claim was not found exactly once.")
-
     return text
 
 
 def main():
     s = SRC.read_text(encoding="utf8")
+    s = replace_once(
+        s,
+        "# 基于幅值区间的事件触发偏置补偿方法",
+        "# 基于固定幅值区间的随机事件触发远程估计安全补偿方法",
+    )
+    s = replace_once(
+        s,
+        "## Interval-Based Compensation for Constant Bias in Stochastic Event-Triggered Remote Estimation",
+        ENGLISH_TITLE,
+    )
     ref0 = s.index("## 参考文献")
-    ref1 = s.index("## Interval-Based Compensation")
+    ref1 = s.index(ENGLISH_TITLE)
     refs = s[ref0:ref1]
     s = s.replace("submission_evidence/v12_figures/", "submission_evidence/final_figures/")
 
@@ -926,7 +880,7 @@ def main():
         "观测记录": "观测信息",
         "配方得": "经配方法整理得",
         "低投影危险参数集": "低投影参数集",
-        "先看状态空间半空间法（HS）": "首先考察状态空间半空间传播方法（HS）",
+        "首先考察状态空间半空间传播方法（HS）": "首先考察状态空间半空间传播方法（HS）",
         "旧方向": "既有方向",
         "旧约束": "既有约束",
         "重标方向": "正标量缩放方向",
@@ -938,6 +892,10 @@ def main():
     }
     for old, new in replacements.items():
         s = s.replace(old, new)
+    s = s.replace("(Fixed-Interval Propagation, FI)", "(Fixed Magnitude-Interval Propagation, FI)")
+    s = s.replace("Fixed-interval bias compensation", "Fixed magnitude-interval bias compensation")
+    s = s.replace("固定区间平滑", "固定幅值区间传播")
+    s = s.replace("在真参数属于相容参数集的同时覆盖事件上", "在相容参数集同时覆盖真参数的条件下")
     s = s.replace(
         "其中 $\\boldsymbol{x}_t\\in\\mathbb R^n$、$y_t\\in\\mathbb R$，$\\boldsymbol{u}_t$ 为收发两端已知的控制输入。",
         "其中 $\\boldsymbol{x}_t\\in\\mathbb R^n$、$y_t\\in\\mathbb R$、$\\boldsymbol{u}_t\\in\\mathbb R^p$；$\\boldsymbol A$、$\\boldsymbol B$、$\\boldsymbol C$ 为相应维数的已知实矩阵，$\\boldsymbol{u}_t$ 为收发两端已知的控制输入。",
@@ -967,6 +925,8 @@ def main():
     s = s.replace("式（4）给出接收端可见观测的条件分布，式（5）–（6）则描述同一记录下的偏置传播。", "式（4）给出接收端可见观测的条件分布，式（5）–（6）则描述同一观测信息下的偏置传播。")
     s = s.replace("未受攻击的当前量测", "未受攻击的当前量测")
     s = refine_manuscript(s)
+    s = s.replace("(Fixed-Interval Propagation, FI)", "(Fixed Magnitude-Interval Propagation, FI)")
+    s = s.replace("在相容参数集同时覆盖真参数的条件下", "在相容参数集同时覆盖真参数的条件下")
     post_refinement_terms = {
         "闭环状态转移矩阵": "滤波误差转移矩阵",
         "发送和静默记录": "发送量测与静默事件",
@@ -974,7 +934,7 @@ def main():
         "观测记录": "观测信息",
         "可见记录": "可见观测",
         "低投影危险参数集": "低投影参数集",
-        "先看状态空间半空间法（HS）": "首先考察状态空间半空间传播方法（HS）",
+        "首先考察状态空间半空间传播方法（HS）": "首先考察状态空间半空间传播方法（HS）",
         "配方得": "经配方法整理得",
         "旧方向": "既有方向",
         "旧约束": "既有约束",
@@ -992,7 +952,7 @@ def main():
 
 集合更新得到的方向约束需要沿滤波误差动态传播，才能判断后续时刻是否仍保持正投影下界。
 
-取集合更新时刻 $\tau\in\mathcal T_q$ 及其方向约束 $\boldsymbol d_\tau^{\mathsf T}\boldsymbol W\boldsymbol\delta_\tau^+\geqslant\zeta_\tau$。对 $j>i$ 定义状态转移矩阵乘积 $\boldsymbol\Phi_{j,i}=\boldsymbol F_j\cdots\boldsymbol F_{i+1}$，并令 $\boldsymbol\Phi_{i,i}=\boldsymbol I$。当 $\boldsymbol F_j$ 非奇异时，对 $j\geqslant i\geqslant\tau$ 定义伴随传播方向
+取集合更新时刻 $\tau\in\mathcal T_q$ 及其方向约束 $\boldsymbol d_\tau^{\mathsf T}\boldsymbol W\boldsymbol\delta_\tau^+\geqslant\zeta_\tau$。对 $j>i$ 定义滤波误差转移矩阵乘积 $\boldsymbol\Phi_{j,i}=\boldsymbol F_j\cdots\boldsymbol F_{i+1}$，并令 $\boldsymbol\Phi_{i,i}=\boldsymbol I$。当 $\boldsymbol F_j$ 非奇异时，对 $j\geqslant i\geqslant\tau$ 定义伴随传播方向
 $$
 \boldsymbol d_j=\boldsymbol W^{-1}\boldsymbol\Phi_{j,\tau}^{-\mathsf T}\boldsymbol W\boldsymbol d_\tau,
 $$
@@ -1049,7 +1009,7 @@ $$
     s = apply_large_sample_results(s)
     s = format_reference_block(s)
     original_references = re.findall(r"(?m)^\[(\d{1,2})\]\s+(.+)$", refs)
-    final_reference_block = s[s.index("## 参考文献"):s.index("## Interval-Based Compensation")]
+    final_reference_block = s[s.index("## 参考文献"):s.index(ENGLISH_TITLE)]
     formatted_references = re.findall(r"(?m)^\[(\d{1,2})\]\t(.+)$", final_reference_block)
     if original_references != formatted_references:
         raise ValueError("Reference text changed while applying the hanging-indent format.")

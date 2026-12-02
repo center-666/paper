@@ -28,6 +28,28 @@ def main() -> None:
         add(files, "manuscript", path)
     add(files, "manuscript_figure", "reviews/paper2_stage8_deepening/submission_evidence/v12_figures/*")
 
+    # Current large-sample submission and the complete registered 6,000-run batch.
+    for path in (
+        "reviews/paper2_stage8_deepening/manuscript_submission_final.md",
+        "reviews/paper2_stage8_deepening/manuscript_submission_final.docx",
+        "reviews/paper2_stage8_deepening/manuscript_submission_final.pdf",
+        "reviews/paper2_stage8_deepening/final_audit.md",
+        "reviews/paper2_stage8_deepening/code/prepare_submission_final.py",
+        "reviews/paper2_stage8_deepening/code/build_final_figures.py",
+        "reviews/paper2_stage8_deepening/code/build_submission_final.py",
+        "reviews/paper2_stage8_deepening/large_sample_6000/registration.json",
+        "reviews/paper2_stage8_deepening/large_sample_6000/run_large_sample.py",
+    ):
+        add(files, "current_final_submission_or_6000_run", path)
+    for pattern in (
+        "reviews/paper2_stage8_deepening/submission_evidence/final_figures/*",
+        "reviews/paper2_stage8_deepening/large_sample_6000/*.py",
+        "reviews/paper2_stage8_deepening/large_sample_6000/*.json",
+        "reviews/paper2_stage8_deepening/large_sample_6000/results/*.json",
+        "reviews/paper2_stage8_deepening/large_sample_6000/results/*.csv",
+    ):
+        add(files, "current_final_submission_or_6000_run", pattern)
+
     # Two-tank main and supplement experiments.
     for path in (
         "reviews/paper2_stage8_deepening/registration.json",
@@ -49,6 +71,8 @@ def main() -> None:
         "reviews/paper2_stage8_deepening/results/signed_checks.json",
         "reviews/paper2_stage8_deepening/results/wp1_checks.json",
         "reviews/paper2_stage8_deepening/results/timing.json",
+        "reviews/paper2_stage8_deepening/large_sample_6000/timing_registration.json",
+        "reviews/paper2_stage8_deepening/large_sample_6000/runtime_benchmark.py",
         "reviews/paper2_stage8_deepening/reports/acceptance.md",
         "reviews/paper2_stage8_deepening/design.md",
         "reviews/paper2_stage8_deepening/final_audit.md",

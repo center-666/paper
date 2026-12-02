@@ -1,36 +1,41 @@
-# v12 复现包核验记录
+# Reproducibility package verification
 
-核验日期为 2026-12-01。所有路径均相对于仓库根目录。
+Verification date: 2026-12-02. All repository paths are relative to the repository root.
 
-## 核验结果
+## Included evidence
 
-- `package_manifest.json` 覆盖源码、理论依据、注册配置、冻结记录、稿件图和报告。快速检查逐文件核对 SHA-256、字节数和稿件图表链接。
-- 冻结批次数量为双容液位主确认 92 条、过渡补充 24 条、V2 独立确认 130 条。复算保留各自注册身份和样本分组，没有把不同批次合并成新的确认样本。
-- 双容液位主确认报告在临时副本中重建，`acceptance.md`、逐轨迹配对 CSV、性能三线表、计时表和审计 JSON 共 5 项与归档内容一致。审计复算为 9,413 个风险下界检查，违约 0，覆盖遗漏 0，动作上限违反 0。
-- 双容液位补充报告重建的 7 项输出与归档一致。24 条过渡轨迹和 116 条同轨回放均按原身份处理，审计为 1,376 个风险下界检查，违约 0，覆盖遗漏 0，动作上限违反 0。直接滤波与偏置响应的最大误差约为 `7.91e-16`。
-- V2 的 130 条确认记录通过注册输入哈希和结果身份检查。统计重建后的 6 项报告与归档一致。该项是对登记输入和已归档轨迹的核查，没有重新生成 130 条随机轨迹。
-- 量化、漂移、稳定对象及模型摄动报告从已登记记录重建。71 个登记工况、4,824 个方法行和 154 个配对比较均与归档汇总一致。M3-rho 仍只作为下游传播失配机制探索。
-- 理论实现检查通过。精确线性响应与符号镜像检查输出和冻结检查记录一致。
-- v12 四幅图重新绘制。4 张 PNG 与归档逐字节一致，4 个矢量 PDF 均成功生成并具有 PDF 文件头。PDF 字节可能受生成元数据和绘图环境影响，未将其字节差异解释为图内容差异。
-- 归档包经 ZIP CRC 检查，文件数与清单一致。最终包哈希见 `bundle_sha256.txt`。
+The bundle contains the current final manuscript and the historical v12 manuscript, their source code, figures, registration files, theory mapping, and archived experiment records. The current manuscript reports the registered `large_sample_6000_v1` batch: 2,000 independent healthy calibration trajectories, 3,000 two-tank trajectories, and 3,000 weakly unstable-system trajectories. The latter two sets include 6,000 attack trajectories.
 
-## 执行命令
+A separate FI online timing extension is preregistered for 200 fixed-ID trajectories per system. The run was stopped after 140 of 400 records. It has not produced the registered aggregate CSV and JSON. Partial checkpoints remain local and are excluded from the reproducibility bundle and manuscript claims. The current modified manuscript-preparation script requires the completed timing aggregate, so it cannot yet rebuild the archived final manuscript.
 
-核验使用本机 Anaconda Python 3.14.9、NumPy 2.5.4、SciPy 1.18.1、Matplotlib 3.11.2 和 Pillow。复算环境通过临时 venv 从 `requirements-reproduce.txt` 安装依赖。完整统计重建命令为：
+## Verification performed
+
+- The manifest verifies 1,635 files, including SHA-256 and byte count. The v12 manuscript links to four figures and two tables. The final manuscript links to three figures and two tables.
+- The archived data contain 2,000 calibration rows, 3,000 two-tank rows, and 3,000 weakly unstable-system rows. Registration, summary, and audit JSON share the same registration hash. The archived audit records zero coverage misses and zero risk-bound violations.
+- The registration's SHA-256 for `large_sample_6000/run_large_sample.py` does not match the current repository file. The registered value is `4204feb7…b6003`. The registration's `source_commit` is `ad655c0`, which predates the addition of that runner. The CSV records and derived summaries can be audited, but seed-by-seed reproduction of this batch is not closed against the current runner.
+- Historical v12 report reconstruction was performed in temporary copies. Five main two-tank outputs, seven supplementary outputs, six V2 outputs, and seven robustness outputs matched the archived files, for 29 outputs. The main set had 9,413 risk-bound checks and the supplement had 1,376. Both had zero coverage omissions, risk-bound violations, and action-cap violations.
+- The four historical v12 PNG figures matched byte-for-byte. Their vector PDFs were regenerated in isolated copies and passed PDF-header checks.
+- Exact linear-response and signed-mirror implementation checks matched their frozen audit records. The supplementary set's maximum direct-filter error was approximately `7.91e-16`.
+- The ZIP passed CRC validation. Extraction to a temporary directory and verification of all manifest hashes succeeded.
+
+## Rebuild commands
+
+Update the file manifest, create the archive, and run the fast checks:
+
+```powershell
+python -B paper2_workspace/03_code_experiments/reproducibility_package/build_manifest.py
+python -B paper2_workspace/03_code_experiments/reproducibility_package/build_bundle.py
+python -B paper2_workspace/03_code_experiments/reproducibility_package/verify_and_rebuild.py
+```
+
+The historical v12 statistical rebuild uses the registered Anaconda Python 3.14.9 runtime and dependencies in `requirements-reproduce.txt`:
 
 ```powershell
 python -B paper2_workspace/03_code_experiments/reproducibility_package/verify_and_rebuild.py --rebuild
 ```
 
-更新清单和归档时依次运行：
+The large-sample summaries were constructed from the archived CSV and JSON files. A full seed rerun uses `reviews/paper2_stage8_deepening/large_sample_6000/run_large_sample.py all --workers 12`. The registered source hash mismatch must be resolved before describing that rerun as an exact reproduction of the archived batch.
 
-```powershell
-python -B paper2_workspace/03_code_experiments/reproducibility_package/build_manifest.py
-python -B paper2_workspace/03_code_experiments/reproducibility_package/build_bundle.py
-```
+## Scope and incomplete work
 
-以上重建在系统临时目录的隔离副本内执行。V2 阶段只验证注册输入及已完成数据身份，未重复生成随机实验。没有覆盖正式稿件、冻结记录或汇总报告。
-
-## 适用范围
-
-核验表明，论文所用已归档数据、统计表、稳健性汇总和图件可由仓库中的固定代码重新构建，且注册源码与结果身份检查通过。这不等于在本轮重新运行了全部随机样本，也不改变各报告中关于有限样本、持续恒定偏置假设、下游漂移松弛以及模型失配边界的限制。
+The bundle preserves the completed 6,000 attack trajectories, 2,000 calibration trajectories, and historical v12 evidence. The new FI online timing extension has only its registration and runner in the bundle. Its 140 partial local checkpoints are not complete timing results. The fixed-bias theorem, downstream drift relaxation, and model-mismatch findings retain the limitations stated in their registered reports.

@@ -9,7 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = Path(__file__).resolve().parent
-ARCHIVE = PACKAGE / "paper2_v12_reproducibility_bundle.zip"
+ARCHIVE = PACKAGE / "paper2_final_reproducibility_bundle_20261202.zip"
 PACKAGE_FILES = (
     "README.md",
     "verification_report.md",

@@ -2,16 +2,20 @@
 
 ## 当前阅读版本
 
-当前阅读入口为 v12。该版完成期刊体例、符号、图件和实验配置核验，PDF为9页，英文摘要置于参考文献后。
+当前阅读入口为基于6,000条攻击轨迹扩展数据重建的最终稿。FI在线计时扩展尚未完成，暂不作为最终稿的时间结论。最终稿的数据来源、注册表和代码映射见复现包。
 
-- [中文 Markdown 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.md)
-- [Word 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.docx)
-- [排版 PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.pdf)
+- [最终中文 Markdown 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_final.md)
+- [最终 Word 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_final.docx)
+- [最终排版 PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)
+- [历史 v12 Markdown 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.md)
+- [最终稿审计](../../reviews/paper2_stage8_deepening/final_audit.md)
 
 ## 构建入口
 
-- [build_submission_v12.py](../../reviews/paper2_stage8_deepening/code/build_submission_v12.py)
-- [build_v12_figures.py](../../reviews/paper2_stage8_deepening/code/build_v12_figures.py)
+- [最终稿准备与大样本统计接入](../../reviews/paper2_stage8_deepening/code/prepare_submission_final.py)
+- [最终稿图件构建](../../reviews/paper2_stage8_deepening/code/build_final_figures.py)
+- [最终稿DOCX/PDF构建](../../reviews/paper2_stage8_deepening/code/build_submission_final.py)
+- [历史v12构建脚本](../../reviews/paper2_stage8_deepening/code/build_submission_v12.py)
 
 构建脚本的依赖和可执行参数先看源码。脚本可能读取上一版源文件、模板或已有图表。运行后以同版本 PDF、DOCX、Markdown 的内容核对为准。
 
@@ -33,6 +37,8 @@
 | 12 | [MD](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.md) | [DOCX](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.docx) | [PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.pdf) |
 
 v6 等从旧工作区带入的本地文件保留了原始状态，详见 local_only/preexisting_untracked_files.json。它们已经纳入迁移校验。
+
+当前修改后的最终稿准备脚本要求完整FI在线计时汇总。该扩展完成前，应保留已归档的最终稿，不要用未完成计时结果重建。
 
 ## 图表和稿件证据
 
