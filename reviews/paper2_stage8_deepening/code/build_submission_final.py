@@ -180,7 +180,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 % Preserve the required table*[t] source block and keep its contents indivisible.
 % H places this single grouped table at its marked source location in multicols.
 \renewenvironment{table*}[1][t]{\table[H]}{\endtable}
-\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{15bp}}
+\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{14.75bp}}
 \renewcommand\small{\@setfontsize\small{9bp}{12bp}}
 \renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
 \renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
@@ -228,21 +228,31 @@ def build_pdf(text: str, out: Path) -> None:
     body = body.replace(f"\n{architecture_key}\n", "\n", 1)
     body = body.replace("\n给定真参数 ", f"\n{architecture_key}\n\n给定真参数 ", 1)
     dynamics_key = next(key for key, value in exhibits.items() if "two_tank_dynamics.pdf" in value)
-    # Keep the positive-bias discussion together and place the contrasting example after the plot.
+    # Introduce the panels before the plot and report the observed response after it.
     body = re.sub(
-        rf"(图2展示[^\n]+?)(负向大偏置代表轨迹中[^\n]+)\n+{dynamics_key}\n+",
+        rf"(图2展示[^\n]+?)(第511拍[^\n]+)\n+{dynamics_key}\n+",
         lambda match: f"{match[1]}\n\n{dynamics_key}\n\n{match[2]}\n\n",
         body,
         count=1,
     )
-    algorithm = re.search(r"(?ms)^\*\*算法1.*?^\*\*输出\*\*[^\n]*", body)
+    algorithm = re.search(
+        r"(?ms)^(在同一方向认证与输出限幅框架下[^\n]+)\n\n(\*\*算法1[^\n]+)\n(.*?^\*\*输出\*\*[^\n]*)",
+        body,
+    )
     if algorithm:
-        title, details = algorithm.group().split("\n", 1)
-        frame = r"\par\begingroup\small\noindent\hrule\smallskip "
+        explanation, title, details = algorithm.groups()
+        frame = r"\par\noindent\begin{minipage}{\linewidth}"
+        frame += md_to_latex(explanation).strip() + r"\par\smallskip\small\noindent\hrule\smallskip "
         frame += md_to_latex(title.rstrip(chr(92))).strip() + r"\par\smallskip\hrule\smallskip "
-        frame += md_to_latex(details).strip() + r"\par\smallskip\hrule\endgroup\par"
+        frame += md_to_latex(details).strip() + r"\par\smallskip\hrule\end{minipage}\par\smallskip"
         body = body[:algorithm.start()] + "V12ALGORITHMTOKEN" + body[algorithm.end():]
         exhibits["V12ALGORITHMTOKEN"] = frame
+    coverage_note = re.search(r"(?m)^引理2给出预设更新时刻集合上的同时覆盖性[^\n]+", body)
+    if coverage_note:
+        body = body[:coverage_note.start()] + "COVERAGENOTETOKEN" + body[coverage_note.end():]
+        exhibits["COVERAGENOTETOKEN"] = (
+            r"\begin{samepage}" + md_to_latex(coverage_note[0]).strip() + r"\par\end{samepage}"
+        )
     intro, chapters = body.split("## 1　", 1)
     latex_body = md_to_latex(intro) + md_to_latex("## 1　" + chapters)
     for key, value in exhibits.items():
@@ -257,15 +267,15 @@ def build_pdf(text: str, out: Path) -> None:
     en_title_tex = md_to_latex(title_first).strip() + r"\newline " + md_to_latex("in Stochastic " + title_second).strip()
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.4}{14.5}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.4}{13.5}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
                  + references_to_latex(references) + r"}\end{multicols}"
-                 + r"\par\medskip\noindent\begin{minipage}{\textwidth}\centering\fontsize{8.3}{9.5}\selectfont "
+                 + r"\par\medskip\noindent\begin{minipage}{\textwidth}\begingroup\centering\fontsize{8.3}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{13}\selectfont "
                  + en_title_tex
                  + r"\par}\smallskip "
                  + r"Author(s): \underline{\hspace{40mm}}\par "
-                 + r"Affiliation(s): \underline{\hspace{60mm}}\par\end{minipage}\par\smallskip "
-                 + r"\noindent\begin{minipage}{\textwidth}\raggedright\fontsize{10}{16}\selectfont "
+                 + r"Affiliation(s): \underline{\hspace{60mm}}\par\endgroup\smallskip "
+                 + r"\raggedright\fontsize{10}{14}\selectfont "
                  + r"\textbf{Abstract:} " + md_to_latex(en_abstract)
                  + r"\par\smallskip\textbf{Key words:} " + md_to_latex(en_keywords)
                  + r"\par\end{minipage}\end{document}")
@@ -297,6 +307,15 @@ def set_font(style, east: str, size: float) -> None:
 
 
 def build_docx(text: str, output: Path) -> None:
+    # Place Figure 1 next to the output model so it can fit before the risk derivation.
+    architecture = re.search(
+        r"(?ms)^!\[\]\([^\n]+/architecture\.png\)[^\n]*\n\n.*?^注：[^\n]+",
+        text,
+    )
+    if architecture:
+        text = text[:architecture.start()] + text[architecture.end():]
+        text = text.replace("\n给定真参数 ", f"\n{architecture[0]}\n\n给定真参数 ", 1)
+
     def word_gathered(match: re.Match[str]) -> str:
         inner = re.sub(
             r"\\begin\{(bmatrix|cases)\}.*?\\end\{\1\}|&",

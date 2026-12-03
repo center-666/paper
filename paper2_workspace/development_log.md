@@ -173,3 +173,8 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 双容快速实现复核了3000条轨迹，608步平均耗时27.67 ms。弱不稳定系统的移植试验完成3000条对照，累计实际改善量最大绝对误差为3.77，超过1e−9的核验容差。稿件第4.1节简述已核验的双容耗时。完整记录见[终稿核验](../reviews/paper2_stage8_deepening/final_audit.md)。
 - 依次运行 `code/build_final_figures.py`、`code/prepare_submission_final.py` 和 `code/build_submission_final.py` 生成定稿。XeLaTeX输出10页PDF，Microsoft Word实排9页。核对图1–3、表1–2、式（1）至（13）及27条参考文献。`tools/verify_paper2_workspace.py` 校验通过。
 - 推送前复核留白。PDF将图1移到第2页，与补偿输出说明相邻，重新安排第6–7页的图2说明，微调图题、正文及尾页行距。Word缩小连续分节的空段高度。重新构建并渲染两版，页数分别为10页和9页。
+
+### 2026-12-03　投稿前定点校订
+
+- 基于投稿分支的 `6c962141`，在算法1之前定义半空间传播备选下界，第4.1节回引。同步两份摘要和结束语的双算例统计及双容计时，简化表2末列。图件、逐轨数据、既有公式编号和两条定理主体与基线一致。
+- 运行 `code/prepare_submission_final.py` 与 `uv run --script code/build_submission_final.py`。PDF为10页，Word实排9页。使用 `pdftoppm -r 180 -png` 和Word页面图像核对分页、表题、公式及英文尾页。详见[终稿核验](../reviews/paper2_stage8_deepening/final_audit.md)。
