@@ -26,9 +26,9 @@ GUARD = 1e-9
 USEFUL = .000625
 
 
-def log_trigger(x):
+def log_trigger(x, z=Z):
     with np.errstate(divide="ignore"):
-        return np.log(-np.expm1(-Z*x*x/2))
+        return np.log(-np.expm1(-z*x*x/2))
 
 
 def ideal(d, support):
@@ -36,15 +36,33 @@ def ideal(d, support):
 
 
 class Fast:
-    def __init__(self):
-        self.P = P0.copy()
+    def __init__(self, *, model=None, bias_cap=CAP, grid=GRID, reference=REF, queries=QUERIES,
+                 confidence=EPS, levels=LEVELS, control=None, prior_interval=None):
+        default_two_tank = model is None
+        model = PLANT if default_two_tank else model
+        self.A = np.asarray(model["A"], float)
+        self.B = np.asarray(model.get("B", np.zeros((2, 2))), float)
+        self.Q = np.asarray(model["Q"], float)
+        self.P0 = np.asarray(model.get("P0", model.get("P0_prior")), float)
+        self.R = float(model["R"][0][0] if isinstance(model["R"], list) else model["R"])
+        self.Z = float(model["Z"])
+        self.bias_cap = float(bias_cap)
+        self.prior_interval = (-self.bias_cap, self.bias_cap) if prior_interval is None else tuple(prior_interval)
+        self.grid = np.asarray(grid, float)
+        self.reference = np.asarray(reference, float)
+        self.queries = tuple(queries)
+        self.confidence = float(confidence)
+        self.levels = tuple(levels)
+        self.control = ((lambda t: np.array([.15 if t % 120 < 60 else .08, .05]))
+                        if default_two_tank and control is None else control)
+        self.P = self.P0.copy()
         self.prior = np.zeros(2)
         self.H = np.empty((0, 2))
         self.linear = np.empty(0)
         self.curvature = np.empty(0)
         self.marks = np.empty(0)
         self.log_den = np.empty(0)
-        self.log_mass = np.full(REF.size, -np.inf)
+        self.log_mass = np.full(self.reference.size, -np.inf)
         self.intervals = None
         self.directions = []
         self.old = None
@@ -52,30 +70,31 @@ class Fast:
 
     def step(self, frame):
         t, sent, center, payload = frame
-        S = self.P[0, 0]+R
-        V = S+1/Z
+        S = self.P[0, 0]+self.R
+        V = S+1/self.Z
         K = self.P[:, 0]/(S if sent else V)
         T = np.eye(2)
         T[:, 0] -= K
-        F = T@A
-        self.P = A@(T@self.P)@A.T+Q
+        F = T@self.A
+        self.P = self.A@(T@self.P)@self.A.T+self.Q
         self.P = (self.P+self.P.T)/2
         r = center-self.prior[0]
         u = payload-self.prior[0] if sent else r
         self.monitor = self.prior+K*u
-        self.prior = A@self.monitor + B@([.15, .05] if t % 120 < 60 else [.08, .05])
+        input_value = np.zeros(self.B.shape[1]) if self.control is None else self.control(t)
+        self.prior = self.A@self.monitor + self.B@input_value
         if sent:
             self.H = np.vstack((self.H, [0., 0.]))
             self.linear = np.append(self.linear, 0.)
             self.curvature = np.append(self.curvature, 0.)
             self.marks = np.append(self.marks, payload-center)
-            self.log_den = np.append(self.log_den, log_trigger(payload-center))
-        prior_response = self.H@A.T
+            self.log_den = np.append(self.log_den, log_trigger(payload-center, self.Z))
+        prior_response = self.H@self.A.T
         eta = prior_response[:, 0]
-        shift = -REF*(eta[0] if eta.size else 0)
+        shift = -self.reference*(eta[0] if eta.size else 0)
         if sent:
-            shift += REF
-            logfactor = (u*shift-shift*shift/2)/S + log_trigger(payload-center-REF)-self.log_den[-1]
+            shift += self.reference
+            logfactor = (u*shift-shift*shift/2)/S + log_trigger(payload-center-self.reference, self.Z)-self.log_den[-1]
             self.linear += (1-eta)*u/S
             self.curvature += (1-eta)**2/S
         else:
@@ -86,7 +105,7 @@ class Fast:
         self.H = prior_response@T.T
         if sent:
             self.H += K
-        self.radius = np.ceil((np.abs(F)@self.radius + (CAP*np.abs(K) if sent else 0))*2**48)/2**48
+        self.radius = np.ceil((np.abs(F)@self.radius + (self.bias_cap*np.abs(K) if sent else 0))*2**48)/2**48
 
         if self.directions or self.old is not None:
             inv_t = np.linalg.inv(F).T
@@ -94,18 +113,22 @@ class Fast:
             if self.old is not None:
                 old_d, old_s = self.old
                 d, scale = self.move(old_d, inv_t)
-                support = old_s/scale - (CAP*abs(d@K) if sent else 0.)
+                support = old_s/scale
+                if sent:
+                    increment = d @ K
+                    support += min(self.prior_interval[0] * increment,
+                                   self.prior_interval[1] * increment)
                 self.old = (d, support) if support > 0 else None
 
         query = None
-        if t in QUERIES:
+        if t in self.queries:
             clock = perf_counter()
             d, score = self.propose()
-            ref = np.logaddexp(-math.log(t+2), np.logaddexp.reduce(self.log_mass)-math.log(REF.size))
-            cutoff = math.log(EPS)+ref
+            ref = np.logaddexp(-math.log(t+2), np.logaddexp.reduce(self.log_mass)-math.log(self.reference.size))
+            cutoff = math.log(self.confidence)+ref
             decisions = []
             if d is not None:
-                for level in LEVELS:
+                for level in self.levels:
                     target = level*np.abs(d).sum()
                     passed = self.certify(d, target, cutoff, score)
                     decisions.append(bool(passed))
@@ -146,12 +169,12 @@ class Fast:
     def propose(self):
         if not self.marks.size:
             return None, 0.
-        b = GRID[:, None]
-        increments = log_trigger(self.marks-b)-self.log_den
+        b = self.grid[:, None]
+        increments = log_trigger(self.marks-b, self.Z)-self.log_den
         suffix = np.cumsum(increments[:, ::-1], axis=1)[:, ::-1]
         scores = self.linear*b-self.curvature*b*b/2+suffix
         j, k = np.unravel_index(np.argmax(scores), scores.shape)
-        point = GRID[j]*self.H[k]
+        point = self.grid[j]*self.H[k]
         norm = np.abs(point).max()
         if scores[j, k] <= 0 or norm < 1e-14:
             return None, 0.
@@ -168,11 +191,11 @@ class Fast:
         a, h = self.linear[k], self.curvature[k]
         denom = self.log_den[k:].sum()
         def value(b):
-            return a*b-h*b*b/2+log_trigger(marks-b).sum()-denom
+            return a*b-h*b*b/2+log_trigger(marks-b, self.Z).sum()-denom
 
         def slope(b):
             x = marks-b
-            return a-h*b-(Z*x/np.expm1(Z*x*x/2)).sum()
+            return a-h*b-(self.Z*x/np.expm1(self.Z*x*x/2)).sum()
 
         if lo == hi:
             return value(lo)
@@ -208,7 +231,7 @@ class Fast:
         if cutoff <= GUARD or score <= cutoff+GUARD:
             return False
         for k, q in enumerate(self.H@d):
-            lo, hi = -CAP, CAP
+            lo, hi = self.prior_interval
             if q > 0:
                 hi = min(hi, target/q)
             elif q < 0:
@@ -223,7 +246,7 @@ class Fast:
 
     def accept(self, d, target):
         if self.intervals is None:
-            self.intervals = {k: (-CAP, CAP) for k in range(len(self.H))}
+            self.intervals = {k: self.prior_interval for k in range(len(self.H))}
         kept = {}
         projections = self.H@d
         for k, (lo, hi) in self.intervals.items():

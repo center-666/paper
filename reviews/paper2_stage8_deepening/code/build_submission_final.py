@@ -20,7 +20,7 @@ from pypandoc import get_pandoc_path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "manuscript_submission_final.md"
 PANDOC = get_pandoc_path()
-ENGLISH_TITLE = "Interval-Based Compensation for Constant Bias in Stochastic Event-Triggered Remote Estimation"
+ENGLISH_TITLE = "Constant-Bias Compensation in Stochastic Event-Triggered Remote State Estimation"
 
 def md_to_latex(text: str) -> str:
     return subprocess.run([PANDOC, "-f", "markdown-implicit_figures-smart", "-t", "latex", "--wrap=none"],
@@ -114,7 +114,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
             caption_lines = [md_to_latex(c).strip() for c in (caption, english_caption, note) if c]
             exhibits[key] = (r"\begin{minipage}{\textwidth}\centering\small"
                              + rf"\includegraphics[width={width}]{{{(ROOT/path).with_suffix('.pdf').as_posix()}}}\par "
-                             + r"\vspace{6pt}\footnotesize " + r"\par ".join(caption_lines) + r"\end{minipage}")
+                             + r"\vspace{3pt}\footnotesize " + r"\par ".join(caption_lines) + r"\end{minipage}")
             output.extend(["", key, ""])
             i = j
             continue
@@ -132,7 +132,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     continue
                 rows.append([cell.strip() for cell in row.strip("|").split("|")])
             ncol = len(rows[0])
-            fractions = [.16,.15,.13,.14,.18,.24] if "表1" in caption else [.23,.09,.145,.155,.25,.13]
+            fractions = [.13,.14,.13,.20,.17,.23] if "表1" in caption else [.20,.09,.15,.15,.24,.17]
             spec = "@{}" + "".join(
                 rf">{{\centering\arraybackslash}}p{{\dimexpr {part}\textwidth-6pt\relax}}"
                 for part in fractions) + "@{}"
@@ -141,8 +141,6 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                 cells = []
                 for column_index, cell in enumerate(row):
                     rendered = r"\mbox{\rmfamily -}" if cell == "-" else md_to_latex(cell).strip()
-                    if "表2" in caption and row_index > 0 and column_index == 0:
-                        rendered = r"\mbox{" + rendered + "}"
                     cells.append(rendered)
                 latex_rows.append(" & ".join(cells))
             key = f"V12EXHIBIT{len(exhibits) + 1}TOKEN"
@@ -182,12 +180,12 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 % Preserve the required table*[t] source block and keep its contents indivisible.
 % H places this single grouped table at its marked source location in multicols.
 \renewenvironment{table*}[1][t]{\table[H]}{\endtable}
-\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{14.5bp}}
+\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{15bp}}
 \renewcommand\small{\@setfontsize\small{9bp}{12bp}}
 \renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
 \renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
 \makeatother
-\hypersetup{hidelinks,pdfauthor={},pdftitle={基于固定幅值区间的随机事件触发远程估计安全补偿方法}}
+\hypersetup{hidelinks,pdfauthor={},pdftitle={随机事件触发远程状态估计中的恒定偏置补偿}}
 \setcounter{secnumdepth}{-1}
 \ctexset{section={format=\centering\heiti\fontsize{12}{16}\selectfont,beforeskip=10pt,afterskip=5pt},subsection={format=\heiti\fontsize{10.5}{14}\selectfont,beforeskip=7pt,afterskip=3pt}}
 \setstretch{1.0}\normalsize
@@ -225,12 +223,18 @@ def build_pdf(text: str, out: Path) -> None:
     english = body[english_start:]
     body = body[:reference_start]
     body, exhibits = parse_exhibits(body)
-    # Float the compact architecture above the final problem-objective paragraph,
-    # allowing it to use the lower part of page 2 instead of leaving a large gap.
+    # Show the system diagram after introducing the correction and before the risk derivation.
     architecture_key = next(key for key, value in exhibits.items() if "architecture.pdf" in value)
-    body = body.replace(architecture_key, "")
-    objective = body.index("本文的设计目标")
-    body = body[:objective] + architecture_key + "\n\n" + body[objective:]
+    body = body.replace(f"\n{architecture_key}\n", "\n", 1)
+    body = body.replace("\n给定真参数 ", f"\n{architecture_key}\n\n给定真参数 ", 1)
+    dynamics_key = next(key for key, value in exhibits.items() if "two_tank_dynamics.pdf" in value)
+    # Keep the positive-bias discussion together and place the contrasting example after the plot.
+    body = re.sub(
+        rf"(图2展示[^\n]+?)(负向大偏置代表轨迹中[^\n]+)\n+{dynamics_key}\n+",
+        lambda match: f"{match[1]}\n\n{dynamics_key}\n\n{match[2]}\n\n",
+        body,
+        count=1,
+    )
     algorithm = re.search(r"(?ms)^\*\*算法1.*?^\*\*输出\*\*[^\n]*", body)
     if algorithm:
         title, details = algorithm.group().split("\n", 1)
@@ -253,7 +257,7 @@ def build_pdf(text: str, out: Path) -> None:
     en_title_tex = md_to_latex(title_first).strip() + r"\newline " + md_to_latex("in Stochastic " + title_second).strip()
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.4}{13.5}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.4}{14.5}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
                  + references_to_latex(references) + r"}\end{multicols}"
                  + r"\par\medskip\noindent\begin{minipage}{\textwidth}\centering\fontsize{8.3}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{13}\selectfont "
@@ -261,7 +265,7 @@ def build_pdf(text: str, out: Path) -> None:
                  + r"\par}\smallskip "
                  + r"Author(s): \underline{\hspace{40mm}}\par "
                  + r"Affiliation(s): \underline{\hspace{60mm}}\par\end{minipage}\par\smallskip "
-                 + r"\noindent\begin{minipage}{\textwidth}\raggedright\fontsize{10}{15}\selectfont "
+                 + r"\noindent\begin{minipage}{\textwidth}\raggedright\fontsize{10}{16}\selectfont "
                  + r"\textbf{Abstract:} " + md_to_latex(en_abstract)
                  + r"\par\smallskip\textbf{Key words:} " + md_to_latex(en_keywords)
                  + r"\par\end{minipage}\end{document}")
@@ -294,14 +298,33 @@ def set_font(style, east: str, size: float) -> None:
 
 def build_docx(text: str, output: Path) -> None:
     def word_gathered(match: re.Match[str]) -> str:
-        inner = re.sub(r"\\begin\{bmatrix\}.*?\\end\{bmatrix\}|&", lambda part: " " if part[0] == "&" else part[0], match.group(1), flags=re.S)
+        inner = re.sub(
+            r"\\begin\{(bmatrix|cases)\}.*?\\end\{\1\}|&",
+            lambda part: " " if part[0] == "&" else part[0],
+            match.group(1), flags=re.S,
+        )
         return r"\begin{gathered}" + inner + r"\end{gathered}"
 
     clean = re.sub(r"\\begin\{aligned\}(.*?)\\end\{aligned\}", word_gathered, text, flags=re.S)
+    def word_numbered_display(match: re.Match[str]) -> str:
+        tagged = re.fullmatch(r"(.*)\\tag\{(\d+)\}\s*", match[1], flags=re.S)
+        if tagged is None:
+            return match[0]
+        equation, number = tagged.groups()
+        label = rf"\ \text{{({number})}}"
+        trailing = r"\end{gathered}"
+        equation = equation.strip()
+        if equation.endswith(trailing):
+            equation = equation.removesuffix(trailing).rstrip() + label + trailing
+        else:
+            equation += label
+        return f"$$\n{equation}\n$$"
+
+    # Pandoc converts display equations to editable OMML and discards TeX tags.
+    clean = re.sub(r"\$\$(.*?)\$\$", word_numbered_display, clean, flags=re.S)
     # Preserve the matrix columns when stripping alignment markers for Word.
     clean = re.sub(r"(?m)^(\*\*(?:图\d|表\d|Fig\.|Table).+?\*\*)\n(?=\*\*|注：)", r"\1  \n", clean)
-    clean = clean.replace("**算法1　固定幅值区间补偿**\n", "**算法1　固定幅值区间补偿**  \n")
-    clean = clean.replace("**Algorithm 1　Fixed magnitude-interval bias compensation**\n","**Algorithm 1　Fixed magnitude-interval bias compensation**  \n")
+    clean = re.sub(r"(?m)^(\*\*(?:算法1|Algorithm 1)[^\n]+\*\*)$", r"\1  ", clean)
     with TemporaryDirectory(prefix="paper2-final-docx-") as temp_name:
         temp = Path(temp_name)
         raw = temp / "raw.docx"
@@ -324,7 +347,7 @@ def build_docx(text: str, output: Path) -> None:
             paragraph.paragraph_format.keep_together = True
             paragraph.paragraph_format.line_spacing = Pt(11)
         doc.core_properties.author = ""
-        doc.core_properties.title = "基于固定幅值区间的随机事件触发远程估计安全补偿方法"
+        doc.core_properties.title = "随机事件触发远程状态估计中的恒定偏置补偿"
         sec = doc.sections[0]
         sec.page_width, sec.page_height = Cm(21), Cm(29.7)
         sec.left_margin = sec.right_margin = Cm(1.8)
@@ -348,9 +371,11 @@ def build_docx(text: str, output: Path) -> None:
         for para in doc.paragraphs:
             if para.style.name == "Heading 1":
                 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            if para.text.startswith(("图", "Fig.", "表", "Table", "算法", "Algorithm", "注：", "参考文献")):
+            is_exhibit_title = re.match(r"^(?:[图表]\d+　|Fig\. \d+　|Table \d+　)", para.text)
+            if is_exhibit_title or para.text.startswith(("算法", "Algorithm", "注：", "参考文献")):
                 para.paragraph_format.first_line_indent = Pt(0)
-            if para.text.startswith(("表", "Table")):
+            if is_exhibit_title:
+                para.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 para.paragraph_format.keep_with_next = True
             if para.text.startswith("注："):
                 para.paragraph_format.keep_together = True
@@ -410,6 +435,10 @@ def build_docx(text: str, output: Path) -> None:
         def section_marker(column_count: int):
             marker = OxmlElement("w:p")
             ppr = OxmlElement("w:pPr")
+            spacing = OxmlElement("w:spacing")
+            for name, value in (("before", "0"), ("after", "0"), ("line", "20"), ("lineRule", "exact")):
+                spacing.set(qn(f"w:{name}"), value)
+            ppr.append(spacing)
             sect_pr = deepcopy(base_sect_pr)
             sect_type = sect_pr.find(qn("w:type"))
             if sect_type is None:
@@ -454,7 +483,9 @@ def build_docx(text: str, output: Path) -> None:
                 if key != "eastAsia" or fonts.get(qn("w:eastAsia")) is None:
                     fonts.set(qn("w:"+key),val)
         for para in doc.paragraphs:
-            is_caption = para.text.startswith(("图","Fig.","表","Table","注："))
+            is_caption = para.text.startswith("注：") or re.match(
+                r"^(?:[图表]\d+　|Fig\. \d+　|Table \d+　)", para.text,
+            )
             is_heading = para.style.name.startswith("Heading")
             is_reference = re.match(r"^\[\d{1,2}\]\t", para.text) is not None
             if is_caption:
@@ -543,6 +574,12 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
     math_objects = len(doc.element.body.xpath(".//m:oMath"))
     if math_objects < 100:
         raise ValueError(f"The generated DOCX is missing display or inline equations, found {math_objects} math objects.")
+    display_labels = [
+        label for label in doc.element.body.xpath(".//m:oMathPara//m:t/text()")
+        if re.fullmatch(r"\(\d+\)", label)
+    ]
+    if display_labels != [f"({number})" for number in range(1, 14)]:
+        raise ValueError(f"The generated DOCX has incorrect equation labels: {display_labels}")
 
     extracted = subprocess.run(
         ["pdftotext", str(pdf_path), "-"],
@@ -560,12 +597,14 @@ def main() -> None:
     text = SOURCE.read_text(encoding="utf8")
     validate_source(text)
     with TemporaryDirectory(prefix="paper2-final-build-") as temp_name:
-        temporary_pdf = Path(temp_name) / "manuscript_submission_final.pdf"
+        temp = Path(temp_name)
+        temporary_pdf = temp / "manuscript_submission_final.pdf"
+        temporary_docx = temp / "manuscript_submission_final.docx"
         build_pdf(text, temporary_pdf)
-        output_pdf = ROOT / "manuscript_submission_final.pdf"
-        output_pdf.write_bytes(temporary_pdf.read_bytes())
-    build_docx(text, ROOT / "manuscript_submission_final.docx")
-    validate_outputs(ROOT / "manuscript_submission_final.docx", output_pdf)
+        build_docx(text, temporary_docx)
+        validate_outputs(temporary_docx, temporary_pdf)
+        (ROOT / temporary_docx.name).write_bytes(temporary_docx.read_bytes())
+        (ROOT / temporary_pdf.name).write_bytes(temporary_pdf.read_bytes())
 
 
 if __name__ == "__main__":

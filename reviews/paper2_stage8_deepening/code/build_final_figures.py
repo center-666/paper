@@ -165,7 +165,7 @@ def dynamics():
                    s=22, color="#4A5568", transform=ax_top.get_xaxis_transform(),
                    clip_on=False, label="发送时刻", zorder=6)
     ax_top.set(xlim=(508, 560), ylim=(.06, .33),
-               ylabel=r"$\|\boldsymbol{\delta}_t^+-\boldsymbol{a}_t\|_2\ /\ \mathrm{cm}$")
+               ylabel=r"$\|\boldsymbol{\delta}_t^+-\boldsymbol{a}_t\|_2$ / cm" + "\n事后核验")
     ax_top.tick_params(axis="x", labelbottom=False)
     ax_top.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
     ax_top.legend(loc="lower center", bbox_to_anchor=(.5, 1.02), ncol=4,
@@ -182,28 +182,26 @@ def dynamics():
                    label="半空间法 HS", zorder=3)
     ax_bounds.plot(sample_t, sample_bounds[:, 1], color="#1565C0", lw=1.9, marker="o",
                    ms=3.2, markevery=3, label="区间法 FI", zorder=4)
-    ax_bounds.axhline(eta, color="#D97706", ls=":", lw=1.8,
-                      label=r"有效阈值 $\eta=0.625$", zorder=5)
+    ax_bounds.axhline(eta, color="#D97706", ls=":", lw=1.8, zorder=5)
     ax_bounds.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
-    ax_bounds.annotate("511 更新", xy=(511, sample_bounds[511-508, 1]), xytext=(512.0, 27.2),
+    ax_bounds.annotate("511 集合更新", xy=(511, sample_bounds[511-508, 1]), xytext=(508.8, 24.7),
                        arrowprops=dict(arrowstyle="->", lw=.65, color="#56616D"),
                        fontsize=7.2, ha="left", va="center",
                        bbox=dict(facecolor="white", edgecolor="none", alpha=.9, pad=1.0))
-    ax_bounds.annotate("515 后 HS\n下界归零", xy=(515, sample_bounds[515-508, 0]),
-                       xytext=(518.0, 4.8), arrowprops=dict(arrowstyle="->", lw=.65, color="#56616D"),
-                       fontsize=7.2, ha="left", va="center",
+    ax_bounds.annotate("515 首次发送\nHS 改善下界归零", xy=(515, sample_bounds[515-508, 0]),
+                       xytext=(516.1, 5.2), arrowprops=dict(arrowstyle="->", lw=.65, color="#56616D"),
+                       fontsize=7.0, ha="left", va="center", zorder=7,
                        bbox=dict(facecolor="white", edgecolor="none", alpha=.90, pad=1.2))
-    ax_bounds.annotate(r"$\eta=0.625$", xy=(543, eta), xytext=(540.5, 8.5),
+    ax_bounds.annotate(r"$\eta=0.625$", xy=(559.4, eta), xytext=(555, 7),
                        arrowprops=dict(arrowstyle="->", lw=.65, color="#B85C00"),
-                       color="#B85C00", fontsize=7.5, ha="left", va="bottom",
-                       bbox=dict(facecolor="white", edgecolor="none", pad=.6))
+                       color="#B85C00", fontsize=7.5, ha="center", va="bottom",
+                       bbox=dict(facecolor="white", edgecolor="none", pad=.8))
     ax_bounds.text(526.5, 22.0, "FI 连续有效 44 步", color="#315C7D", fontsize=7.5,
                    ha="center", va="center", bbox=dict(facecolor="white", edgecolor="none", alpha=.82, pad=1.0))
     ax_bounds.set(xlim=(508, 560), ylim=(-2.5, 29),
                   xticks=[510, 520, 530, 540, 550, 560],
                   xlabel=r"时刻 $t$",
-                  ylabel=r"条件 MSE 改善下界 / $(10^{-3}\ \mathrm{cm}^2)$")
-    ax_bounds.legend(loc="upper right", ncol=2, frameon=False, columnspacing=1.0)
+                  ylabel=r"单步条件 MSE 改善下界 / $(10^{-3}\ \mathrm{cm}^2)$" + "\n在线计算")
     ax_bounds.text(.015, .97, "(b)", transform=ax_bounds.transAxes, ha="left", va="top",
                    fontsize=8, color="#333333",
                    bbox=dict(facecolor="white", edgecolor="none", alpha=.85, pad=.5))
