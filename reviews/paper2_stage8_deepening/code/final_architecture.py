@@ -51,13 +51,13 @@ def draw(save):
     # Feedback from the nominal filter; it never uses the compensated output.
     ax.plot([10.05,10.05,3.45],[1.79,2.42,2.42],color=ink,lw=1,zorder=1)
     arrow((3.45,2.42),(3.45,1.79))
-    text(6.75,2.55,r'$c_t=\boldsymbol{C}\boldsymbol{m}_t^-+r_t$',8,bbox=white)
+    text(6.75,2.55,r'共享预测中心 $c_t=\boldsymbol{C}\boldsymbol{m}_t^-+r_t$',7.6,bbox=white)
 
     # Tap the RECEIVED signal before the nominal estimator, not its posterior.
     ax.plot([8.57,8.57,9.10],[y,.45,.45],color=ink,lw=1,zorder=1)
     ax.plot([8.57],[y],marker='o',ms=2.5,color=ink,zorder=4)
     arrow((8.57,.45),(9.10,.45))
-    box(9.10,.20,2.25,.50,'定时收紧幅值区间\n逐拍计算修正量（FI）',blue,'#F0F6FA',6.8)
+    box(9.10,.20,2.25,.50,'定时收紧幅值区间\n逐时刻计算补偿量（FI）',blue,'#F0F6FA',6.8)
     text(10.15,.91,r'并行读取历史 $(c_t,\gamma_t,\gamma_t z_t)$',7.1,bbox=white)
     ax.plot([11.35,12.10],[.45,.45],color=ink,lw=1,zorder=1)
     arrow((12.10,.45),(12.10,1.40))

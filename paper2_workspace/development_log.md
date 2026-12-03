@@ -178,3 +178,10 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 
 - 基于投稿分支的 `6c962141`，在算法1之前定义半空间传播备选下界，第4.1节回引。同步两份摘要和结束语的双算例统计及双容计时，简化表2末列。图件、逐轨数据、既有公式编号和两条定理主体与基线一致。
 - 运行 `code/prepare_submission_final.py` 与 `uv run --script code/build_submission_final.py`。PDF为10页，Word实排9页。使用 `pdftoppm -r 180 -png` 和Word页面图像核对分页、表题、公式及英文尾页。详见[终稿核验](../reviews/paper2_stage8_deepening/final_audit.md)。
+
+### 2026-12-03　控制估计术语统一与终稿复核
+
+- 在正文生成器中以单次映射统一HS基线、FI方法、候选补偿量、事件触发检验和共享预测中心等表述，并清理“拍”、修正/补偿混用、似然得分、事后评估及实验达标措辞。图1与图2、图3图例同步术语。仅更新标签与行文，仿真结果文件及图中曲线数据未改。
+- 更新图1共享预测中心与逐时刻补偿标签，图2采用真实状态评估标签；表1标题改为估计性能改善与单步条件MSE恶化。表1、表2数据及式（1）–（13）编号经构建校验。
+- 依次运行 `uv run --script reviews/paper2_stage8_deepening/code/build_final_figures.py`、`uv run --python 3.14 python -B reviews/paper2_stage8_deepening/code/prepare_submission_final.py`、`uv run --script reviews/paper2_stage8_deepening/code/build_submission_final.py`。产物为10页PDF和DOCX。构建检查确认3幅图、2张表、13个公式编号和27条参考文献。
+- 以180 dpi渲染并目检PDF第1、2、7、8、9、10页。全文指定术语检索无残留，`git diff --check` 通过。验收记录见[终稿核验](../reviews/paper2_stage8_deepening/final_audit.md)。

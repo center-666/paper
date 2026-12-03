@@ -47,6 +47,145 @@ def format_reference_block(text: str) -> str:
     return text[:start] + formatted + text[end:]
 
 
+
+def normalize_final_vocabulary(text: str) -> str:
+    replacements = {
+        "半空间传播基线（HS）HS": "半空间传播基线（HS）",
+        "半空间传播消融设置HS": "半空间传播基线（HS）",
+        "HS消融设置": "半空间传播基线（HS）",
+        "半空间传播消融设置": "半空间传播基线（HS）",
+        "半空间消融设置": "半空间传播基线（HS）",
+        "半空间传播消融组": "半空间传播基线（HS）",
+        "HS消融组": "半空间传播基线（HS）",
+        "半空间消融组": "半空间传播基线（HS）",
+        "HS消融": "半空间传播基线（HS）",
+        "半空间消融": "半空间传播基线（HS）",
+        "半空间法 HS": "半空间传播基线（HS）",
+        "半空间传播基线 HS": "半空间传播基线（HS）",
+        "所提区间传播方法（FI）FI": "所提区间传播方法（FI）",
+        "完整区间传播方法（FI）": "所提区间传播方法（FI）",
+        "完整方法（FI）": "所提区间传播方法（FI）",
+        "FI完整方法": "所提区间传播方法（FI）",
+        "完整方法": "所提区间传播方法（FI）",
+        "与第4.1节消融设置采用同一实现口径": "与第4.1节半空间传播基线采用同一实现口径",
+        "所提完整方法": "所提区间传播方法（FI）",
+        "半空间备选补偿量": "半空间备选补偿量",
+        "区间候选补偿量与半空间备选补偿量": "区间候选补偿量与半空间备选补偿量",
+        "区间候选补偿量": "区间候选补偿量",
+        "FI候选补偿量": "FI候选补偿量",
+        "区间候选与半空间备选动作": "区间候选补偿量与半空间备选补偿量",
+        "区间候选与半空间备选": "区间候选补偿量与半空间备选补偿量",
+        "半空间备选动作": "半空间备选补偿量",
+        "备选动作": "备选补偿量",
+        "区间候选": "区间候选补偿量",
+        "FI候选": "FI候选补偿量",
+        "表1　双容液位过程估计性能改善与单步单步条件MSE恶化比较": "表1　双容液位过程估计性能改善与单步条件MSE恶化比较",
+        "表1　双容液位过程补偿收益与单步条件风险比较": "表1　双容液位过程估计性能改善与单步条件MSE恶化比较",
+        "Table 1　Compensation gains and single-step conditional risks in the two-tank process": "Table 1　MSE improvement and single-step conditional MSE degradation in the two-tank process",
+        "Compensation gains and single-step conditional risks in the two-tank process": "MSE improvement and single-step conditional MSE degradation in the two-tank process",
+        "补偿收益与单步条件风险比较": "估计性能改善与单步条件MSE恶化比较",
+        "补偿收益": "估计性能改善",
+        "平均实际修正收益": "平均实际误差降幅",
+        "实际修正收益": "实际误差降幅",
+        "修正收益": "估计性能改善",
+        "单步条件风险": "单步条件MSE恶化",
+        "逐拍条件风险": "单步条件MSE恶化",
+        "条件风险": "单步条件MSE恶化",
+        "需用仿真真参数事后核验的残余条件偏差范数": "基于真实状态计算的残余条件偏差范数",
+        "事后残余偏差": "真实残余偏差",
+        "事后核验": "真实状态评估",
+        "Post-hoc residual bias": "True residual bias",
+        "Post-hoc": "True-state evaluation",
+        "筛查攻击参数": "筛选候选攻击参数",
+        "似然得分最高的参数": "对数似然比最大的参数",
+        "似然得分": "对数似然比",
+        "提出候选方向": "构造候选方向",
+        "无线网络和边缘—远程协同架构中": "无线网络化监测系统中",
+        "候选方向本身不构成保证，保证来自随后对连续幅值范围的检验。": "该候选方向仅用于确定投影方向，其安全性由后续连续幅值区间检验认证。",
+        "以下三行分别给出保留条件、低投影参数的排除条件及其推论。": "上述区间检验满足如下逻辑蕴含关系：",
+        "不采纳该方向与相应区间收紧": "不更新方向约束与幅值区间",
+        "有限通信记录": "有限历史观测信息",
+        "实际通信记录": "实际历史观测信息",
+        "通信记录": "历史观测信息",
+        "事件记录": "事件与量测序列",
+        "记录顺序": "数据包时序",
+        "末期有效占比": "末期有效补偿轨迹比例",
+        "末期有效轨迹数": "末期有效补偿轨迹数",
+        "达标轨迹数": "有效补偿轨迹数",
+        "达标轨迹": "有效补偿轨迹",
+        "连续达标": "连续有效",
+        "FI组均值": "FI的平均累计改善下界",
+        "FI 的组均值": "FI的平均累计改善下界",
+        "FI组平均累计改善下界": "FI的平均累计改善下界",
+        "图示为独立确认试验中的正向大偏置轨迹。": "图示为一条典型正向大偏置轨迹。",
+        "图示为独立试验中的正向大偏置轨迹。": "图示为一条典型正向大偏置轨迹。",
+        "代表轨迹的事后残余偏差与在线": "代表轨迹的真实残余偏差与在线",
+        "两组均获得新的方向约束": "两种方法均获得新的方向约束",
+        "幅值区间传播均未排除真攻击参数": "全部3000次仿真中，真参数始终满足传播约束（相容参数集均覆盖真参数）",
+        "传播方向约束均未排除真攻击参数": "全部3000次仿真中，真参数始终满足传播约束（相容参数集均覆盖真参数）",
+        "6000次仿真中的传播约束均未排除真攻击参数": "全部6000次仿真中，真参数始终满足传播约束（相容参数集均覆盖真参数）",
+        "经逐轨核验，传播幅值区间始终包含真参数": "经逐轨核验，真参数始终满足传播约束",
+        "经逐轨核验，传播方向约束始终包含真参数": "经逐轨核验，真参数始终满足传播约束",
+        "共享的触发中心": "共享预测中心",
+        "共享触发中心": "共享预测中心",
+        "共享中心": "共享预测中心",
+        "事后": "基于真实状态的",
+        "发送判决后": "事件触发检验后",
+        "触发判决后": "事件触发检验后",
+        "触发判决": "事件触发检验",
+        "发送判决": "事件触发检验",
+        "下一拍": "下一时刻",
+        "上一拍": "上一时刻",
+        "当拍": "当前时刻",
+        "静默拍": "静默时刻",
+        "发送拍": "发送时刻",
+        "更新拍": "更新时刻",
+        "逐拍": "逐时刻",
+        "每拍": "每个采样时刻",
+        "输出修正量": "输出补偿量",
+        "非零输出修正": "非零输出补偿",
+        "修正当前状态估计": "补偿当前状态估计",
+        "修正当前估计": "补偿当前估计",
+        "非零修正": "非零补偿",
+        "零修正": "零补偿",
+        "输出修正": "输出补偿",
+        "修正量": "补偿量",
+        "修正估计": "补偿估计",
+        "固定修正方向": "固定补偿方向",
+        "输出端修正": "输出端补偿",
+        "不回写": "不反馈至",
+        "the half-space ablation": "the half-space propagation baseline",
+        "half-space ablation": "half-space propagation baseline",
+        "the full method": "the proposed FI method",
+        "full method": "proposed FI method",
+        "the complete method": "the proposed FI method",
+        "complete method": "proposed FI method",
+    }
+    pattern = re.compile("|".join(re.escape(key) for key in sorted(replacements, key=len, reverse=True)))
+    text = pattern.sub(lambda match: replacements[match.group(0)], text)
+
+    text = re.sub(r"第(\d+)拍", r"第\1时刻", text)
+    text = re.sub(r"连续有效(\d+)拍", r"连续有效\1步", text)
+    text = re.sub(r"连续(\d+)拍", r"连续\1步", text)
+    text = re.sub(r"(\d+)拍", r"\1步", text)
+    text = text.replace("拍", "时刻")
+
+    abstract_match = re.search(r"(?s)(\*\*Abstract:\*\*.*?)(?=\n\n\*\*Key words:\*\*)", text)
+    if abstract_match is not None:
+        abstract = abstract_match.group(1)
+        abstract = re.sub(
+            r"\bamplitudes?\b",
+            lambda match: "magnitudes" if match.group(0).lower().endswith("s") else "magnitude",
+            abstract,
+            flags=re.IGNORECASE,
+        )
+        abstract = abstract.replace("output-limited correction", "output-limited compensation")
+        abstract = abstract.replace("nonzero correction", "nonzero compensation")
+        text = text[:abstract_match.start(1)] + abstract + text[abstract_match.end(1):]
+
+    return text
+
+
 def apply_large_sample_results(text: str) -> str:
     """Replace every manuscript result with statistics from the registered CSVs."""
     registration_path = LARGE_SAMPLE / "registration.json"
@@ -346,8 +485,8 @@ def apply_large_sample_results(text: str) -> str:
             return f"{label}未出现累计条件MSE恶化（0/{denominator}）"
         return f"{label}累计条件MSE恶化为{count}/{denominator}条轨迹"
 
-    tank_retention_text = "全部3000次仿真中，传播幅值区间均未排除真攻击参数；FI未出现单步或窗口累计条件MSE恶化。"
-    v2_retention_text = "全部3000次仿真中，传播方向约束均未排除真攻击参数；FI未出现单步或窗口累计条件MSE恶化。"
+    tank_retention_text = "全部3000次仿真中，真参数始终满足传播约束（相容参数集均覆盖真参数）；FI未出现单步或窗口累计条件MSE恶化。"
+    v2_retention_text = "全部3000次仿真中，真参数始终满足传播约束（相容参数集均覆盖真参数）；FI未出现单步或窗口累计条件MSE恶化。"
     if tank_covered[4] or v2_covered[4]:
         raise ValueError("FI window-cumulative conditional-MSE degradation was found.")
 
@@ -364,35 +503,35 @@ $$
 
 共进行3000次独立蒙特卡洛仿真，每次608步。其中正常工况600次；正向和负向大偏置（幅值$\\pm{strong:.3f}$ cm）各500次；正向和负向中偏置（幅值$\\pm{medium:.3f}$ cm）各500次；正向和负向微弱偏置（幅值$\\pm{weak:.3f}$ cm）各200次。攻击从第50时刻开始，评估窗口为第50至561步；相容参数集在第127、255、383和511时刻更新，显著性水平为$\\varepsilon=0.001$。双侧偏置先验为$[-0.35,0.35]$ cm，参考幅值为$\\{{\\pm0.2b_{{\\max}},\\pm0.4b_{{\\max}},\\pm b_{{\\max}}\\}}$。补偿幅值上限为$a_{{\\max}}=1$ cm，有效补偿阈值为$\\eta=6.25\\times10^{{-4}}$ cm$^2$，已知参考微扰满足$|r_t|<0.012$ cm。
 
-对照方法包括名义估计器NOM、点补偿PC-0、PC-95、PC-99.5、半空间传播消融设置HS和完整方法FI。点补偿依据候选网格上似然得分最高的参数生成输出修正，并由方向保形的$\\ell_1$限幅算子$\\mathrm{{sat}}_{{a_{{\\max}}}}(\\cdot)$约束幅值。PC-95和PC-99.5的阈值由2000次独立正常工况仿真标定，分别为{thresholds_text}。HS与FI使用相同的事件记录、方向检验及输出限幅规则。HS按第3.3节的半空间传播下界生成修正量，FI按算法1同时复核区间候选与半空间备选。有效补偿步数定义为$N_{{\\mathrm{{eff}}}}=\\sum_{{t\\in\\mathcal W}}\\mathbf{{1}}_{{\\{{\\underline{{\\Delta}}_t\\geqslant\\eta\\}}}}$，允许有效时刻不连续。表1报告至少一次单步条件MSE恶化的轨迹数，并在表注中补充累计条件MSE恶化轨迹数。累计实际改善量按真实状态误差计算：
+对照方法包括名义估计器NOM、点补偿PC-0、PC-95、PC-99.5、半空间传播基线（HS）和所提区间传播方法（FI）。点补偿依据候选网格上对数似然比最大的参数生成输出补偿，并由方向保形的$\\ell_1$限幅算子$\\mathrm{{sat}}_{{a_{{\\max}}}}(\\cdot)$约束幅值。PC-95和PC-99.5的阈值由2000次独立正常工况仿真标定，分别为{thresholds_text}。HS与FI使用相同的事件与量测序列、方向检验及输出限幅规则。HS按第3.3节的半空间传播下界生成补偿量，FI按算法1复核区间候选补偿量与半空间备选补偿量。有效补偿步数定义为$N_{{\\mathrm{{eff}}}}=\\sum_{{t\\in\\mathcal W}}\\mathbf{{1}}_{{\\{{\\underline{{\\Delta}}_t\\geqslant\\eta\\}}}}$，允许有效时刻不连续。表1报告至少一次单步条件MSE恶化的轨迹数，并在表注中补充累计条件MSE恶化轨迹数。累计实际改善量按真实状态误差计算：
 $$
 J = \\sum_{{t\\in\\mathcal W}} \\left(\\|\\boldsymbol x_t-\\boldsymbol m_t^M\\|_{{\\boldsymbol W}}^2-\\|\\boldsymbol x_t-\\boldsymbol m_t^R\\|_{{\\boldsymbol W}}^2\\right),
 $$
 其中$\\mathcal W$为评估窗口。该统计量反映有限样本轨迹上的实际误差差值，与条件MSE保证分别报告。
 
-图2展示一条正向大偏置轨迹，(a)给出需用仿真真参数事后核验的残余条件偏差范数，(b)给出接收端在线计算的单步条件MSE改善下界。第511拍完成集合更新后，两组均获得新的方向约束；第515拍首次收到后续发送量测时，HS消融设置不再得到正的改善保证，而FI完整方法仍保留正下界，并在该轨迹上连续44拍达到有效阈值。负向大偏置代表轨迹中，HS自第386拍起不再有正下界，FI连续15拍有效。
+图2展示一条正向大偏置轨迹，(a)给出基于仿真真实状态计算的残余条件偏差范数，(b)给出接收端在线计算的单步条件MSE改善下界。第511时刻完成集合更新后，两种方法均获得新的方向约束；第515时刻首次收到后续发送量测时，半空间传播基线（HS）不再得到正的改善保证，而所提区间传播方法（FI）仍保留正下界，并在该轨迹上连续44步达到有效阈值。负向大偏置代表轨迹中，HS自第386时刻起不再有正下界，FI连续15步有效。
 
 ![](submission_evidence/final_figures/two_tank_dynamics.png){{width="6.3in"}}
 
 **图2　代表轨迹的事后残余偏差与在线单步条件MSE改善下界**\\
 **Fig. 2　Post-hoc residual bias and online single-step conditional MSE-improvement bound**
-注：图示为一条典型正向大偏置轨迹。图2(b)的$0.625$对应有效阈值$\\eta=6.25\\times10^{{-4}}$ cm$^2$。浅蓝区域为FI连续达标的第515至558时刻。
+注：图示为一条典型正向大偏置轨迹。图2(b)的$0.625$对应有效阈值$\\eta=6.25\\times10^{{-4}}$ cm$^2$。浅蓝区域为FI连续有效的第515至558时刻。
 
-图3给出500条正向大偏置轨迹的平均累计条件MSE改善下界。对第$j$条轨迹，该量为$\\sum_{{s=50}}^t\\underline{{\\Delta}}_{{j,s}}$，再对500条轨迹取平均；横轴仅显示第240至561拍。竖线标记集合更新时刻。该下界不同于表1按真实状态误差计算的累计实际改善量$J$。FI组均值随后续更新与发送总体增加，并高于HS消融设置。
+图3给出500条正向大偏置轨迹的平均累计条件MSE改善下界。对第$j$条轨迹，该量为$\\sum_{{s=50}}^t\\underline{{\\Delta}}_{{j,s}}$，再对500条轨迹取平均；横轴仅显示第240至561时刻。竖线标记集合更新时刻。该下界不同于表1按真实状态误差计算的累计实际改善量$J$。FI的平均累计改善下界随后续更新与发送总体增加，并高于半空间传播基线（HS）。
 
 ![](submission_evidence/final_figures/mean_cumulative_gain.png){{width="6.3in"}}
 
 **图3　500次正向大偏置仿真的平均累计条件MSE改善下界**\\
 **Fig. 3　Mean cumulative conditional MSE-improvement lower bounds over 500 positive large-bias runs**
 
-**表1　双容液位过程补偿收益与单步条件风险比较**\\
-**Table 1　Compensation gains and single-step conditional risks in the two-tank process**
+**表1　双容液位过程估计性能改善与单步条件MSE恶化比较**\\
+**Table 1　MSE improvement and single-step conditional MSE degradation in the two-tank process**
 
 {chr(10).join(table1_lines)}
 
-注：正常误补偿指评估窗口内至少出现一次非零补偿；单步条件MSE恶化指该轨迹窗口内至少有一拍的条件MSE改善量为负。累计条件MSE恶化轨迹数（PC-0、PC-95、PC-99.5、HS、FI）分别为{table1_cumulative['PC-0']}、{table1_cumulative['PC-95']}、{table1_cumulative['PC-99.5']}、{table1_cumulative['HS']}和{table1_cumulative['FI']}。FI相对HS的配对实际累计改善差及双侧配对 $t$ 置信区间，正、负大偏置分别为{paired_cell('case1', 'strong_positive')} cm$^2$和{paired_cell('case1', 'strong_negative')} cm$^2$。
+注：正常误补偿指评估窗口内至少出现一次非零补偿；单步条件MSE恶化指该轨迹窗口内至少有一个时刻的条件MSE改善量为负。累计条件MSE恶化轨迹数（PC-0、PC-95、PC-99.5、HS、FI）分别为{table1_cumulative['PC-0']}、{table1_cumulative['PC-95']}、{table1_cumulative['PC-99.5']}、{table1_cumulative['HS']}和{table1_cumulative['FI']}。FI相对HS的配对实际累计改善差及双侧配对 $t$ 置信区间，正、负大偏置分别为{paired_cell('case1', 'strong_positive')} cm$^2$和{paired_cell('case1', 'strong_negative')} cm$^2$。
 
-点补偿提高了平均实际修正收益，但部分轨迹出现逐拍条件风险。以正向大偏置为例，PC-0、HS和FI的平均累计实际改善分别为{mean(select(tank_rows, 'strong_positive'), 'PC-0_actual_gain'):.3f}、{mean(select(tank_rows, 'strong_positive'), 'HS_actual_gain'):.3f}和{mean(select(tank_rows, 'strong_positive'), 'FI_actual_gain'):.3f} cm$^2$；表1按定理2对应口径报告窗口内至少出现一次单步条件MSE恶化的轨迹数，其中FI为{table1_single_step['FI']}/2000。全部3000次仿真中，幅值区间传播均未排除真攻击参数。正、负向大偏置下FI平均有效步数为{mean(select(tank_rows, 'strong_positive'), 'FI_useful_steps'):.2f}和{mean(select(tank_rows, 'strong_negative'), 'FI_useful_steps'):.2f}；中偏置下正向组HS与FI均值为{medium_positive_hs:.2f}和{medium_positive_fi:.2f}，负向组为{medium_negative_hs:.2f}和{medium_negative_fi:.2f}。400次微弱偏置仿真均未触发补偿。
+点补偿提高了平均实际误差降幅，但部分轨迹出现单步条件MSE恶化。以正向大偏置为例，PC-0、HS和FI的平均累计实际改善分别为{mean(select(tank_rows, 'strong_positive'), 'PC-0_actual_gain'):.3f}、{mean(select(tank_rows, 'strong_positive'), 'HS_actual_gain'):.3f}和{mean(select(tank_rows, 'strong_positive'), 'FI_actual_gain'):.3f} cm$^2$；表1按定理2对应口径报告窗口内至少出现一次单步条件MSE恶化的轨迹数，其中FI为{table1_single_step['FI']}/2000。全部3000次仿真中，真参数始终满足传播约束（相容参数集均覆盖真参数）。正、负向大偏置下FI平均有效步数为{mean(select(tank_rows, 'strong_positive'), 'FI_useful_steps'):.2f}和{mean(select(tank_rows, 'strong_negative'), 'FI_useful_steps'):.2f}；中偏置下正向组HS与FI均值为{medium_positive_hs:.2f}和{medium_positive_fi:.2f}，负向组为{medium_negative_hs:.2f}和{medium_negative_fi:.2f}。400次微弱偏置仿真均未触发补偿。
 
 采用NumPy向量化双精度运算和SciPy brentq的Python实现，在200条分层代表轨迹上单进程单线程运行，608步平均耗时{fast_ms:.2f} ms，更新拍平均{fast_tank_update_ms:.2f} ms。该实现与3000次仿真的有效步数及非零补偿步数一致，累计实际改善量的绝对误差不超过$10^{{-9}}$。
 
@@ -408,7 +547,7 @@ $$
 $$
 谱半径为$\\rho(\\boldsymbol A)=1.02$。其余参数为$\\boldsymbol C=[1,0]$、$\\boldsymbol Q=0.05\\boldsymbol I$、$R=0.20$、$Z=2$、$\\boldsymbol P_0=0.8\\boldsymbol I$。采用单侧偏置先验$[0,0.25]$和参考幅值网格$\\{{0.05,0.10,0.25\\}}$。共进行3000次独立仿真，每次608步：早期大偏置（$k=50$、幅值{case2_large:.2f}）1000次，晚期大偏置（$k=96$、幅值{case2_large:.2f}）1000次；微弱偏置（幅值{case2_weak:.2f}）在$k=50$和$k=96$各200次；正常工况600次。攻击组评估窗口为$[k,k+511]$，正常组为$[50,561]$；集合更新时刻、$\\varepsilon$、$a_{{\\max}}$和$\\eta$沿用算例1，参考偏移满足$r_0=0$、$|r_t|<0.012$。
 
-达标轨迹指评估窗口内至少一次达到有效阈值的轨迹。末期有效占比指窗口最后时刻仍达到有效阈值的轨迹比例。
+有效补偿轨迹指评估窗口内至少一个时刻达到有效阈值的轨迹。末期有效补偿轨迹比例指窗口最后时刻仍达到有效阈值的轨迹比例。
 
 **表2　弱不稳定二维系统下FI与HS的蒙特卡洛配对比较**\\
 **Table 2　Paired Monte Carlo comparison of FI and HS in the weakly unstable system**
@@ -421,7 +560,7 @@ $$
 
     section_42, timing_replacements = re.subn(
         r"单侧先验下.*?更新时刻平均.*?ms。",
-        f"在单侧先验下，同向发送满足$h_i>0$时，HS在该发送步的最坏投影增量为零，不能抵消静默期间方向范数增大造成的下界衰减。FI保留式（9）收紧的幅值区间；若$L_{{k,\\\\tau}}>0$，同向发送可增加至少$L_{{k,\\\\tau}}h_i$的投影。早期大偏置组中，HS与FI分别有{sum(int(row['HS_useful_steps']) > 0 for row in select(v2_rows, 'strong_early'))}/1000和{sum(int(row['FI_useful_steps']) > 0 for row in select(v2_rows, 'strong_early'))}/1000次仿真至少一次达到有效阈值，平均有效步数由{mean(select(v2_rows, 'strong_early'), 'HS_useful_steps'):.2f}增至{mean(select(v2_rows, 'strong_early'), 'FI_useful_steps'):.2f}；晚期组相应为{sum(int(row['HS_useful_steps']) > 0 for row in select(v2_rows, 'strong_late'))}/1000与{sum(int(row['FI_useful_steps']) > 0 for row in select(v2_rows, 'strong_late'))}/1000次仿真，平均步数由{mean(select(v2_rows, 'strong_late'), 'HS_useful_steps'):.2f}增至{mean(select(v2_rows, 'strong_late'), 'FI_useful_steps'):.2f}。两种设置的达标轨迹数相同并不意味着达标的是相同轨迹，比较结果主要体现有效补偿持续时间的变化。全部3000次仿真中传播方向约束均未排除真攻击参数；弱不稳定算例中HS和FI均未出现单步或累计条件MSE恶化，400次微弱偏置仿真均未触发补偿。该算例的区间认证Python原型在100条分层代表轨迹上的单次608步平均耗时为{v2_timing['mean_608_step_online_seconds']:.3f} s，平均单步耗时为{v2_timing['mean_online_step_milliseconds']:.2f} ms，集合更新拍平均耗时为{v2_timing['mean_set_update_milliseconds']:.2f} ms。两算例的状态矩阵、噪声参数及偏置先验同时不同，跨算例倍率不单独归因于系统不稳定性。",
+        f"在单侧先验下，同向发送满足$h_i>0$时，半空间传播基线（HS）在该发送时刻的最坏投影增量为零，不能抵消静默期间方向范数增大造成的下界衰减。区间传播方法（FI）保留式（9）收紧的幅值区间；若$L_{{k,\\\\tau}}>0$，同向发送可增加至少$L_{{k,\\\\tau}}h_i$的投影。早期大偏置组中，HS与FI分别有{sum(int(row['HS_useful_steps']) > 0 for row in select(v2_rows, 'strong_early'))}/1000和{sum(int(row['FI_useful_steps']) > 0 for row in select(v2_rows, 'strong_early'))}/1000次仿真至少一次达到有效阈值，平均有效步数由{mean(select(v2_rows, 'strong_early'), 'HS_useful_steps'):.2f}增至{mean(select(v2_rows, 'strong_early'), 'FI_useful_steps'):.2f}；晚期组相应为{sum(int(row['HS_useful_steps']) > 0 for row in select(v2_rows, 'strong_late'))}/1000与{sum(int(row['FI_useful_steps']) > 0 for row in select(v2_rows, 'strong_late'))}/1000次仿真，平均步数由{mean(select(v2_rows, 'strong_late'), 'HS_useful_steps'):.2f}增至{mean(select(v2_rows, 'strong_late'), 'FI_useful_steps'):.2f}。两种方法的有效补偿轨迹数相同，但该统计量不反映具体哪些轨迹达到有效阈值；表2的差异主要体现在有效补偿持续时间。全部3000次仿真中，真参数始终满足传播约束（相容参数集均覆盖真参数）；弱不稳定算例中HS和FI均未出现单步或累计条件MSE恶化，400次微弱偏置仿真均未触发补偿。该算例的区间认证Python原型在100条分层代表轨迹上的单次608步平均耗时为{v2_timing['mean_608_step_online_seconds']:.3f} s，平均单步耗时为{v2_timing['mean_online_step_milliseconds']:.2f} ms，集合更新时刻平均耗时为{v2_timing['mean_set_update_milliseconds']:.2f} ms。两算例的状态矩阵、噪声参数及偏置先验同时不同，跨算例倍率不单独归因于系统不稳定性。",
         section_42,
         count=1,
     )
@@ -432,7 +571,7 @@ $$
 
 本文针对单传感器随机事件触发远程状态估计中发送判决后注入上行量测的恒定偏置，提出一种输出端补偿方法。该方法在预设时刻以观测信息检验候选偏置参数并收紧逐起点幅值区间，在每个采样时刻利用传播后的估计偏差投影下界计算输出修正量。名义滤波器及下一拍共享预测中心仍按原递推式计算。
 
-两个系统各进行3000次仿真。双容过程在正、负向大偏置下的平均有效补偿步数分别由HS的{tank_pos_hs}和{tank_neg_hs}步增至{tank_pos_fi}和{tank_neg_fi}步，为HS的{positive_ratio}和{negative_ratio}倍。弱不稳定系统在早、晚期大偏置下分别由{early_hs}和{late_hs}步增至{early_fi}和{late_fi}步，为HS的{early_ratio}和{late_ratio}倍。1200次正常仿真未发生误补偿，4000次大、中偏置攻击均未出现单步或累计条件MSE恶化，6000次仿真中的传播约束均未排除真参数。双容算例的向量化双精度实现运行608步平均耗时{fast_ms:.2f} ms，更新拍平均{fast_tank_update_ms:.2f} ms。后续将研究时变偏置下的同时覆盖与补偿机制，以及触发前攻击和闭环反馈耦合。
+两个系统各进行3000次仿真。双容过程在正、负向大偏置下的平均有效补偿步数分别由HS的{tank_pos_hs}和{tank_neg_hs}步增至{tank_pos_fi}和{tank_neg_fi}步，为HS的{positive_ratio}和{negative_ratio}倍。弱不稳定系统在早、晚期大偏置下分别由{early_hs}和{late_hs}步增至{early_fi}和{late_fi}步，为HS的{early_ratio}和{late_ratio}倍。1200次正常仿真未发生误补偿，4000次大、中偏置攻击均未出现单步或累计条件MSE恶化，全部6000次仿真中，真参数始终满足传播约束（相容参数集均覆盖真参数）。双容算例的向量化双精度实现运行608步平均耗时{fast_ms:.2f} ms，更新时刻平均{fast_tank_update_ms:.2f} ms。后续将研究时变偏置下的同时覆盖与补偿机制，以及触发前攻击和闭环反馈耦合。
 """
 
     text = replace_block(text, "### 4.1　", "### 4.2　", section_41)
@@ -864,7 +1003,7 @@ def main():
     lines = s.splitlines()
     for i, line in enumerate(lines):
         if line.lstrip().startswith("5.") and r"\boldsymbol{m}_t^R" in line:
-            lines[i] = r"5. 为减轻长时域浮点舍入使区间候选下界微小偏低的影响，在区间候选与半空间备选动作中取已验证条件MSE改善下界较大者，给出输出估计 $\boldsymbol{m}_t^R=\boldsymbol{m}_t^M-\boldsymbol{a}_t$。"
+            lines[i] = r"5. 为减轻长时域浮点舍入造成区间下界微小偏低的影响，在区间候选补偿量与半空间备选补偿量中取已验证条件MSE改善下界较大者，给出补偿估计 $\boldsymbol{m}_t^R=\boldsymbol{m}_t^M-\boldsymbol{a}_t$。"
             break
     s = "\n".join(lines)
 
@@ -1039,6 +1178,7 @@ $$
         "本文的设计目标是仅依据历史观测信息",
         "固定修正方向后，式（3）只依赖估计偏差沿该方向的加权投影。本文的设计目标是仅依据历史观测信息",
     )
+    s = normalize_final_vocabulary(s)
     s = format_reference_block(s)
     original_references = re.findall(r"(?m)^\[(\d{1,2})\]\s+(.+)$", refs)
     final_reference_block = s[s.index("## 参考文献"):s.index(ENGLISH_TITLE)]

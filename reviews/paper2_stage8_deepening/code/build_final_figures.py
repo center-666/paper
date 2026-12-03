@@ -155,9 +155,9 @@ def dynamics():
     key_indices = {int(np.where(t == event)[0][0]) for event in (511, 515)}
     hs_markers = sorted(set(range(1, len(t), 6)) | key_indices)
     ax_top.plot(t, hs, color="#C62828", lw=1.5, ls="--", marker="s", ms=4.0,
-                mfc="white", markevery=hs_markers, label="半空间法 HS", zorder=3)
+                mfc="white", markevery=hs_markers, label="半空间传播基线（HS）", zorder=3)
     ax_top.plot(t, fi, color="#1565C0", lw=2.0, marker="o", ms=3.5,
-                markevery=4, label="区间法 FI", zorder=4)
+                markevery=4, label="区间传播方法（FI）", zorder=4)
     for event in sent_from_record:
         ax_top.axvline(event, color="#9AA2AA", ls=":", lw=.7, alpha=.45, zorder=1)
         ax_bounds.axvline(event, color="#9AA2AA", ls=":", lw=.7, alpha=.45, zorder=1)
@@ -165,7 +165,7 @@ def dynamics():
                    s=22, color="#4A5568", transform=ax_top.get_xaxis_transform(),
                    clip_on=False, label="发送时刻", zorder=6)
     ax_top.set(xlim=(508, 560), ylim=(.06, .33),
-               ylabel=r"$\|\boldsymbol{\delta}_t^+-\boldsymbol{a}_t\|_2$ / cm" + "\n事后核验")
+               ylabel=r"$\|\boldsymbol{\delta}_t^+-\boldsymbol{a}_t\|_2$ / cm" + "\n真实状态评估")
     ax_top.tick_params(axis="x", labelbottom=False)
     ax_top.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
     ax_top.legend(loc="lower center", bbox_to_anchor=(.5, 1.02), ncol=4,
@@ -179,16 +179,16 @@ def dynamics():
     ax_bounds.axvspan(start, end, color="#DCEAF5", alpha=.48, lw=0, zorder=0)
     ax_bounds.axhline(0, color="#333333", lw=.7, zorder=2)
     ax_bounds.plot(sample_t, sample_bounds[:, 0], color="#C62828", ls="--", lw=1.6,
-                   label="半空间法 HS", zorder=3)
+                   label="半空间传播基线（HS）", zorder=3)
     ax_bounds.plot(sample_t, sample_bounds[:, 1], color="#1565C0", lw=1.9, marker="o",
-                   ms=3.2, markevery=3, label="区间法 FI", zorder=4)
+                   ms=3.2, markevery=3, label="区间传播方法（FI）", zorder=4)
     ax_bounds.axhline(eta, color="#D97706", ls=":", lw=1.8, zorder=5)
     ax_bounds.axvline(511, color="#56616D", ls="--", lw=.8, alpha=.8, zorder=1)
     ax_bounds.annotate("511 集合更新", xy=(511, sample_bounds[511-508, 1]), xytext=(508.8, 24.7),
                        arrowprops=dict(arrowstyle="->", lw=.65, color="#56616D"),
                        fontsize=7.2, ha="left", va="center",
                        bbox=dict(facecolor="white", edgecolor="none", alpha=.9, pad=1.0))
-    ax_bounds.annotate("515 首次发送\nHS 改善下界归零", xy=(515, sample_bounds[515-508, 0]),
+    ax_bounds.annotate("第515时刻发送\nHS基线下界不再为正", xy=(515, sample_bounds[515-508, 0]),
                        xytext=(516.1, 5.2), arrowprops=dict(arrowstyle="->", lw=.65, color="#56616D"),
                        fontsize=7.0, ha="left", va="center", zorder=7,
                        bbox=dict(facecolor="white", edgecolor="none", alpha=.90, pad=1.2))
@@ -223,9 +223,9 @@ def mean_cumulative_gain():
     fig, ax = plt.subplots(figsize=(7.0, 2.8))
     fig.subplots_adjust(left=.13, right=.985, top=.82, bottom=.22)
     ax.plot(time, mean[:, 0], ls="--", lw=1.6, color="#C62828", marker="s",
-            ms=3.0, mfc="white", markevery=28, label="半空间法 HS")
+            ms=3.0, mfc="white", markevery=28, label="半空间传播基线（HS）")
     ax.plot(time, mean[:, 1], lw=2.0, color="#1565C0", marker="o",
-            ms=3.0, markevery=28, label="区间法 FI")
+            ms=3.0, markevery=28, label="区间传播方法（FI）")
     for update in (255, 383, 511):
         ax.axvline(update, color="#AEB7C0", ls="--", lw=.75, alpha=.75, zorder=1)
         ax.text(update, .98, str(update), transform=ax.get_xaxis_transform(),

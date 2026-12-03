@@ -1,5 +1,13 @@
 # 最终稿修订与核验
 
+## 术语校订（2026-12-03）
+
+- 统一HS为“半空间传播基线”，FI为“所提区间传播方法”，并将候选输出称作补偿量。事件触发、共享预测中心、真实残余偏差、MSE改善与恶化、有效补偿轨迹等术语已在正文、图1–3和表1–2间同步。
+- 图1更新了共享预测中心及逐时刻补偿标签。图2使用真实状态评估标签，并在两幅图中统一HS、FI名称；曲线数据仍由冻结结果文件生成。
+- PDF为10页A4。DOCX构建校验通过，包含3幅图、2张表及式（1）–（13）的公式编号。PDF自动核验保留27条参考文献、无编码占位符，公式与图表资源均完整。
+- 以180 dpi渲染并目检PDF第1、2、7、8、9、10页。未发现文字遮挡、图表裁切、表题倒置或英文摘要题名落到作者栏下方的情况。终稿Markdown与PDF全文均未检出本轮指定的非规范术语残留。
+- 重建命令依次为 `uv run --script reviews/paper2_stage8_deepening/code/build_final_figures.py`、`uv run --python 3.14 python -B reviews/paper2_stage8_deepening/code/prepare_submission_final.py` 和 `uv run --script reviews/paper2_stage8_deepening/code/build_submission_final.py`。`git diff --check` 与稿件构建校验通过。
+
 ## 正文与实验口径
 
 - 引言从工业信息物理系统（CPS）的远程监测与通信约束引出信道偏置问题。第1.2节先定义输出修正和单步安全性，第2.2节给出连续幅值检验推出偏差投影下界的过程，第3.1节给出静默与发送时的投影递推。式（10）后保留一个端点计算示例。
