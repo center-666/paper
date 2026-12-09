@@ -185,3 +185,12 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 更新图1共享预测中心与逐时刻补偿标签，图2采用真实状态评估标签；表1标题改为估计性能改善与单步条件MSE恶化。表1、表2数据及式（1）–（13）编号经构建校验。
 - 依次运行 `uv run --script reviews/paper2_stage8_deepening/code/build_final_figures.py`、`uv run --python 3.14 python -B reviews/paper2_stage8_deepening/code/prepare_submission_final.py`、`uv run --script reviews/paper2_stage8_deepening/code/build_submission_final.py`。产物为10页PDF和DOCX。构建检查确认3幅图、2张表、13个公式编号和27条参考文献。
 - 以180 dpi渲染并目检PDF第1、2、7、8、9、10页。全文指定术语检索无残留，`git diff --check` 通过。验收记录见[终稿核验](../reviews/paper2_stage8_deepening/final_audit.md)。
+
+### 2026-12-09　去除HS后的SIBC方法审查与配对诊断
+
+- 基于提交 `7c6f955a` 建立独立分支 `paper2-sibc-method-audit`。按作者最新附件先交付技术审查，最终算法和投稿主稿改写待作者确认。
+- 新增[方法审查报告](../reviews/paper2_stage8_deepening/sibc_method_audit_20261210/REPORT.md)、完整理论推导、诊断脚本、116次配对结果及结构化验证记录。复用原确认集92次和补充集24次，比较原FI、纯SIBC、固定最近有效方向和受限鲁棒优化参照。
+- 原FI输出哈希116/116复现，纯SIBC与原FI输出116/116一致。固定方向在正、负大偏置下的MSE降幅为6.693%和7.020%，接近鲁棒优化参照。四种规则正常误补偿0/36，大中偏置单步和累计条件MSE退化均为0/64。单个99.9%窗口阈值点补偿参照取得更大实际MSE降幅，同时出现5/64单步和4/64累计条件MSE退化。
+- 复核混合观测密度、参考密度归一化、有限时域覆盖与安全性推导，给出凸包几何证明及一范数限幅下射线缩放非全局最优的反例。连续检验的快速浮点余量分析和两项近邻全文查新仍待补齐。
+- 依次运行审查目录的 `run_methods.py --workers 6`、`diagnose_parameter_set.py`、`check_theory.py`、`check_pc_window_risk.py` 和 `summarize_audit.py`。运行环境为Python 3.15、NumPy 2.5.5和SciPy 1.18.1。16项清单哈希、5个脚本语法、116项输入记录哈希及63项启动文件保护核验通过。原规范分支的工作区验证器通过119项入口和161项相对链接。
+- 现有普通二维系统2500次结果的覆盖为2499/2500，大、中偏置MSE降幅为0.68%和0.14%。现有DOCX/PDF仍对应双容与弱不稳定稿，新构建脚本存在缩进错误。相关问题及后续有限验证方案已列入审查报告。
