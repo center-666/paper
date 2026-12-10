@@ -233,3 +233,8 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 以 8568ef24 的零偏移收包更新 SIBC 为底稿，保留六段引言、中英文摘要、先区间辨识后补偿的推导及二节制实验分析。两次成功更新之间沿用同一方向，以单位偏置响应和区间端点逐时刻计算补偿量。
 - 按同一批 5000 次仿真汇总两表，核对 PC 和 AF 的单步、累计风险与最大增量。风险上限 0.01 时正、负大偏置的窗口 MSE 降幅为 18.41%、19.05%。核实并区分无攻击评价窗口与完整记录。[核验说明](../reviews/paper2_stage8_deepening/submission_evidence/packet_rt0_final/verification.md)
 - 执行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`。修正 PDF 中条件改善量的大写希腊字母文本映射，核对公式、三图两表及四步算法。投稿 PDF 与 Microsoft Word 分别渲染为 9 页。[构建入口与稿件](../reviews/paper2_stage8_deepening/submission_evidence/packet_rt0_final/README.md)
+
+### 2026-12-11　零偏移 SIBC 投稿版图表与理论终修
+
+- 从 3e12e52f 的冻结记录汇总窗口精度和条件风险。两表逐方法按 5000 次记录复核，极小降幅和全时域误补偿另注。以原始曲线重绘四面板图 2、显示 15 步滑动均值的图 3，并以表 2 数据绘制图 4。未运行物理过程或估计仿真。
+- 改用五段问题驱动引言、29 篇文献、三条定理结论和三阶段 17 行算法框。执行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`；PDF 与 Word 各 9 页，逐页检查图表、符号和英文摘要。[稿件、独立图表与复建入口](../reviews/paper2_stage8_deepening/submission_evidence/packet_rt0_final/README.md)。

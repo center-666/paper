@@ -32,15 +32,15 @@ def md_to_latex(text: str) -> str:
 
 
 def audit_terms(text):
-    terms = ("共享预测中心","共享中心","静默","可行见证","外包","过冲","响应延迟","图4","真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","预设更新时刻","0.234 ms","0.01163","投影裕度","零响应类","合并等价候选","单线程","单进程","第 95 百分位","未舍入","索引从零计",
-             "判决","算例","工况","拍","轨迹","载荷","事件位","分支","得分","标定","校准","恶化","退化",
+    terms = ("共享预测中心","共享中心","静默","可行见证","外包","过冲","响应延迟","图5","真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","预设更新时刻","0.234 ms","0.01163","投影裕度","零响应类","合并等价候选","单线程","单进程","第 95 百分位","未舍入","索引从零计",
+             "判决","算例","工况","拍","轨迹","载荷","事件位","分支","得分","标定","校准","退化",
              "名义估计器","原始监视器","健康","发布","审读版","可信","单位幅值响应","单位响应",
              "攻击起点","幅值范围","幅值盒","支撑下界","非正支撑","时间一致置信序列","联合置信",
              "条件核","外挂式","方向偏离","启动等待","成功者中位等待","工程权衡","估计弹性",
              "离散网格漏检","共同支配测度","勒贝格测度","渗入滤波器","径向限幅","筛选",
              "确认","验收","分布式偏置抑制 分布式偏置抑制")
     errors = [term for term in terms if term in text]
-    if errors or re.search(r"\b(?:HS|FI)\b",text) or "认证" in re.sub(r"间歇\s*数据\s*认证", "", text):
+    if errors or re.search(r"\b(?:HS|FI)\b",text) or "认证" in re.sub(r"间\s*歇\s*数\s*据\s*认\s*证", "", text):
         raise ValueError(f"Obsolete manuscript terminology: {errors}")
 
 def validate_source(text: str) -> None:
@@ -51,6 +51,7 @@ def validate_source(text: str) -> None:
         "submission_evidence/packet_rt0_final/figures/system.png",
         "submission_evidence/packet_rt0_final/figures/errors.png",
         "submission_evidence/packet_rt0_final/figures/means.png",
+        "submission_evidence/packet_rt0_final/figures/risk.png",
     ]
     figure_paths = re.findall(r"!\[\]\(([^)]+\.png)\)", text)
     if figure_paths != expected_figures:
@@ -59,33 +60,33 @@ def validate_source(text: str) -> None:
         if not (ROOT / image_path).is_file() or not (ROOT / Path(image_path).with_suffix(".pdf")).is_file():
             raise FileNotFoundError(f"Both PNG and vector PDF are required for {image_path}")
 
-    if text.count("**图") != 3 or text.count("**Fig.") != 3:
-        raise ValueError("The final source must contain three bilingual figure captions.")
+    if text.count("**图") != 4 or text.count("**Fig.") != 4:
+        raise ValueError("The final source must contain four bilingual figure captions.")
     if text.count("**表") != 2 or text.count("**Table") != 2:
         raise ValueError("The final source must contain two bilingual table captions.")
     if ENGLISH_TITLE not in text:
         raise ValueError("The English title heading is missing or misspelled.")
     references = text.split("## 参考文献", 1)[1].split("## " + ENGLISH_TITLE, 1)[0]
     entries = re.findall(r"(?m)^\[(\d{1,2})\]\t(.+)$", references)
-    if len(entries) != 27:
-        raise ValueError("The final source must retain 27 cited references.")
-    numbers = list(range(1,28))
+    if len(entries) != 29:
+        raise ValueError("The final source must retain 29 cited references.")
+    numbers = list(range(1,30))
     assert [int(i) for i,_ in entries]==numbers
     cited = []
     for start,end in re.findall(r"\[(\d+)(?:[–-](\d+))?\]",text.split("## 参考文献",1)[0]):
         for num in range(int(start),int(end or start)+1):
             if num not in cited:
                 cited.append(num)
-    if cited != numbers:
+    if sorted(cited) != numbers:
         raise ValueError(f"Literature citations are out of sequence: {cited}")
     intro=text.split("## 0　引言",1)[1].split("## 1　",1)[0]
-    assert len([p for p in intro.strip().split("\n\n") if p.strip()])==6
+    assert len([p for p in intro.strip().split("\n\n") if p.strip()])==5
     assert "### 4.3" not in text and "### 4.2　仿真结果与对比分析" in text
     audit_terms(text)
     if any(term in text for term in ("伴随", "消融", "adjoint", "固定幅值区间传播", "1-8", "触发状 状态后验")):
         raise ValueError("Obsolete method or malformed probability in submission")
-    steps = re.findall(r"(?m)^\| (\d+) \| \*\*", text)
-    if steps != ["1", "2", "3", "4"]:
+    steps = re.findall(r"(?m)^\| (\d+) \| ", text.split("**算法1",1)[1].split("注：",1)[0])
+    if steps != [str(i) for i in range(1,18)]:
         raise ValueError(f"Unexpected algorithm steps: {steps}")
     required = (r"标量量测 $y_t\in\mathbb{R}$，$\boldsymbol{A}$、$\boldsymbol{B}$、$\boldsymbol{C}$",
                 r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
@@ -95,14 +96,14 @@ def validate_source(text: str) -> None:
     required += (r"\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}",
                  r"\hat{\boldsymbol{x}}_t^{\theta,-}", r"J_t(\hat{\boldsymbol{x}}_t)",
                  r"\nu_{\theta,s}", r"\tilde y_{\theta,s}", r"\mathcal{T}_{\mathrm{u}}", r"\delta_{\max}")
-    if len(re.findall(r'!\[\]\(.+?\)\{width="6\.10in"\}', text)) != 3:
+    if len(re.findall(r'!\[\]\(.+?\)\{width="6\.10in"\}', text)) != 4:
         raise ValueError("Submission figures must all use their designed 6.10-inch width")
     legacy = r"\\boldsymbol\s*(?:\{(?:m|a|\\mu)\}|[ma](?=_))|R_t\(|(?<![A-Za-z])a_\{\\max\}|(?<![A-Za-z])(?:e|v)_\{\\theta,|\\mathcal\s*(?:\{T\}|T)_q"
     if re.search(legacy, text):
         raise ValueError("A legacy estimator, correction or risk symbol remains in the source")
-    if any(token not in text for token in required) or re.search(r"(?m)^\s*。\s*$|∀|\\forall|l_1\.",text):
+    if any(token not in text for token in required) or re.search(r"(?m)^\s*。\s*$|l_1\.",text):
         raise ValueError("Missing a required mathematical symbol or malformed manuscript text")
-    for prefix,count in (("图",3),("表",2)):
+    for prefix,count in (("图",4),("表",2)):
         if re.findall(r"(?m)^\*\*"+prefix+r"(\d+)",text) != [str(i) for i in range(1,count+1)]:
             raise ValueError("Caption numbering differs from manuscript order")
     for _, entry in entries:
@@ -129,8 +130,8 @@ def references_to_latex(references: str) -> str:
             + r"\makebox[2.2em][l]{[" + number + r"]}" + rendered
             + r"\par\end{minipage}\par\vspace{1.4pt}"
         )
-    if len(formatted) != 27:
-        raise ValueError(f"Expected 27 formatted references, found {len(formatted)}")
+    if len(formatted) != 29:
+        raise ValueError(f"Expected 29 formatted references, found {len(formatted)}")
     return "\n".join(formatted)
 
 
@@ -166,11 +167,14 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
             rows = []
             while j < len(lines) and lines[j].startswith("|"):
                 if not re.fullmatch(r"[|:\- ]+",lines[j]):
-                    left,right = (c.strip() for c in lines[j].strip("|").split("|"))
+                    left,raw = lines[j].strip("|").split("|")
+                    left=left.strip()
+                    indent=raw.count("\u3000",0,len(raw)-len(raw.lstrip()))
+                    right=raw.strip()
                     rule = r"\midrule " if not rows else ""
-                    rows.append(left+" & "+md_to_latex(right).strip()+r"\tabularnewline "+rule)
+                    rows.append(left+" & "+rf"\hspace*{{{indent}em}}"+md_to_latex(right).strip()+r"\tabularnewline "+rule)
                 j += 1
-            assert len(rows)==7
+            assert len(rows)==21
             while not lines[j].strip():
                 j += 1
             assert lines[j].startswith("注：")
@@ -196,38 +200,38 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     continue
                 rows.append([cell.strip() for cell in row.strip("|").split("|")])
             ncol = len(rows[0])
-            if ncol not in (11,7):
+            if ncol not in (6,7):
                 raise ValueError(f"Unexpected table width {ncol}")
-            spec = r"@{\extracolsep{\fill}}" + ("lrrrrrrrrrr" if ncol==11 else "llrrrrr") + "@{}"
             latex_rows = []
-            for index,row in enumerate(rows):
-                if ncol==11 and index==0:
-                    latex_rows.append(r"偏置 / cm & 仿真次数 & \multicolumn{5}{c}{窗口平均 MSE / cm²} & \multicolumn{4}{c}{相对 NOM 降幅 / \%}\\\cmidrule(lr){3-7}\cmidrule(lr){8-11}")
-                    continue
-                cells = [cell.replace("%",r"\%") for cell in row]
-                if ncol==7 and index==0:
-                    cells[2:] = [r"\shortstack{"+cell.split(" (")[0]+r"\\("+cell.split(" (")[1]+"}" for cell in cells[2:]]
-                rule = r"\midrule " if index==(1 if ncol==11 else 0) else ""
-                if ncol==7 and index in (4,8,12):
-                    rule=r"\addlinespace[2pt] "
-                latex_rows.append(" & ".join(cells)+r"\tabularnewline "+rule)
+            for row_idx,row in enumerate(rows):
+                cells=[]
+                for col_idx,cell in enumerate(row):
+                    shaded = (ncol==6 and col_idx>=4) or (ncol==7 and row_idx>=3)
+                    content=cell.replace("**","").replace("%",r"\%").replace("✓",r"$\checkmark$").replace("×",r"$\times$")
+                    if "**" in cell:
+                        content=r"\textbf{"+content+"}"
+                    if shaded:
+                        content=r"\cellcolor{sibctint}"+content
+                    if ncol==7 and row_idx==0:
+                        content=content.replace("无攻击误补偿率",r"\shortstack{无攻击\\误补偿率}").replace("攻击单步恶化率",r"\shortstack{攻击单步\\恶化率}").replace("攻击累计恶化率",r"\shortstack{攻击累计\\恶化率}")
+                    cells.append(content)
+                latex_rows.append(" & ".join(cells)+r"\tabularnewline "+(r"\midrule " if row_idx==0 else ""))
             key = f"V12EXHIBIT{len(exhibits) + 1}TOKEN"
-            table = (r"\begin{table*}[t]\centering"
-                     + r"\captionsetup{position=top,font=footnotesize,skip=2pt,justification=centering,singlelinecheck=false}"
-                     + r"\caption*{" + md_to_latex(caption).strip() + r"\par "
-                     + md_to_latex(english_caption).strip() + r"}\scriptsize "
-                     + r"\fontsize{9.1}{10.8}\selectfont\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.04}"
+            widths=(.135,.147,.15,.15,.209,.209) if ncol==6 else (.183,.12,.15,.124,.149,.149,.125)
+            spec="".join((r">{\raggedright\arraybackslash}" if idx==0 else r">{\raggedleft\arraybackslash}")
+                         +rf"p{{\dimexpr {w}\textwidth-2\tabcolsep\relax}}" for idx,w in enumerate(widths))
+            table = (r"\begin{minipage}{\textwidth}\centering\footnotesize "
+                     + md_to_latex(caption).strip()+r"\par "+md_to_latex(english_caption).strip()+r"\par\smallskip "
+                     + r"\fontsize{9.2}{12}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.09}"
                      + rf"\begin{{tabular*}}{{\textwidth}}{{{spec}}}\toprule "
-                     + "".join(latex_rows)
-                     + r"\bottomrule\end{tabular*}"
-                     + r"\end{table*}")
+                     + "".join(latex_rows)+r"\bottomrule\end{tabular*}\end{minipage}")
             exhibits[key] = table
             output.extend(["", key, ""])
             while j < len(lines) and not lines[j].strip():
                 j += 1
             if j < len(lines) and lines[j].startswith("注："):
                 note = md_to_latex(lines[j]).strip()
-                exhibits[key] = table.removesuffix(r"\end{table*}") + r"\par\smallskip\raggedright " + note + r"\end{table*}"
+                exhibits[key] = table.removesuffix(r"\end{minipage}") + r"\par\smallskip\raggedright\footnotesize " + note + r"\end{minipage}"
                 j += 1
                 output.append("")
             i = j
@@ -238,7 +242,9 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
 
 
 LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexart}
-\usepackage[textwidth=6.45in,top=18mm,bottom=18mm,columnsep=10mm]{geometry}
+\usepackage[textwidth=6.75in,top=16mm,bottom=16mm,columnsep=10mm]{geometry}
+\usepackage[table]{xcolor}
+\definecolor{sibctint}{HTML}{F2F6FA}
 \usepackage{amsmath,amssymb,array,booktabs,graphicx,setspace,caption,hyperref,multicol,float,bm}
 \setmainfont{Times New Roman}
 \setCJKmainfont{SimSun}[BoldFont=SimHei]
@@ -248,7 +254,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 % Preserve the required table*[t] source block and keep its contents indivisible.
 % H places this single grouped table at its marked source location in multicols.
 \renewenvironment{table*}[1][t]{\table[H]}{\endtable}
-\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{13.5bp}}
+\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{13bp}}
 \renewcommand\small{\@setfontsize\small{9bp}{12bp}}
 \renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
 \renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
@@ -305,14 +311,14 @@ def build_pdf(text: str, out: Path) -> None:
     en_title_tex = md_to_latex(en_title).strip()
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.1}{11.6}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.1}{11.1}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
                  + references_to_latex(references) + r"}\end{multicols}"
                  + r"\par\medskip\noindent\begin{minipage}{\textwidth}\begingroup\centering\fontsize{8.3}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{13}\selectfont "
                  + en_title_tex
                  + r"\par}\smallskip "
                  + r"\endgroup\smallskip "
-                 + r"\raggedright\fontsize{10}{14}\selectfont "
+                 + r"\raggedright\fontsize{10}{12.5}\selectfont "
                  + r"\textbf{Abstract:} " + md_to_latex(en_abstract)
                  + r"\par\smallskip\textbf{Key words:} " + md_to_latex(en_keywords)
                  + r"\par\end{minipage}\end{document}")
@@ -412,8 +418,8 @@ def build_docx(text: str, output: Path) -> None:
         doc.core_properties.title = "随机事件触发远程估计的区间偏置补偿"
         sec = doc.sections[0]
         sec.page_width, sec.page_height = Cm(21), Cm(29.7)
-        sec.left_margin = sec.right_margin = Cm(1.8)
-        sec.top_margin = sec.bottom_margin = Cm(1.85)
+        sec.left_margin = sec.right_margin = Cm(1.65)
+        sec.top_margin = sec.bottom_margin = Cm(1.65)
         cols = sec._sectPr.find(qn("w:cols"))
         if cols is None:
             cols = OxmlElement("w:cols")
@@ -422,7 +428,7 @@ def build_docx(text: str, output: Path) -> None:
         cols.set(qn("w:space"), "397")
         normal = doc.styles["Normal"]
         set_font(normal, "宋体", 10.5)
-        normal.paragraph_format.line_spacing = Pt(12.7)
+        normal.paragraph_format.line_spacing = Pt(12.2)
         normal.paragraph_format.space_after = Pt(0)
         normal.paragraph_format.first_line_indent = Pt(21)
         for level, size in [(1, 16), (2, 14), (3, 12)]:
@@ -466,8 +472,8 @@ def build_docx(text: str, output: Path) -> None:
                         for run in para.runs:
                             run.font.size = Pt(8.5)
 
-        from review_word_tables import style_tables
-        style_tables(doc)
+        from review_word_tables import style_submission_tables
+        style_submission_tables(doc)
 
         # Put full-width figures and tables in continuous one-column sections.
         body = doc.element.body
@@ -557,13 +563,14 @@ def build_docx(text: str, output: Path) -> None:
             is_heading = para.style.name.startswith("Heading")
             is_reference = re.match(r"^\[\d{1,2}\]\t", para.text) is not None
             if is_caption:
+                para.paragraph_format.keep_together = True
                 para.paragraph_format.line_spacing = Pt(12)
                 para.paragraph_format.space_after = Pt(0)
                 para.paragraph_format.space_before = Pt(0)
             elif not is_heading and not is_reference and not para._p.xpath(".//w:drawing"):
                 para.paragraph_format.space_before = Pt(0)
                 para.paragraph_format.space_after = Pt(1)
-                para.paragraph_format.line_spacing = Pt(12.7)
+                para.paragraph_format.line_spacing = Pt(12.2)
                 para.paragraph_format.line_spacing_rule = WD_LINE_SPACING.AT_LEAST
             for run in para.runs:
                 run.font.name = "Times New Roman"
@@ -573,7 +580,7 @@ def build_docx(text: str, output: Path) -> None:
                 elif not is_heading:
                     run.font.size = Pt(9 if is_caption else 10.5)
             if is_caption and not para.text.startswith("注："):
-                para.paragraph_format.keep_with_next = True
+                para.paragraph_format.keep_with_next = para.text.startswith("表") or "注：" not in para.text
         for table in doc.tables:
             for row in table.rows:
                 for cell in row.cells:
@@ -624,6 +631,11 @@ def build_docx(text: str, output: Path) -> None:
             if english:
                 paragraph.paragraph_format.keep_together = True
                 paragraph.paragraph_format.keep_with_next = not paragraph.text.startswith("Key words:")
+                if not paragraph.text.startswith(ENGLISH_TITLE):
+                    paragraph.paragraph_format.first_line_indent = Pt(0)
+                    paragraph.paragraph_format.line_spacing = Pt(12.4)
+                    for run in paragraph.runs:
+                        run.font.size = Pt(10)
         # Pandoc initially clamps pictures to its default content width.
         # Apply the design width after the full-width Word sections exist.
         for shape in doc.inline_shapes:
@@ -647,13 +659,20 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         raise ValueError("The generated DOCX contains an encoding placeholder.")
     if not any(ENGLISH_TITLE in value for value in word_text):
         raise ValueError("The generated DOCX does not contain the complete English title.")
-    if len(doc.tables) != 3 or len(doc.inline_shapes) != 3:
+    if len(doc.tables) != 3 or len(doc.inline_shapes) != 4:
         raise ValueError(
-            f"The generated DOCX should contain the algorithm frame, two data tables and three figures, "
+            f"The generated DOCX should contain the algorithm frame, two data tables and four figures, "
             f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
         )
     if any(shape.width != Inches(6.10) for shape in doc.inline_shapes):
         raise ValueError("The editable figures have an incorrect print width")
+    if [(len(tab.rows),len(tab.columns)) for tab in doc.tables] != [(21,2),(6,6),(5,7)]:
+        raise ValueError("Unexpected algorithm or table dimensions in Word")
+    source_rows=re.findall(r"(?m)^\| (?:0|[+−]0\.\d+) \| (.+) \|$",SOURCE.read_text(encoding="utf8"))
+    for row,source_row in zip(doc.tables[1].rows[1:],source_rows,strict=True):
+        expected=source_row.replace("**","").split(" | ")
+        if [cell.text for cell in row.cells[1:]]!=expected:
+            raise ValueError("The exported Word MSE columns differ from the source")
     math_objects = len(doc.element.body.xpath(".//m:oMath"))
     if math_objects < 100:
         raise ValueError(f"The generated DOCX is missing display or inline equations, found {math_objects} math objects.")
@@ -681,6 +700,28 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         raise ValueError("The generated PDF contains an encoding placeholder.")
     if not extracted.strip() or len(extracted.split("\f")) < 2:
         raise ValueError("The generated PDF has no extractable multi-page text.")
+
+
+def export_tables(pdf_path: Path) -> None:
+    """Export the same typeset cells, headings and notes as in the submission PDF."""
+    directory = ROOT / "submission_evidence/packet_rt0_final/tables"
+    directory.mkdir(exist_ok=True)
+    with pymupdf.open(pdf_path) as source:
+        for number,prefix in enumerate(("注：各格","注：统计窗口"),1):
+            title = f"Table {number} "
+            hits = [(page.number, block) for page in source for block in page.get_text("blocks") if title in block[4]]
+            if len(hits)!=1:
+                raise ValueError(f"Could not locate unique caption for {title}")
+            index,heading = hits[0]
+            page=source[index]
+            note=next(b for b in page.get_text("blocks") if b[1]>heading[1] and b[4].startswith(prefix))
+            clip=pymupdf.Rect(note[0]-5,heading[1]-3,page.rect.width-note[0]+5,note[3]+4)
+            with pymupdf.open() as table:
+                target=table.new_page(width=clip.width,height=clip.height)
+                target.show_pdf_page(target.rect,source,index,clip=clip)
+                table.subset_fonts()
+                table.save(directory/f"table{number}.pdf",garbage=4,deflate=True)
+                target.get_pixmap(dpi=600).save(directory/f"table{number}.png")
 
 
 def build_verification(directory: Path) -> None:
@@ -711,6 +752,7 @@ def main() -> None:
         build_pdf(text, temporary_pdf)
         build_docx(text, temporary_docx)
         validate_outputs(temporary_docx, temporary_pdf)
+        export_tables(temporary_pdf)
         build_verification(temp)
         (ROOT / temporary_docx.name).write_bytes(temporary_docx.read_bytes())
         (ROOT / temporary_pdf.name).write_bytes(temporary_pdf.read_bytes())

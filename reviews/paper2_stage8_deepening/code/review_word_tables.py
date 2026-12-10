@@ -38,3 +38,44 @@ def style_tables(doc):
                         border.set(qn("w:sz"),"12" if side=="top" or i==len(table.rows)-1 else "6")
                     edges.append(border)
                 cell._tc.get_or_add_tcPr().append(edges)
+
+def style_submission_tables(doc):
+    """Size the algorithm and compact numerical tables in the current submission."""
+    layouts=((1.5,15.3),(2.13,2.41,2.5,2.52,3.52,3.52),(3.1,2.05,2.5,2.13,2.42,2.42,1.98))
+    for idx,(table,widths) in enumerate(zip(doc.tables,layouts,strict=True)):
+        table.autofit=False
+        for col,w in zip(table.columns,widths,strict=True):
+            col.width=Cm(w)
+            for cell in col.cells:
+                cell.width=Cm(w)
+        for i,row in enumerate(table.rows):
+            for j,cell in enumerate(row.cells):
+                pr=cell._tc.get_or_add_tcPr()
+                if (idx==1 and j>=4) or (idx==2 and i>=3):
+                    sh=OxmlElement("w:shd")
+                    sh.set(qn("w:fill"),"F2F6FA")
+                    pr.append(sh)
+                edges=OxmlElement("w:tcBorders")
+                for side in ("top","bottom","left","right"):
+                    edge=OxmlElement("w:"+side)
+                    visible=(side=="top" and i==0) or (side=="bottom" and i in (0,len(table.rows)-1))
+                    edge.set(qn("w:val"),"single" if visible else "nil")
+                    if visible:
+                        edge.set(qn("w:sz"),"12" if i==len(table.rows)-1 or side=="top" else "6")
+                    edges.append(edge)
+                pr.append(edges)
+                for p in cell.paragraphs:
+                    p.alignment=WD_ALIGN_PARAGRAPH.LEFT if idx==0 or j==0 else WD_ALIGN_PARAGRAPH.RIGHT
+                    p.paragraph_format.space_after=Pt(0)
+                    p.paragraph_format.space_before=Pt(0)
+                    if idx==0 and j==1 and i>=4:
+                        # Markdown readers discard leading whitespace in table cells.
+                        raw=p.text
+                        if raw.startswith("　"):
+                            for run in p.runs:
+                                run.text=run.text.lstrip("　")
+                                if run.text:
+                                    break
+                        level=(0,1,1,1,1,1,2,2,2,3,1,1,1,2,1,1,0)[i-4]
+                        p.paragraph_format.left_indent=Pt(9*level)
+                    p.paragraph_format.keep_with_next=i+1<len(table.rows)

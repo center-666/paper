@@ -1,4 +1,5 @@
 """Build publication tables from the verified zero-offset runs and check the figure inputs."""
+from decimal import Decimal, ROUND_HALF_UP
 import csv
 import json
 from pathlib import Path
@@ -12,13 +13,30 @@ TEMPLATE=Path(__file__).with_name("manuscript_submission_final.template.md")
 GROUPS=("normal","large_positive","large_negative","medium_positive","medium_negative")
 LABELS=("0","+0.35","−0.35","+0.25","−0.25")
 METHODS=("NOM","PC","AF","S001","S01")
-NAMES=("NOM","PC","AF","S1","S2")
+NAMES=("NOM [1]","PC [28]","AF [15]",r"SIBC ($\varepsilon=0.001$)",r"SIBC ($\varepsilon=0.01$)")
 
 
 def table(header,rows):
     def line(cells):
         return "| "+" | ".join(map(str,cells))+" |"
     return "\n".join(line(row) for row in [header,["---"]*len(header),*rows])
+
+
+def risk_summary(stats):
+    rows=[]
+    for m in METHODS[1:]:
+        attacked=[stats[g,m] for g in GROUPS[1:]]
+        n=sum(int(r["n"]) for r in attacked)
+        row={k:Decimal(100)*sum(int(r[k]) for r in attacked)/n for k in ("active","single","cumulative")}
+        healthy=stats["normal",m]
+        row["false"]=Decimal(100)*int(healthy["active"])/int(healthy["n"])
+        row["peak"]=max(float(r["peak"]) for r in attacked)
+        rows.append(row)
+    return rows
+
+
+def percent(value,places):
+    return f"{value.quantize(Decimal(1).scaleb(-places),rounding=ROUND_HALF_UP):.{places}f}%"
 
 
 def main():
@@ -36,17 +54,28 @@ def main():
             for key in ("active","single","cumulative","full"):
                 assert sum(int(v[key]) for v in batch)==int(r[key])
             assert max(float(v["peak"]) for v in batch)==float(r["peak"])
-        reductions=[format(float(r["reduction"]),".5f" if g=="normal" and m=="S01" else ".2f").replace("-","−") for m,r in zip(METHODS[1:],values[1:])]
-        rows.append([label,values[0]["n"],*[f'{float(r["mse"]):.5f}' for r in values],*reductions])
-    mse=table(["偏置 / cm","仿真次数","窗口平均 MSE / cm²","","","","","相对 NOM 降幅 / %","","",""],[["","",*NAMES,*NAMES[1:]],*rows])
+        cells=[]
+        for m,r in zip(METHODS,values):
+            reduction=100*(1-float(r["mse"])/float(values[0]["mse"]))
+            assert abs(reduction-float(r["reduction"]))<1e-11
+            change=f"{reduction:.2f}%".replace("-","−")
+            if g=="normal" and m=="S01":
+                assert 0<abs(reduction)<.001
+                change="0.00%*"
+            cell=f'{100*float(r["mse"]):.2f} ({change})'
+            if (g=="normal" and m=="S001") or (g!="normal" and m=="S01"):
+                cell=f"**{cell}**"
+            cells.append(cell)
+        rows.append([label,*cells])
+    mse=table(["偏置幅值 / cm",*NAMES],rows)
     rows=[]
-    for key,label in (("active","输出修正仿真次数"),("single","至少一次单步条件 MSE 增大"),("cumulative","累计条件 MSE 增大"),("peak","最大单步条件 MSE 增量")):
-        for i,(m,name) in enumerate(zip(METHODS[1:],NAMES[1:])):
-            values=[stats[g,m][key] for g in GROUPS]
-            if key=="peak":
-                values=[f"{float(v):.5f}" for v in values]
-            rows.append([label if i==0 else "",name,*values])
-    counts=table(["统计指标","方法","无攻击 (3000)",*[l+" cm (500)" for l in LABELS[1:]]],rows)
+    for m,name,r in zip(METHODS[1:],NAMES[1:],risk_summary(stats)):
+        cells=["×" if m=="PC" else "✓",percent(r["false"],1 if r["false"]==100 else 2),
+               *[percent(r[key],1) for key in ("active","single","cumulative")],f'{r["peak"]:.4f}']
+        if m in METHODS[-2:]:
+            cells=[f"**{v}**" if v in ("✓","0.00%","0.0%","0.0000") else v for v in cells]
+        rows.append([name,*cells])
+    counts=table(["方法","免离线整定","无攻击误补偿率","攻击启用率","攻击单步恶化率","攻击累计恶化率",r"$B_{\max}$ / cm²"],rows)
     for method,single,cumulative,peak in (("PC",174,33,.34792),("AF",1837,92,1.10004)):
         biased=[stats[g,method] for g in GROUPS[1:]]
         assert sum(int(r["single"]) for r in biased)==single
