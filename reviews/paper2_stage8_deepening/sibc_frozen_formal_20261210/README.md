@@ -22,6 +22,8 @@
 
 单独查看块数，无需重新启动试验。正式主要结果表在七个组全部齐备后才生成。
 
+取得全部数据分卷后可运行 `python restore_data.py` 校验成员指纹并恢复缺失文件。已有同名文件内容不同时，恢复程序会保留原文件并报告冲突。在仅复核归档数据的机器上，可直接运行主统计与辅助统计脚本。辅助原始试验登记的是文件字节哈希，辅助统计脚本分别检查相同文本在 LF 和 CRLF 下的合法指纹。
+
 ```powershell
 uv run --offline --python 3.15 --with numpy==2.5.5 --with scipy==1.18.1 --with python-flint==0.9.0 python -B summarize_formal.py --inventory
 ```

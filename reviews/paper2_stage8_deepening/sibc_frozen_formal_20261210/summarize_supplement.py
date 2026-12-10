@@ -13,13 +13,14 @@ PHASES=("sensitivity_development","sensitivity_confirmation","weakly_unstable","
 
 
 def main():
-    raw_hash=hashlib.sha256((HERE/"supplement_registration.json").read_bytes()).hexdigest()
+    normalized=(HERE/"supplement_registration.json").read_bytes().replace(b"\r\n",b"\n")
+    raw_hashes={hashlib.sha256(x).hexdigest() for x in (normalized,normalized.replace(b"\n",b"\r\n"))}
     groups, hashes = {}, []
     for phase in PHASES:
         for _,case,_,opts,group,gid,bias,i,seed in jobs(phase):
             path=HERE/"results"/phase/case/group/f"trial_{i:04d}.npz"
             with np.load(path,allow_pickle=False) as obj:
-                if str(obj["registration_sha256"]) != raw_hash:
+                if str(obj["registration_sha256"]) not in raw_hashes:
                     raise ValueError(f"Foreign supplemental file: {path.name}")
                 row, = json.loads(str(obj["records"]))
                 curve = obj["curves"]
