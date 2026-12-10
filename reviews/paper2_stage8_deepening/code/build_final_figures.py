@@ -1,8 +1,9 @@
-"""Render the FI submission figures at their final print size from frozen records."""
+"""Render the fixed-direction submission figures at their final print size from frozen records."""
 # /// script
 # requires-python = "==3.15.*"
 # dependencies = ["numpy==2.5.5","matplotlib==3.11.2"]
 # ///
+import json
 from pathlib import Path
 
 import matplotlib
@@ -13,9 +14,8 @@ from matplotlib.ticker import MultipleLocator
 import numpy as np
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "submission_evidence"
-BASELINES = EVIDENCE / "sibc_review/data"
-FI = EVIDENCE / "fi_final"
-OUT = FI / "figures"
+DATA = EVIDENCE / "sibc_review/data"
+OUT = EVIDENCE / "fixed_direction_final/figures"
 WIDTH = 6.10
 UPDATES = (127, 255, 383, 511)
 BLUE, GREY, RED = "#00529B", "#7F8C8D", "#C0392B"
@@ -36,7 +36,7 @@ def save(fig, stem, **kwargs):
 
 def system():
     # Use typographic points so module clearance is measurable at print size.
-    height, pad = 2.35, .14
+    height, pad = 2.69, .15
     width_pt, height_pt = (WIDTH-2*pad)*72, (height-2*pad)*72
     fig = plt.figure(figsize=(WIDTH, height), dpi=144)
     ax = fig.add_axes((pad/WIDTH, pad/height, 1-2*pad/WIDTH, 1-2*pad/height))
@@ -89,7 +89,7 @@ def system():
     label(144, 24, "（未受篡改）")
     ax.plot(197.8, 45.5, "o", color=INK, ms=2.1)
     module(201, 62, 121, "标称卡尔曼滤波器 (NOM)", "触发与未触发条件更新")
-    module(201, 5, 121, "固定幅值区间补偿器 (FI)", "方向递推与限幅补偿", "#EBF3FB", BLUE)
+    module(201, 5, 121, "固定方向区间补偿器", "SIBC · 端点投影与限幅", "#EBF3FB", BLUE)
     label(258, 47, r"历史观测信息集 $\mathcal{H}_t$")
     wire([(197.8, 76), (200.7, 76)])
     wire([(197.8, 19), (200.7, 19)])
@@ -127,8 +127,49 @@ def grid(ax):
     ax.set_axisbelow(True)
 
 
+def endpoint_bounds(record, action):
+    """Replay (4)–(6) using the archived event sequence, fixed directions and intervals."""
+    plant = json.loads((EVIDENCE.parent/"config/plants.json").read_text(encoding="utf8"))["plants"]["industrial_two_tank"]
+    A, Q, P = (np.asarray(plant[key], dtype=float) for key in ("A", "Q", "P0"))
+    R, Z = float(plant["R"][0][0]), float(plant["Z"])
+    queries = {q["t"]: q for q in json.loads((DATA/"first_queries.json").read_text(encoding="utf8"))}
+    assert tuple(queries) == UPDATES and queries[255]["accepted"] == [.025] and queries[255]["hold"]
+    response = np.empty((0,2))
+    bounds = np.zeros(len(record))
+    direction, intervals = None, None
+    for t, sent in enumerate(record["sent"]):
+        gain = P[:,0] / (P[0,0] + R + (0 if sent else 1/Z))
+        update = np.eye(2)
+        update[:,0] -= gain
+        P = A @ (update @ P) @ A.T + Q
+        P = (P+P.T)/2
+        if sent:
+            response = np.vstack((response, np.zeros(2)))
+        response = (response @ A.T) @ update.T
+        if sent:
+            response += gain
+        hold = False
+        if t in queries:
+            q = queries[t]
+            direction = np.array(q["direction"]) if q["direction"] is not None else None
+            intervals, hold = q["intervals"], q["hold"]
+        correction = np.zeros(2)
+        if intervals and not hold:
+            keys = np.array(list(intervals), dtype=int)
+            endpoints = np.array(list(intervals.values()))
+            projection = response[keys] @ direction
+            support = np.min(endpoints * projection[:,None])
+            if support > 0:
+                norm2 = direction @ direction
+                step = min(support/norm2, 1/abs(direction).sum())
+                correction = step*direction
+                bounds[t] = step*(2*support-step*norm2)
+        np.testing.assert_allclose(correction, action[t], atol=1e-14, rtol=0)
+    return bounds
+
+
 def first_run():
-    r = np.genfromtxt(FI/"first.csv", delimiter=",", names=True)
+    r = np.genfromtxt(DATA/"first.csv", delimiter=",", names=True)
     t = r["t"]
     action = np.column_stack((r["a1"], r["a2"]))
     np.testing.assert_array_equal(t, np.arange(608))
@@ -136,7 +177,8 @@ def first_run():
                                action, atol=1e-14, rtol=0)
     size = np.abs(action).sum(axis=1)
     first = int(t[np.flatnonzero(size)[0]])
-    assert np.all(r["delta_risk"] >= r["lower"]-1e-12)
+    lower = endpoint_bounds(r, action)
+    assert np.all(r["delta_risk"] >= lower-1e-12)
     assert np.all(r["delta_risk"][size > 0] > 0)
 
     fig, axes = plt.subplots(4, 1, figsize=(WIDTH, 6.20), sharex=True,
@@ -150,7 +192,7 @@ def first_run():
         nominal, corrected = r[f"eM{j}"], r[f"eR{j}"]
         ax.fill_between(t, nominal, corrected, where=t>=first, fc=BLUE, alpha=.22, lw=0, zorder=1)
         ax.plot(t, nominal, c=GREY, lw=.95, zorder=2, label="NOM")
-        ax.plot(t, corrected, c=BLUE, lw=1.35, zorder=4, label="FI")
+        ax.plot(t, corrected, c=BLUE, lw=1.35, zorder=4, label="SIBC")
         ax.axhline(0, c=GUIDE, ls=":", lw=.7)
         ax.margins(y=.08)
         ax.yaxis.set_major_locator(MultipleLocator(.25))
@@ -176,7 +218,7 @@ def first_run():
                 ha="center", fontsize=8.5, bbox=LABEL_BOX,
                 arrowprops=dict(arrowstyle="-", lw=.65, color=INK))
     ax = axes[3]
-    actual, lower = 1000*r["delta_risk"], 1000*r["lower"]
+    actual, lower = 1000*r["delta_risk"], 1000*lower
     ax.fill_between(t, 0, lower, fc=BLUE, alpha=.20, lw=0, zorder=3)
     ax.plot(t, actual, c=RED, lw=1.25, zorder=4, label="实际条件改善")
     ax.plot(t, lower, c=BLUE, lw=1.25, zorder=3, label="在线下界")
@@ -194,22 +236,20 @@ def group_means():
     fig, axes = plt.subplots(2, 1, figsize=(WIDTH, 4.70), sharex=True, sharey=True)
     fig.subplots_adjust(left=.134, right=.978, top=.895, bottom=.101, hspace=.22)
     styles = dict(NOM=dict(color=GREY, lw=1., zorder=2),
-                  FI=dict(color=BLUE, lw=1.65, marker="o", ms=3.6, markevery=45, mfc="white", mew=1.1, zorder=5),
+                  SIBC=dict(color=BLUE, lw=1.65, marker="o", ms=3.6, markevery=45, mfc="white", mew=1.1, zorder=5),
                   PC=dict(color="#D95F02", ls="--", lw=1.2, marker="s", ms=3.4, markevery=50, zorder=3),
                   AF=dict(color="#1B9E77", ls="-.", lw=1.2, marker="^", ms=3.6, markevery=(25,50), zorder=4))
     extrema = []
     for ax, case, title in zip(axes, ("large_positive","large_negative"), ("(a)  +0.35 cm","(b)  −0.35 cm")):
-        base = np.genfromtxt(BASELINES/(case+".csv"), delimiter=",", names=True)[50:562]
-        fi = np.genfromtxt(FI/(case+".csv"), delimiter=",", names=True)[50:562]
+        base = np.genfromtxt(DATA/(case+".csv"), delimiter=",", names=True)[50:562]
         t = base["t"]
         np.testing.assert_array_equal(t, np.arange(50,562))
-        np.testing.assert_array_equal(t, fi["t"])
         grid(ax)
         for key, style in styles.items():
-            values = fi["FI"] if key=="FI" else base[key]
+            values = base[key]
             ax.plot(t, values, label=key, **style)
             extrema.extend([values.min(), values.max()])
-        ax.fill_between(t, base["NOM"], fi["FI"], color=BLUE, alpha=.13, lw=0, zorder=1)
+        ax.fill_between(t, base["NOM"], base["SIBC"], color=BLUE, alpha=.13, lw=0, zorder=1)
         for when in UPDATES:
             ax.axvline(when, ls="--", lw=.75, c=GUIDE, zorder=0)
             ax.text(when, 1.018, str(when), transform=ax.get_xaxis_transform(),
@@ -235,7 +275,7 @@ def main():
                          "legend.fontsize":9, "xtick.direction":"in", "ytick.direction":"in",
                          "axes.edgecolor":"#333333", "axes.linewidth":.8, "axes.spines.top":False,
                          "axes.spines.right":False, "pdf.fonttype":42, "mathtext.fontset":"stix",
-                         "svg.hashsalt":"fi-publication"})
+                         "svg.hashsalt":"fixed-direction-publication"})
     system()
     first_run()
     group_means()

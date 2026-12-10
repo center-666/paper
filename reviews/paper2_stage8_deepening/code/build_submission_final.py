@@ -37,7 +37,7 @@ def audit_terms(text):
              "离散网格漏检","共同支配测度","勒贝格测度","渗入滤波器","径向限幅","筛选",
              "确认","验收","分布式偏置抑制 分布式偏置抑制")
     errors = [term for term in terms if term in text]
-    if errors or re.search(r"\b(?:HS|SIBC)\b",text) or "认证" in re.sub(r"间歇\s*数据\s*认证", "", text):
+    if errors or re.search(r"\b(?:HS|FI)\b",text) or "认证" in re.sub(r"间歇\s*数据\s*认证", "", text):
         raise ValueError(f"Obsolete manuscript terminology: {errors}")
 
 def validate_source(text: str) -> None:
@@ -45,9 +45,9 @@ def validate_source(text: str) -> None:
         raise ValueError("The manuscript source contains an encoding placeholder.")
 
     expected_figures = [
-        "submission_evidence/fi_final/figures/system.png",
-        "submission_evidence/fi_final/figures/errors.png",
-        "submission_evidence/fi_final/figures/means.png",
+        "submission_evidence/fixed_direction_final/figures/system.png",
+        "submission_evidence/fixed_direction_final/figures/errors.png",
+        "submission_evidence/fixed_direction_final/figures/means.png",
     ]
     figure_paths = re.findall(r"!\[\]\(([^)]+\.png)\)", text)
     if figure_paths != expected_figures:
@@ -76,6 +76,11 @@ def validate_source(text: str) -> None:
     if cited != numbers:
         raise ValueError(f"Literature citations are out of sequence: {cited}")
     audit_terms(text)
+    if any(term in text for term in ("伴随", "消融", "adjoint", "固定幅值区间传播", "1-8", "触发状 状态后验")):
+        raise ValueError("Obsolete method or malformed probability in submission")
+    steps = re.findall(r"(?m)^\| (\d+) \| \*\*", text)
+    if steps != ["1", "2", "3", "4"]:
+        raise ValueError(f"Unexpected algorithm steps: {steps}")
     required = (r"标量量测 $y_t\in\mathbb{R}$，$\boldsymbol{A}$、$\boldsymbol{B}$、$\boldsymbol{C}$",
                 r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
                 "等价于以 $c_t$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
@@ -159,7 +164,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     rule = r"\midrule " if not rows else ""
                     rows.append(left+" & "+md_to_latex(right).strip()+r"\tabularnewline "+rule)
                 j += 1
-            assert len(rows)==8
+            assert len(rows)==7
             while not lines[j].strip():
                 j += 1
             assert lines[j].startswith("注：")
@@ -656,7 +661,7 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
 
 def build_verification(directory: Path) -> None:
     from pymupdf import open as open_pdf
-    evidence = ROOT / "submission_evidence/fi_final"
+    evidence = ROOT / "submission_evidence/fixed_direction_final"
     source = (evidence/"verification.md").read_text(encoding="utf8")
     tex = directory/"verification.tex"
     tex.write_text(LATEX_PREAMBLE + md_to_latex(source) + r"\end{document}", encoding="utf8")

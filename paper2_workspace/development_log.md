@@ -216,3 +216,9 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 以 7608374a 的正式 FI 窗口统计和逐时刻曲线为输入，统一三张配图的 6.10 英寸通栏宽度与中英文字体。核对图 1 框宽与文字间距，图 2 的状态误差差值及离线改善与在线下界，图 3 的共同纵轴、原始曲线差值填色及 80% 灰度缩印。[绘图入口](../reviews/paper2_stage8_deepening/code/build_final_figures.py)
 - 统一带帽的先验、后验、条件与补偿状态估计符号，另用带 c 上标的偏差矢量表示补偿量；公式（7）与附录 A.2 同步使用预测偏移和校正量测符号。构建脚本检查旧记号、三幅图的设计宽度及 Word 内嵌宽度。[正文模板](../reviews/paper2_stage8_deepening/code/manuscript_submission_final.template.md)
 - 运行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`。PDF 与 Microsoft Word 实排均为 9 页，三幅图分别位于第 2、5、6 页。核对 600 dpi PNG、矢量 PDF、两种文档的渲染及数据表，两表数值与底稿一致。[投稿 PDF](../reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)、[Word](../reviews/paper2_stage8_deepening/manuscript_submission_final.docx)
+
+### 2026-12-10　九页固定方向区间偏置补偿定稿
+
+- 在 03840aaa 对应源工程上改回固定方向。两次成功更新之间仅正向递推单位偏置响应，以当前区间端点求补偿量。更新正文、四步算法、三图及英文摘要。[正文源](../reviews/paper2_stage8_deepening/code/manuscript_submission_final.template.md)
+- 根据五组 5000 次冻结结果重算两表，逐分量核对首例 608 步输出修正与图 2 理论下界，核对图 3 窗口均值；单线程耗时取自同版本归档记录。[核验记录](../reviews/paper2_stage8_deepening/submission_evidence/fixed_direction_final/verification.pdf)
+- 执行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`，并用 Microsoft Word 单独导出核对。投稿 PDF 与 Word 实排均为 9 页。逐页核对两种渲染，三图分别在第 2、5、6 页，图 1 顶部反馈标注完整，两表、附录和末页英文摘要均已检查。[PDF](../reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)、[Word](../reviews/paper2_stage8_deepening/manuscript_submission_final.docx)
