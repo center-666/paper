@@ -118,7 +118,7 @@ def apply_word(path):
         label="".join(t.text or "" for t in node.iter(qn("w:t")))
         if re.match(r"^\d+　",label) or label=="参考文献" or label.startswith("工业信息物理系统"):
             body_text=True
-        elif label.startswith("Fixed-Direction Safe Interval Bias Compensation"):
+        elif label.startswith(("Fixed-Direction Safe Interval Bias Compensation", "Interval Bias Compensation for")):
             body_text=False
         wide=(node.tag==qn("w:tbl") or next(node.iter(qn("w:drawing")),None) is not None
               or bool(re.match(r"^(图|表)\d",label)))
