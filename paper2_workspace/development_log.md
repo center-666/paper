@@ -185,3 +185,10 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 更新图1共享预测中心与逐时刻补偿标签，图2采用真实状态评估标签；表1标题改为估计性能改善与单步条件MSE恶化。表1、表2数据及式（1）–（13）编号经构建校验。
 - 依次运行 `uv run --script reviews/paper2_stage8_deepening/code/build_final_figures.py`、`uv run --python 3.14 python -B reviews/paper2_stage8_deepening/code/prepare_submission_final.py`、`uv run --script reviews/paper2_stage8_deepening/code/build_submission_final.py`。产物为10页PDF和DOCX。构建检查确认3幅图、2张表、13个公式编号和27条参考文献。
 - 以180 dpi渲染并目检PDF第1、2、7、8、9、10页。全文指定术语检索无残留，`git diff --check` 通过。验收记录见[终稿核验](../reviews/paper2_stage8_deepening/final_audit.md)。
+
+
+### 2026-12-10　从十页老稿修订固定方向 SIBC 导师审读稿
+
+- 独立工作树直接从 2560c6c5 分支，修订原正文生成器、绘图与 Word / PDF 排版入口。单条轨迹回放确认 t=255 接受最低档后当拍停用，t=256 在静默中首次修正两维输出。
+- 两张表按 5000 条逐轨指标复算；正负大偏置逐拍曲线各含 500 条。全窗再平均与未舍入表值最大绝对差小于 7.6e-12 cm²。计时与高精度参照排除记录采用冻结数据。详见[一页核验记录](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/verification.pdf)。
+- 从仓库根运行 uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py。PDF、Word 实排均为 8 页。逐页对照十页底稿，复核图 2、图 3 分别位于第 5、6 页，两个表注均与表体同页。PDF 使用三幅矢量图，Word 保留可编辑公式和分组表头。[复建入口](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/README.md)

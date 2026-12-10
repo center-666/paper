@@ -1,12 +1,14 @@
 # 第二篇论文工作区
 
-本机主要开发目录为 D:/wenxian/paper2。Git 远端为 center-666/paper，当前分支为 paper2-stage8-deepening-20261125。
+本机主要开发目录为 D:/wenxian/paper2。Git 远端为 center-666/paper，本次审读分支为 paper2-tenpage-sibc-review。
 
 ## 当前稿件
 
 - [当前最终中文稿](reviews/paper2_stage8_deepening/manuscript_submission_final.md)
 - [最终 Word 稿](reviews/paper2_stage8_deepening/manuscript_submission_final.docx)
 - [最终 PDF 稿](reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)
+- [本版复建与矢量图](reviews/paper2_stage8_deepening/submission_evidence/sibc_review/README.md)
+- [一页修改核验记录](reviews/paper2_stage8_deepening/submission_evidence/sibc_review/verification.pdf)
 - [历史 v12 中文稿](reviews/paper2_stage8_deepening/manuscript_submission_v12.md)
 
 ## 分类入口

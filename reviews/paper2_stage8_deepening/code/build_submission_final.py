@@ -1,6 +1,7 @@
 """Typeset the final manuscript source as PDF and editable Word."""
 # /// script
-# dependencies = ["pypandoc-binary>=1.15", "python-docx>=1.1"]
+# requires-python = "==3.15.*"
+# dependencies = ["pypandoc-binary==1.17","python-docx==1.2.0","numpy==2.5.5","scipy==1.18.1","matplotlib==3.11.2","pymupdf==1.28.2"]
 # ///
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from pypandoc import get_pandoc_path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "manuscript_submission_final.md"
 PANDOC = get_pandoc_path()
-ENGLISH_TITLE = "Constant-Bias Compensation in Stochastic Event-Triggered Remote State Estimation"
+ENGLISH_TITLE = "Constant-Bias Compensation Using Magnitude Intervals in Stochastic Event-Triggered Remote State Estimation"
 
 def md_to_latex(text: str) -> str:
     return subprocess.run([PANDOC, "-f", "markdown-implicit_figures-smart", "-t", "latex", "--wrap=none"],
@@ -32,9 +33,9 @@ def validate_source(text: str) -> None:
         raise ValueError("The manuscript source contains an encoding placeholder.")
 
     expected_figures = [
-        "submission_evidence/final_figures/architecture.png",
-        "submission_evidence/final_figures/two_tank_dynamics.png",
-        "submission_evidence/final_figures/mean_cumulative_gain.png",
+        "submission_evidence/sibc_review/figures/system.png",
+        "submission_evidence/sibc_review/figures/errors.png",
+        "submission_evidence/sibc_review/figures/means.png",
     ]
     figure_paths = re.findall(r"!\[\]\(([^)]+\.png)\)", text)
     if figure_paths != expected_figures:
@@ -49,20 +50,10 @@ def validate_source(text: str) -> None:
         raise ValueError("The final source must contain two bilingual table captions.")
     if ENGLISH_TITLE not in text:
         raise ValueError("The English title heading is missing or misspelled.")
-    if "J =" not in text or "\\mathcal W" not in text:
-        raise ValueError("The cumulative actual-improvement definition is missing.")
-    if "输出限幅未激活" not in text:
-        raise ValueError("Corollary 2 is missing the inactive-output-limit condition.")
-    for removed_term in ("FI-d", "漂移松弛", "1202", "decay_2panel"):
-        if removed_term in text:
-            raise ValueError(f"A removed bias-decay item remains in the final source: {removed_term}")
-    if re.search(r"(?m)^### 4\.3|图\s*4|Fig\.\s*4", text):
-        raise ValueError("The removed Section 4.3 or Figure 4 remains in the final source.")
-
     references = text.split("## 参考文献", 1)[1].split("## " + ENGLISH_TITLE, 1)[0]
     entries = re.findall(r"(?m)^\[(\d{1,2})\]\t(.+)$", references)
-    if len(entries) != 27:
-        raise ValueError("The final source must retain all 27 references.")
+    if len(entries) != 7:
+        raise ValueError("The final source must retain seven cited references.")
     for _, entry in entries:
         doi = re.search(r"DOI:\s*(.+)$", entry)
         if doi and any(character.isspace() for character in doi.group(1)):
@@ -87,8 +78,8 @@ def references_to_latex(references: str) -> str:
             + r"\makebox[2.2em][l]{[" + number + r"]}" + rendered
             + r"\par\end{minipage}\par\vspace{1.4pt}"
         )
-    if len(formatted) != 27:
-        raise ValueError(f"Expected 27 formatted references, found {len(formatted)}")
+    if len(formatted) != 7:
+        raise ValueError(f"Expected seven formatted references, found {len(formatted)}")
     return "\n".join(formatted)
 
 
@@ -132,26 +123,30 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     continue
                 rows.append([cell.strip() for cell in row.strip("|").split("|")])
             ncol = len(rows[0])
-            fractions = [.13,.14,.13,.20,.17,.23] if "表1" in caption else [.20,.09,.15,.15,.24,.17]
-            spec = "@{}" + "".join(
-                rf">{{\centering\arraybackslash}}p{{\dimexpr {part}\textwidth-6pt\relax}}"
-                for part in fractions) + "@{}"
+            if ncol not in (9,7):
+                raise ValueError(f"Unexpected table width {ncol}")
+            spec = r"@{\extracolsep{\fill}}" + ("lrrrrrrrr" if ncol==9 else "llrrrrr") + "@{}"
             latex_rows = []
-            for row_index, row in enumerate(rows):
-                cells = []
-                for column_index, cell in enumerate(row):
-                    rendered = r"\mbox{\rmfamily -}" if cell == "-" else md_to_latex(cell).strip()
-                    cells.append(rendered)
-                latex_rows.append(" & ".join(cells))
+            for index,row in enumerate(rows):
+                if ncol==9 and index==0:
+                    latex_rows.append(r"偏置 / cm & 轨迹数 & \multicolumn{4}{c}{窗口平均 MSE / cm²} & \multicolumn{3}{c}{相对 NOM 降幅 / \%}\\\cmidrule(lr){3-6}\cmidrule(lr){7-9}")
+                    continue
+                cells = [cell.replace("%",r"\%") for cell in row]
+                if ncol==9 and index>=2 and cells[6]!="−0.001":
+                    cells[6]+=r"\phantom{0}"
+                rule = r"\midrule " if index==(1 if ncol==9 else 0) else ""
+                if ncol==7 and index in (3,6):
+                    rule=r"\addlinespace[4pt] "
+                latex_rows.append(" & ".join(cells)+r"\tabularnewline "+rule)
             key = f"V12EXHIBIT{len(exhibits) + 1}TOKEN"
             table = (r"\begin{table*}[t]\centering"
                      + r"\captionsetup{position=top,font=footnotesize,skip=2pt,justification=centering,singlelinecheck=false}"
                      + r"\caption*{" + md_to_latex(caption).strip() + r"\par "
                      + md_to_latex(english_caption).strip() + r"}\scriptsize "
-                     + r"\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}"
+                     + r"\fontsize{9.4}{12}\selectfont\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.28}"
                      + rf"\begin{{tabular*}}{{\textwidth}}{{{spec}}}\toprule "
-                     + latex_rows[0] + r"\tabularnewline\midrule " + r"\tabularnewline ".join(latex_rows[1:])
-                     + r"\tabularnewline\bottomrule\end{tabular*}"
+                     + "".join(latex_rows)
+                     + r"\bottomrule\end{tabular*}"
                      + r"\end{table*}")
             exhibits[key] = table
             output.extend(["", key, ""])
@@ -185,7 +180,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 \renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
 \renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
 \makeatother
-\hypersetup{hidelinks,pdfauthor={},pdftitle={随机事件触发远程状态估计中的恒定偏置补偿}}
+\hypersetup{hidelinks,pdfauthor={},pdftitle={随机事件触发远程状态估计中基于幅值区间的恒定偏置补偿}}
 \setcounter{secnumdepth}{-1}
 \ctexset{section={format=\centering\heiti\fontsize{12}{16}\selectfont,beforeskip=10pt,afterskip=5pt},subsection={format=\heiti\fontsize{10.5}{14}\selectfont,beforeskip=7pt,afterskip=3pt}}
 \setstretch{1.0}\normalsize
@@ -223,36 +218,6 @@ def build_pdf(text: str, out: Path) -> None:
     english = body[english_start:]
     body = body[:reference_start]
     body, exhibits = parse_exhibits(body)
-    # Show the system diagram after introducing the correction and before the risk derivation.
-    architecture_key = next(key for key, value in exhibits.items() if "architecture.pdf" in value)
-    body = body.replace(f"\n{architecture_key}\n", "\n", 1)
-    body = body.replace("\n给定真参数 ", f"\n{architecture_key}\n\n给定真参数 ", 1)
-    dynamics_key = next(key for key, value in exhibits.items() if "two_tank_dynamics.pdf" in value)
-    # Introduce the panels before the plot and report the observed response after it.
-    body = re.sub(
-        rf"(图2展示[^\n]+?)(第511拍[^\n]+)\n+{dynamics_key}\n+",
-        lambda match: f"{match[1]}\n\n{dynamics_key}\n\n{match[2]}\n\n",
-        body,
-        count=1,
-    )
-    algorithm = re.search(
-        r"(?ms)^(在同一方向认证与输出限幅框架下[^\n]+)\n\n(\*\*算法1[^\n]+)\n(.*?^\*\*输出\*\*[^\n]*)",
-        body,
-    )
-    if algorithm:
-        explanation, title, details = algorithm.groups()
-        frame = r"\par\noindent\begin{minipage}{\linewidth}"
-        frame += md_to_latex(explanation).strip() + r"\par\smallskip\small\noindent\hrule\smallskip "
-        frame += md_to_latex(title.rstrip(chr(92))).strip() + r"\par\smallskip\hrule\smallskip "
-        frame += md_to_latex(details).strip() + r"\par\smallskip\hrule\end{minipage}\par\smallskip"
-        body = body[:algorithm.start()] + "V12ALGORITHMTOKEN" + body[algorithm.end():]
-        exhibits["V12ALGORITHMTOKEN"] = frame
-    coverage_note = re.search(r"(?m)^引理2给出预设更新时刻集合上的同时覆盖性[^\n]+", body)
-    if coverage_note:
-        body = body[:coverage_note.start()] + "COVERAGENOTETOKEN" + body[coverage_note.end():]
-        exhibits["COVERAGENOTETOKEN"] = (
-            r"\begin{samepage}" + md_to_latex(coverage_note[0]).strip() + r"\par\end{samepage}"
-        )
     intro, chapters = body.split("## 1　", 1)
     latex_body = md_to_latex(intro) + md_to_latex("## 1　" + chapters)
     for key, value in exhibits.items():
@@ -307,15 +272,6 @@ def set_font(style, east: str, size: float) -> None:
 
 
 def build_docx(text: str, output: Path) -> None:
-    # Place Figure 1 next to the output model so it can fit before the risk derivation.
-    architecture = re.search(
-        r"(?ms)^!\[\]\([^\n]+/architecture\.png\)[^\n]*\n\n.*?^注：[^\n]+",
-        text,
-    )
-    if architecture:
-        text = text[:architecture.start()] + text[architecture.end():]
-        text = text.replace("\n给定真参数 ", f"\n{architecture[0]}\n\n给定真参数 ", 1)
-
     def word_gathered(match: re.Match[str]) -> str:
         inner = re.sub(
             r"\\begin\{(bmatrix|cases)\}.*?\\end\{\1\}|&",
@@ -366,7 +322,7 @@ def build_docx(text: str, output: Path) -> None:
             paragraph.paragraph_format.keep_together = True
             paragraph.paragraph_format.line_spacing = Pt(11)
         doc.core_properties.author = ""
-        doc.core_properties.title = "随机事件触发远程状态估计中的恒定偏置补偿"
+        doc.core_properties.title = "随机事件触发远程状态估计中基于幅值区间的恒定偏置补偿"
         sec = doc.sections[0]
         sec.page_width, sec.page_height = Cm(21), Cm(29.7)
         sec.left_margin = sec.right_margin = Cm(1.8)
@@ -421,6 +377,9 @@ def build_docx(text: str, output: Path) -> None:
                         para.paragraph_format.keep_with_next = row_number + 1 < len(table.rows)
                         for run in para.runs:
                             run.font.size = Pt(8.5)
+
+        from review_word_tables import style_tables
+        style_tables(doc)
 
         # Put full-width figures and tables in continuous one-column sections.
         body = doc.element.body
@@ -597,7 +556,7 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         label for label in doc.element.body.xpath(".//m:oMathPara//m:t/text()")
         if re.fullmatch(r"\(\d+\)", label)
     ]
-    if display_labels != [f"({number})" for number in range(1, 14)]:
+    if display_labels != [f"({number})" for number in range(1, 9)]:
         raise ValueError(f"The generated DOCX has incorrect equation labels: {display_labels}")
 
     extracted = subprocess.run(
@@ -612,7 +571,25 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         raise ValueError("The generated PDF has no extractable multi-page text.")
 
 
+def build_verification(directory: Path) -> None:
+    from pymupdf import open as open_pdf
+    evidence = ROOT / "submission_evidence/sibc_review"
+    source = (evidence/"verification.md").read_text(encoding="utf8")
+    tex = directory/"verification.tex"
+    tex.write_text(LATEX_PREAMBLE + md_to_latex(source) + r"\end{document}", encoding="utf8")
+    subprocess.run(["xelatex","--disable-installer","-halt-on-error","-interaction=batchmode",tex.name],
+                   cwd=directory,check=True,stdout=subprocess.DEVNULL)
+    with open_pdf(tex.with_suffix(".pdf")) as note:
+        if len(note)!=1:
+            raise ValueError("Verification record must fit one page.")
+    (evidence/"verification.pdf").write_bytes(tex.with_suffix(".pdf").read_bytes())
+
+
 def main() -> None:
+    import build_final_figures
+    import prepare_submission_final
+    prepare_submission_final.main()
+    build_final_figures.main()
     text = SOURCE.read_text(encoding="utf8")
     validate_source(text)
     with TemporaryDirectory(prefix="paper2-final-build-") as temp_name:
@@ -622,6 +599,7 @@ def main() -> None:
         build_pdf(text, temporary_pdf)
         build_docx(text, temporary_docx)
         validate_outputs(temporary_docx, temporary_pdf)
+        build_verification(temp)
         (ROOT / temporary_docx.name).write_bytes(temporary_docx.read_bytes())
         (ROOT / temporary_pdf.name).write_bytes(temporary_pdf.read_bytes())
 

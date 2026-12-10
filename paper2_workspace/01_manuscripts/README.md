@@ -2,17 +2,17 @@
 
 ## 当前阅读版本
 
-当前阅读入口为基于6,000条攻击轨迹扩展数据重建的最终稿。FI在线计时扩展尚未完成，暂不作为最终稿的时间结论。最终稿的数据来源、注册表和代码映射见复现包。
+本分支导师审读稿从十页老稿修订。正文采用固定方向 SIBC，实验按逐轨数据重建。
 
 - [最终中文 Markdown 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_final.md)
 - [最终 Word 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_final.docx)
 - [最终排版 PDF](../../reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)
 - [历史 v12 Markdown 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.md)
-- [最终稿审计](../../reviews/paper2_stage8_deepening/final_audit.md)
+- [最终稿审计](../../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/verification.pdf)
 
 ## 构建入口
 
-- [最终稿准备与大样本统计接入](../../reviews/paper2_stage8_deepening/code/prepare_submission_final.py)
+- [本版正文准备与配对统计](../../reviews/paper2_stage8_deepening/code/prepare_submission_final.py)
 - [最终稿图件构建](../../reviews/paper2_stage8_deepening/code/build_final_figures.py)
 - [最终稿DOCX/PDF构建](../../reviews/paper2_stage8_deepening/code/build_submission_final.py)
 - [历史v12构建脚本](../../reviews/paper2_stage8_deepening/code/build_submission_v12.py)
