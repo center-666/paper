@@ -36,6 +36,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Figure build failed" }
     & uv run --offline --python 3.15 --with pypandoc-binary==1.17 --with python-docx==1.2.0 python -B render_manuscript.py
     if ($LASTEXITCODE -ne 0) { throw "Document build failed" }
+    & uv run --offline --python 3.15 --with pymupdf==1.28.2 python -B audit_figure_bounds.py manuscript submission
+    if ($LASTEXITCODE -ne 0) { throw "Figure boundary audit failed" }
 } finally {
     Pop-Location
 }

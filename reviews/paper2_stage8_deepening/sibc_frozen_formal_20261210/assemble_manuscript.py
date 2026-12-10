@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from statistics import mean
 import numpy as np
+from previous_version import revised_body, previous_references
 
 HERE=Path(__file__).resolve().parent
 NAMES={"normal":"正常","large_positive":"大正","large_negative":"大负","medium_positive":"中正",
@@ -70,11 +71,8 @@ def main():
         f"SIBC activated in {health} of {normal_n} healthy trials and {weak} of 400 weak-bias trials. The 95th percentile of full test-step time was {p95} s.")
     sections=["# 可信随机事件触发远程状态估计中的固定方向安全区间偏置补偿",
               "**摘要**　"+zh,"**关键词**　远程状态估计；随机事件触发；持续偏置；条件均方误差；区间补偿",
-              (HERE/"manuscript_theory.md").read_text(encoding="utf8").rstrip(),
-              "双容系统采样周期为1 s，状态为工作点附近的液位偏差（cm）。"
-              "系统矩阵为 $A=[[0.94,0.08],[0.03,0.91]]$，$B=[[0.06,0.01],[0.02,0.05]]$，"
-              "$C=[1,0]$，$Q=0.0025I$，$P_0=0.25I$，$m_0=0$，$R=0.02$，$Z=2$，$W=I$。"
-              "泵输入每60拍在两档之间切换，首分量为0.15或0.08，次分量恒为0.05。偏置幅值为±0.35、±0.25和±0.032 cm。",
+              "**中图分类号：** TP273　　　　　　　　**文献标志码：** A",revised_body(),
+              "采样周期为1 s，初始状态均值为零。大、中、弱三档载荷偏置分别取±0.35、±0.25和±0.032 cm。",
               "表1　全部轨迹的窗口平均MSE（cm²）　Table 1　Window MSE across all trajectories",
               table(["工况","样本数",*METHODS],[[NAMES[c],diag[c]["n"],*[fmt(method[c,m]["mean_window_MSE"]) for m in METHODS]] for c in NAMES]),
               "表2　固定方向补偿的激活与条件风险　Table 2　Activation and conditional risk of SIBC",
@@ -86,9 +84,9 @@ def main():
               f"在5400×512个评价拍中，SIBC相对真参数后验的条件退化达到容差的有{risk_steps}拍。"
               "有限样本中的遗漏率与退化率用于诊断；时间一致保证来自固定模型下的覆盖定理。"
               "统计附表列出逐工况配对区间、两类退化的不同分母及发送率。",
-              "![图1　预登记大正偏置轨迹的真实液位与估计值。Fig. 1　True and estimated tank levels on the prespecified trajectory.](figures/representative.png)",
-              "![图2　大正与大负偏置的逐拍蒙特卡洛MSE。Fig. 2　Monte Carlo MSE for large positive and negative biases.](figures/mc_mse.png)",
-              "### 5.1　同历史事件似然消融与敏感性",
+              "![图2　预登记大正偏置轨迹的真实液位与估计值。Fig. 2　True and estimated tank levels on the prespecified trajectory.](figures/representative.png)",
+              "![图3　大正与大负偏置的逐拍蒙特卡洛MSE。Fig. 3　Monte Carlo MSE for large positive and negative biases.](figures/mc_mse.png)",
+              "### 4.3　同历史事件似然消融与敏感性",
               "消融保持同一公开历史和点方向提议，改变的是参数检验的似然因子及其适用的数值包络。配对差定义为发送条件消融减完整SIBC的窗口MSE。正值表示完整联合信息对应较低窗口MSE。",
               table(["组","独立配对数","MSE差","95%下限","95%上限"],[[NAMES[r["group"]],r["n"],fmt(r["conditional_only_minus_full_window_MSE"]),fmt(r["paired_low"]),fmt(r["paired_high"])] for r in ablation]),
               "表3　单因素敏感性确认，大正偏置组　Table 3　Single-factor sensitivity in the large positive-bias stratum",
@@ -97,26 +95,20 @@ def main():
                      for r in supp if r["phase"]=="sensitivity_confirmation" and r["group"]=="large_positive" and r["method"]=="SIBC"]),
               "弱不稳定系统仅将 $A$ 换成 $[[1.02,0.10],[0,0.97]]$，其余输入和噪声沿用主算例。"
               "两类系统不能仅凭跨系统均值差把性能变化归因于谱半径。完整附表保留各档正常及负偏置结果。",
-              "### 5.2　计算成本与适用范围",
+              "### 4.4　计算成本与适用范围",
               table(["完整在线路径","观测数","均值/s","P95/s","最大/s"],[[label,timing[k]["n"],fmt(timing[k]["mean_s"],".5f"),
                      fmt(timing[k]["p95_s"],".5f"),fmt(timing[k]["max_s"],".5f")] for k,label in
                      (("ordinary_step","普通拍"),("test_step","检验拍"),("all_steps","全部拍"),("trajectory_online_time","608拍轨迹"))]),
               f"参数检验步P95为{p95} s，实测最大值为{query_max} s，双容采样周期为1 s。"
               "计时覆盖在线保护入口；独立仿真生成、绘图和离线条件风险评分不进入单拍计时。"
               "高分位耗时和实测最大值均属于本机有限回放，尚不能给出硬实时最坏时延保证。",
-              "## 6　结论",
+              "## 5　结束语",
               f"可信事件历史将未知起点、双侧幅值及状态偏差联系起来。固定方向端点约束使接收端能在允许拒绝补偿的前提下约束条件MSE。"
               f"两组大偏置的风险受限输出与点规则体现了误补偿控制、恢复幅度和首次等待的权衡；弱档激活{weak}/400，"
               "该结果界定了本次仿真的小幅偏置辨识能力。模型失配、起点后的幅值变化、真实静默不可辨识及载荷量化均需新的观测核或覆盖证明。",
+              previous_references(),
               "## Fixed-Direction Safe Interval Bias Compensation for Stochastic Event-Triggered Remote Estimation",
-              "**Abstract**　"+en,"**Keywords**　remote estimation; stochastic event triggering; persistent bias; conditional mean-square error; interval compensation",
-              "## 参考文献",
-              "[1] HAN D, MO Y, WU J, et al. Stochastic event-triggered sensor schedule for remote state estimation. IEEE Transactions on Automatic Control, 2015, 60(10), 2661–2675. DOI 10.1109/TAC.2015.2406975.",
-              "[2] SHANG J, YU H, CHEN T. Worst-case stealthy attacks on stochastic event-based state estimation. IEEE Transactions on Automatic Control, 2022, 67(4), 2052–2059. DOI 10.1109/TAC.2021.3071948.",
-              "[3] FRIEDLAND B. Treatment of bias in recursive filtering. IEEE Transactions on Automatic Control, 1969, 14(4), 359–367. DOI 10.1109/TAC.1969.1099223.",
-              "[4] LI M, HU Y, GUO J. State estimation for linear discrete-time systems with binary-valued quantized innovations against data tampering attacks. Journal of the Franklin Institute, 2024, 361(8), 106817. DOI 10.1016/j.jfranklin.2024.106817.",
-              "[5] CHEN K, SONG H, SHI P, et al. Probability-guaranteed distributed set-membership secure fusion estimation against nonlinear hybrid attacks. IEEE Transactions on Automation Science and Engineering, 2025, 22, 5539–5550. DOI 10.1109/TASE.2024.3424190.",
-              "[6] HOWARD S R, RAMDAS A, MCAULIFFE J, et al. Time-uniform, nonparametric, nonasymptotic confidence sequences. The Annals of Statistics, 2021, 49(2), 1055–1080. DOI 10.1214/20-AOS1991."]
+              "**Abstract**　"+en,"**Keywords**　remote estimation; stochastic event triggering; persistent bias; conditional mean-square error; interval compensation"]
     directory=HERE/"manuscript"
     directory.mkdir(exist_ok=True)
     (directory/"submission.md").write_text("\n\n".join(sections)+"\n",encoding="utf8")

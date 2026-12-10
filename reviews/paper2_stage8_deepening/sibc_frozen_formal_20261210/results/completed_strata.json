@@ -167,6 +167,89 @@
           "episodes_negative_cumulative_conditional": 0
         }
       }
+    },
+    "large_negative": {
+      "n": 500,
+      "methods": {
+        "NOM": {
+          "MSE": 0.059597698536765636,
+          "gain_percent_relative_to_NOM": 0.0,
+          "method_minus_SIBC_MSE_paired_mean_low_high": [
+            0.004293112995383385,
+            0.003895078089829325,
+            0.004691147900937445
+          ],
+          "window_active_episodes": 0,
+          "wait_median_among_active": null,
+          "episodes_any_negative_conditional_step": 0,
+          "episodes_negative_cumulative_conditional": 0
+        },
+        "PC-0": {
+          "MSE": 0.04280925865315267,
+          "gain_percent_relative_to_NOM": 28.169611068548612,
+          "method_minus_SIBC_MSE_paired_mean_low_high": [
+            -0.012495326888229578,
+            -0.01347730595677807,
+            -0.011513347819681085
+          ],
+          "window_active_episodes": 500,
+          "wait_median_among_active": 77.0,
+          "episodes_any_negative_conditional_step": 86,
+          "episodes_negative_cumulative_conditional": 33
+        },
+        "PC-window": {
+          "MSE": 0.044753000940942755,
+          "gain_percent_relative_to_NOM": 24.908172564189268,
+          "method_minus_SIBC_MSE_paired_mean_low_high": [
+            -0.010551584600439503,
+            -0.011385813967159607,
+            -0.009717355233719398
+          ],
+          "window_active_episodes": 497,
+          "wait_median_among_active": 205.0,
+          "episodes_any_negative_conditional_step": 24,
+          "episodes_negative_cumulative_conditional": 18
+        },
+        "Augmented": {
+          "MSE": 0.04389922739559372,
+          "gain_percent_relative_to_NOM": 26.340733831336742,
+          "method_minus_SIBC_MSE_paired_mean_low_high": [
+            -0.011405358145788523,
+            -0.012976762628137633,
+            -0.009833953663439412
+          ],
+          "window_active_episodes": 500,
+          "wait_median_among_active": 0.0,
+          "episodes_any_negative_conditional_step": 464,
+          "episodes_negative_cumulative_conditional": 30
+        },
+        "SIBC": {
+          "MSE": 0.05530458554138225,
+          "gain_percent_relative_to_NOM": 7.2034878875985076,
+          "method_minus_SIBC_MSE_paired_mean_low_high": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "window_active_episodes": 383,
+          "wait_median_among_active": 334.0,
+          "episodes_any_negative_conditional_step": 0,
+          "episodes_negative_cumulative_conditional": 0
+        },
+        "Oracle": {
+          "MSE": 0.035958443114548086,
+          "gain_percent_relative_to_NOM": 39.66471189761557,
+          "method_minus_SIBC_MSE_paired_mean_low_high": [
+            -0.019346142426834155,
+            -0.020138719969467745,
+            -0.018553564884200565
+          ],
+          "window_active_episodes": 500,
+          "wait_median_among_active": 15.0,
+          "episodes_any_negative_conditional_step": 0,
+          "episodes_negative_cumulative_conditional": 0
+        }
+      }
     }
   }
 }

@@ -36,3 +36,12 @@ uv run --offline --python 3.15 --with numpy==2.5.5 --with scipy==1.18.1 --with p
 - `results/timing_main` 与 `results/timing_bisection` 的计时来自完整外层单步调用。并行仿真中记录的诊断时间不能用于论证实时性。绑核和单线程限制能控制本程序的执行位置，操作系统仍可能在该处理器上调度其他任务。
 - `results/typesetting_check` 是独立理论排样校样。最终投稿源稿及其图表、DOCX、PDF、逐页渲染在 `manuscript` 中生成。正式摘要依赖完整主试验、辅助试验、动作审计和计时结果。
 - Zotero及出版社许可全文仅归档于本机。公开分支提供DOI、文件指纹、原文页码和公式级核查记录。
+
+## 双栏审读稿
+
+[PDF](manuscript_review/revision.pdf) 和 [可编辑 Word](manuscript_review/revision.docx) 汇入正常与正负大偏置三个已复核工况。正文及证明使用欧氏平方误差。稿件采用上一版双栏布局，三幅图通栏。[尺寸与核查记录](REVISION_LAYOUT_AUDIT.md)
+
+```powershell
+uv run --offline --python 3.15 --with pypandoc-binary==1.17 --with python-docx==1.2.0 python -B build_review_copy.py
+uv run --offline --python 3.15 --with pymupdf==1.28.2 python -B audit_figure_bounds.py manuscript_review revision
+```

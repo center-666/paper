@@ -1,6 +1,7 @@
 """Generate manuscript exhibits from validated frozen trajectories."""
 from pathlib import Path
 import csv
+import argparse
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -13,11 +14,11 @@ STYLES=("-","--","-.",":","-","--")
 COLORS=("#555555","#939393","#267292","#9c4f48","#111111","#677041")
 
 
-def make():
+def make(review=False):
     font_manager.findfont("Microsoft YaHei",fallback_to_default=False)
     plt.rcParams.update({"font.family":["Microsoft YaHei"],"axes.unicode_minus":False,
                          "font.size":9,"savefig.bbox":"tight","pdf.fonttype":42})
-    out=HERE/"manuscript/figures"
+    out=HERE/("manuscript_review" if review else "manuscript")/"figures"
     out.mkdir(parents=True,exist_ok=True)
     with np.load(HERE/"results/representative.npz",allow_pickle=False) as obj:
         truth,estimated,events=obj["states"],obj["estimates"],obj["events"]
@@ -34,8 +35,17 @@ def make():
     for ext in ("png","pdf"):
         fig.savefig(out/f"representative.{ext}",dpi=320)
     plt.close(fig)
-    with (HERE/"results/tables/mean_mse_curves.csv").open(encoding="utf8",newline="") as stream:
-        curves=list(csv.DictReader(stream))
+    if review:
+        from summarize_formal import read_group
+        from register_formal import digest,verify
+        verify()
+        curves=[]
+        for case,gid,bias in (("large_positive",1,.35),("large_negative",2,-.35)):
+            _,avg,_=read_group(case,gid,bias,500,digest(HERE/"registration.json"))
+            curves.extend({"group":case,**dict(zip(METHODS,step))} for step in avg)
+    else:
+        with (HERE/"results/tables/mean_mse_curves.csv").open(encoding="utf8",newline="") as stream:
+            curves=list(csv.DictReader(stream))
     fig,axes=plt.subplots(2,1,figsize=(7.0,4.4),sharex=True,layout="constrained")
     for ax,case,label in zip(axes,("large_positive","large_negative"),("大正偏置","大负偏置")):
         rows=[r for r in curves if r["group"]==case]
@@ -53,4 +63,6 @@ def make():
 
 
 if __name__=="__main__":
-    make()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--review",action="store_true")
+    make(parser.parse_args().review)

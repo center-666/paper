@@ -1,14 +1,32 @@
 \documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexart}
-\usepackage[margin=23mm]{geometry}
-\usepackage{amsmath,amssymb,longtable,booktabs,array,graphicx,hyperref}
+\usepackage[textwidth=6.3in,top=20mm,bottom=20mm,columnsep=10mm]{geometry}
+\usepackage{amsmath,amssymb,longtable,booktabs,array,graphicx,hyperref,multicol,float,caption,calc}
+\urlstyle{same}
 \newcounter{none}
 \setmainfont{Times New Roman}
 \setCJKmainfont{SimSun}[BoldFont=SimHei]
+\xeCJKsetup{PunctStyle=plain}
+\makeatletter
+\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{14.75bp}}
+\renewcommand\small{\@setfontsize\small{9bp}{12bp}}
+\makeatother
+\makeatletter
+\def\ps@paper{\def\@oddhead{\hfil\thepage}\let\@evenhead\@oddhead\def\@oddfoot{}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{paper}
+\setlength{\columnsep}{10mm}\setlength{\multicolsep}{5pt}
+\setlength{\premulticols}{140pt}\setlength{\postmulticols}{0pt}
+\allowdisplaybreaks[2]
+\setlength{\parindent}{2em}\setlength{\parskip}{1pt plus .2pt}
+\raggedbottom\raggedcolumns\tolerance=2600
+\ctexset{subsection={format=\centering\heiti\fontsize{12}{16}\selectfont,beforeskip=8pt,afterskip=4pt},subsubsection={format=\heiti\fontsize{10.5}{14}\selectfont,beforeskip=5pt,afterskip=2pt}}
+\floatplacement{figure}{H}\captionsetup{font=small,labelformat=empty}
 \hypersetup{hidelinks}
 \setcounter{secnumdepth}{0}
 \setlength{\emergencystretch}{3em}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
-\providecommand{\pandocbounded}[1]{\resizebox{\linewidth}{!}{#1}}
+\providecommand{\pandocbounded}[1]{\vbox{\kern3pt\hbox to \linewidth{\hfil\resizebox{0.96\linewidth}{!}{#1}\hfil}}}
 \begin{document}
+\normalsize
 $body$
 \end{document}
