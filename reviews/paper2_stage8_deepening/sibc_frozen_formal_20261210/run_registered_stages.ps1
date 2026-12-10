@@ -18,11 +18,13 @@ try {
         Invoke-Trial @("supplement_experiments.py",$phase,"--workers","$Workers")
     }
     Invoke-Trial @("summarize_supplement.py")
+    Invoke-Trial @("acceptance_report.py")
     Invoke-Trial @("assemble_manuscript.py")
     & uv run --offline --python 3.15 --with matplotlib==3.11.2 --with numpy==2.5.5 python -B make_figures.py
     if ($LASTEXITCODE -ne 0) { throw "Figure build failed" }
     & uv run --offline --python 3.15 --with pypandoc-binary==1.17 --with python-docx==1.2.0 python -B render_manuscript.py
     if ($LASTEXITCODE -ne 0) { throw "Document build failed" }
+    Invoke-Trial @("archive_data.py")
 } finally {
     Pop-Location
 }
