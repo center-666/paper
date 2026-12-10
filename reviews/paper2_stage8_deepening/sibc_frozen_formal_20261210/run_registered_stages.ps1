@@ -11,8 +11,15 @@ try {
     Invoke-Trial @("summarize_formal.py")
     Invoke-Trial @("audit_actions.py","--workers","$Workers")
     Invoke-Trial @("supplement_experiments.py","event_ablation","--workers","$Workers")
+    $timingDir = Join-Path $PSScriptRoot 'results/timing_main'
+    [void][IO.Directory]::CreateDirectory($timingDir)
+    $platform = Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors
+    $loadBefore = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $_.PercentProcessorTime -gt 0 -and $_.Name -notin @('_Total','Idle') } | Select-Object Name,PercentProcessorTime
+    [pscustomobject]@{cpu=$platform; observed_before=$loadBefore; start_utc=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $timingDir 'platform_before.json') -Encoding UTF8
     Invoke-Trial @("online_timing.py","bisection")
     Invoke-Trial @("online_timing.py","main")
+    $loadAfter = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $_.PercentProcessorTime -gt 0 -and $_.Name -notin @('_Total','Idle') } | Select-Object Name,PercentProcessorTime
+    [pscustomobject]@{observed_after=$loadAfter; end_utc=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $timingDir 'platform_after.json') -Encoding UTF8
     Invoke-Trial @("memory_profile.py")
     foreach ($phase in @("sensitivity_development","sensitivity_confirmation","weakly_unstable")) {
         Invoke-Trial @("supplement_experiments.py",$phase,"--workers","$Workers")
