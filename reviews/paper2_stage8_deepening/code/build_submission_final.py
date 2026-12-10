@@ -29,7 +29,7 @@ def md_to_latex(text: str) -> str:
 
 
 def audit_terms(text):
-    terms = ("共享预测中心","共享中心","静默","可行见证","外包","过冲","响应延迟","图4","真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","参数集",
+    terms = ("共享预测中心","共享中心","静默","可行见证","外包","过冲","响应延迟","图4","真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","预设更新时刻","0.234 ms","0.01163","单线程","单进程","第 95 百分位","未舍入","索引从零计",
              "判决","算例","工况","拍","轨迹","载荷","事件位","分支","得分","标定","校准","恶化","退化",
              "名义估计器","原始监视器","健康","发布","审读版","可信","单位幅值响应","单位响应",
              "攻击起点","幅值范围","幅值盒","支撑下界","非正支撑","时间一致置信序列","联合置信",
@@ -45,9 +45,9 @@ def validate_source(text: str) -> None:
         raise ValueError("The manuscript source contains an encoding placeholder.")
 
     expected_figures = [
-        "submission_evidence/fixed_direction_final/figures/system.png",
-        "submission_evidence/fixed_direction_final/figures/errors.png",
-        "submission_evidence/fixed_direction_final/figures/means.png",
+        "submission_evidence/packet_rt0_final/figures/system.png",
+        "submission_evidence/packet_rt0_final/figures/errors.png",
+        "submission_evidence/packet_rt0_final/figures/means.png",
     ]
     figure_paths = re.findall(r"!\[\]\(([^)]+\.png)\)", text)
     if figure_paths != expected_figures:
@@ -83,12 +83,12 @@ def validate_source(text: str) -> None:
         raise ValueError(f"Unexpected algorithm steps: {steps}")
     required = (r"标量量测 $y_t\in\mathbb{R}$，$\boldsymbol{A}$、$\boldsymbol{B}$、$\boldsymbol{C}$",
                 r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
-                "等价于以 $c_t$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
+                r"等价于以 $\hat y_t^-$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
                 r"以至少 $1-\varepsilon$ 的概率","偏置为 $+0.35",
                 "相邻零点之间的对数似然严格凹",r"$\ell_1$-bounded")
     required += (r"\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}",
                  r"\hat{\boldsymbol{x}}_t^{\theta,-}", r"J_t(\hat{\boldsymbol{x}}_t)",
-                 r"\nu_{\theta,s}", r"\tilde{z}_{\theta,s}", r"\mathcal{T}_{\mathrm{u}}", r"\delta_{\max}")
+                 r"\nu_{\theta,s}", r"\tilde y_{\theta,s}", r"\mathcal{T}_{\mathrm{u}}", r"\delta_{\max}")
     if len(re.findall(r'!\[\]\(.+?\)\{width="6\.10in"\}', text)) != 3:
         raise ValueError("Submission figures must all use their designed 6.10-inch width")
     legacy = r"\\boldsymbol\s*(?:\{(?:m|a|\\mu)\}|[ma](?=_))|R_t\(|(?<![A-Za-z])a_\{\\max\}|(?<![A-Za-z])(?:e|v)_\{\\theta,|\\mathcal\s*(?:\{T\}|T)_q"
@@ -190,29 +190,27 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     continue
                 rows.append([cell.strip() for cell in row.strip("|").split("|")])
             ncol = len(rows[0])
-            if ncol not in (9,7):
+            if ncol not in (11,7):
                 raise ValueError(f"Unexpected table width {ncol}")
-            spec = r"@{\extracolsep{\fill}}" + ("lrrrrrrrr" if ncol==9 else "llrrrrr") + "@{}"
+            spec = r"@{\extracolsep{\fill}}" + ("lrrrrrrrrrr" if ncol==11 else "llrrrrr") + "@{}"
             latex_rows = []
             for index,row in enumerate(rows):
-                if ncol==9 and index==0:
-                    latex_rows.append(r"偏置 / cm & 仿真次数 & \multicolumn{4}{c}{窗口平均 MSE / cm²} & \multicolumn{3}{c}{相对 NOM 降幅 / \%}\\\cmidrule(lr){3-6}\cmidrule(lr){7-9}")
+                if ncol==11 and index==0:
+                    latex_rows.append(r"偏置 / cm & 仿真次数 & \multicolumn{5}{c}{窗口平均 MSE / cm²} & \multicolumn{4}{c}{相对 NOM 降幅 / \%}\\\cmidrule(lr){3-7}\cmidrule(lr){8-11}")
                     continue
                 cells = [cell.replace("%",r"\%") for cell in row]
-                if ncol==9 and index>=2 and cells[6]!="−0.001":
-                    cells[6]+=r"\phantom{0}"
                 if ncol==7 and index==0:
                     cells[2:] = [r"\shortstack{"+cell.split(" (")[0]+r"\\("+cell.split(" (")[1]+"}" for cell in cells[2:]]
-                rule = r"\midrule " if index==(1 if ncol==9 else 0) else ""
-                if ncol==7 and index in (3,6):
-                    rule=r"\addlinespace[4pt] "
+                rule = r"\midrule " if index==(1 if ncol==11 else 0) else ""
+                if ncol==7 and index in (4,8,12):
+                    rule=r"\addlinespace[2pt] "
                 latex_rows.append(" & ".join(cells)+r"\tabularnewline "+rule)
             key = f"V12EXHIBIT{len(exhibits) + 1}TOKEN"
             table = (r"\begin{table*}[t]\centering"
                      + r"\captionsetup{position=top,font=footnotesize,skip=2pt,justification=centering,singlelinecheck=false}"
                      + r"\caption*{" + md_to_latex(caption).strip() + r"\par "
                      + md_to_latex(english_caption).strip() + r"}\scriptsize "
-                     + r"\fontsize{9.4}{12}\selectfont\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.28}"
+                     + r"\fontsize{9.1}{10.8}\selectfont\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.04}"
                      + rf"\begin{{tabular*}}{{\textwidth}}{{{spec}}}\toprule "
                      + "".join(latex_rows)
                      + r"\bottomrule\end{tabular*}"
@@ -661,7 +659,7 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
 
 def build_verification(directory: Path) -> None:
     from pymupdf import open as open_pdf
-    evidence = ROOT / "submission_evidence/fixed_direction_final"
+    evidence = ROOT / "submission_evidence/packet_rt0_final"
     source = (evidence/"verification.md").read_text(encoding="utf8")
     tex = directory/"verification.tex"
     tex.write_text(LATEX_PREAMBLE + md_to_latex(source) + r"\end{document}", encoding="utf8")

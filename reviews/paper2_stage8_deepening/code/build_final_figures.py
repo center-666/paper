@@ -3,7 +3,6 @@
 # requires-python = "==3.15.*"
 # dependencies = ["numpy==2.5.5","matplotlib==3.11.2"]
 # ///
-import json
 from pathlib import Path
 
 import matplotlib
@@ -14,10 +13,9 @@ from matplotlib.ticker import MultipleLocator
 import numpy as np
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "submission_evidence"
-DATA = EVIDENCE / "sibc_review/data"
-OUT = EVIDENCE / "fixed_direction_final/figures"
+DATA = EVIDENCE / "packet_rt0_final"
+OUT = DATA / "figures"
 WIDTH = 6.10
-UPDATES = (127, 255, 383, 511)
 BLUE, GREY, RED = "#00529B", "#7F8C8D", "#C0392B"
 INK, GUIDE = "#475569", "#94A3B8"
 LABEL_BOX = dict(fc="white", ec="none", alpha=.85, pad=1.2)
@@ -36,7 +34,7 @@ def save(fig, stem, **kwargs):
 
 def system():
     # Use typographic points so module clearance is measurable at print size.
-    height, pad = 2.69, .15
+    height, pad = 2.92, .16
     width_pt, height_pt = (WIDTH-2*pad)*72, (height-2*pad)*72
     fig = plt.figure(figsize=(WIDTH, height), dpi=144)
     ax = fig.add_axes((pad/WIDTH, pad/height, 1-2*pad/WIDTH, 1-2*pad/height))
@@ -44,7 +42,7 @@ def system():
     ax.axis("off")
     modules = []
     labels = []
-    zones = [(1, 94, "传感端"), (99, 189, "传输链路"), (195, 418, "远程接收端")]
+    zones = [(1, 94, "传感端"), (99, 189, "传输链路"), (195, 415.6, "远程接收端")]
 
     def label(x, y, txt, **kwargs):
         if "$" in txt and any("\u4e00" <= c <= "\u9fff" for c in txt):
@@ -75,7 +73,7 @@ def system():
                                ls=(0, (3, 2)), zorder=0))
         label((left+right)/2, 104, title)
     module(3.5, 13, 87, "被控对象与传感器", r"$\boldsymbol{x}_t,\ y_t$")
-    module(3.5, 62, 87, "随机事件触发器", r"$y_t,c_t\mapsto\gamma_t$")
+    module(3.5, 62, 87, "随机事件触发器", r"$y_t,\hat y_t^-\mapsto\gamma_t$")
     wire([(47, 41.4), (47, 61.7)])
     label(54, 51, r"$y_t$")
     module(106, 58, 77, "触发后恒定偏置", r"$z_t=y_t+b\mathbf{1}_{\{t\geq k\}}$", "#FDECEC", RED)
@@ -89,14 +87,14 @@ def system():
     label(144, 24, "（未受篡改）")
     ax.plot(197.8, 45.5, "o", color=INK, ms=2.1)
     module(201, 62, 121, "标称卡尔曼滤波器 (NOM)", "触发与未触发条件更新")
-    module(201, 5, 121, "固定方向区间补偿器", "SIBC · 端点投影与限幅", "#EBF3FB", BLUE)
+    module(199.9, 5, 129, "安全区间偏置补偿器 (SIBC)", "收包区间更新与限幅补偿", "#EBF3FB", BLUE)
     label(258, 47, r"历史观测信息集 $\mathcal{H}_t$")
     wire([(197.8, 76), (200.7, 76)])
     wire([(197.8, 19), (200.7, 19)])
     wire([(208, 90.3), (208, 124), (15, 124), (15, 90.3)])
-    label(111.5, 136, r"触发参考值 $c_t=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-+r_t$")
+    label(111.5, 136, r"先验量测预测值 $\hat y_t^-=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-$")
     wire([(322.3, 76), (327, 76), (327, 53)])
-    wire([(322.3, 19), (327, 19), (327, 40)])
+    wire([(329.2, 19), (332, 19), (332, 34), (327, 40)])
     label(338, 85, r"$+\hat{\boldsymbol{x}}_t$")
     label(339, 10, r"$-\boldsymbol{\delta}_t^{\mathrm{c}}$")
     ax.add_patch(Circle((327, 46.5), 6.3, ec=INK, fc="white", lw=.95))
@@ -127,47 +125,6 @@ def grid(ax):
     ax.set_axisbelow(True)
 
 
-def endpoint_bounds(record, action):
-    """Replay (4)–(6) using the archived event sequence, fixed directions and intervals."""
-    plant = json.loads((EVIDENCE.parent/"config/plants.json").read_text(encoding="utf8"))["plants"]["industrial_two_tank"]
-    A, Q, P = (np.asarray(plant[key], dtype=float) for key in ("A", "Q", "P0"))
-    R, Z = float(plant["R"][0][0]), float(plant["Z"])
-    queries = {q["t"]: q for q in json.loads((DATA/"first_queries.json").read_text(encoding="utf8"))}
-    assert tuple(queries) == UPDATES and queries[255]["accepted"] == [.025] and queries[255]["hold"]
-    response = np.empty((0,2))
-    bounds = np.zeros(len(record))
-    direction, intervals = None, None
-    for t, sent in enumerate(record["sent"]):
-        gain = P[:,0] / (P[0,0] + R + (0 if sent else 1/Z))
-        update = np.eye(2)
-        update[:,0] -= gain
-        P = A @ (update @ P) @ A.T + Q
-        P = (P+P.T)/2
-        if sent:
-            response = np.vstack((response, np.zeros(2)))
-        response = (response @ A.T) @ update.T
-        if sent:
-            response += gain
-        hold = False
-        if t in queries:
-            q = queries[t]
-            direction = np.array(q["direction"]) if q["direction"] is not None else None
-            intervals, hold = q["intervals"], q["hold"]
-        correction = np.zeros(2)
-        if intervals and not hold:
-            keys = np.array(list(intervals), dtype=int)
-            endpoints = np.array(list(intervals.values()))
-            projection = response[keys] @ direction
-            support = np.min(endpoints * projection[:,None])
-            if support > 0:
-                norm2 = direction @ direction
-                step = min(support/norm2, 1/abs(direction).sum())
-                correction = step*direction
-                bounds[t] = step*(2*support-step*norm2)
-        np.testing.assert_allclose(correction, action[t], atol=1e-14, rtol=0)
-    return bounds
-
-
 def first_run():
     r = np.genfromtxt(DATA/"first.csv", delimiter=",", names=True)
     t = r["t"]
@@ -177,13 +134,14 @@ def first_run():
                                action, atol=1e-14, rtol=0)
     size = np.abs(action).sum(axis=1)
     first = int(t[np.flatnonzero(size)[0]])
-    lower = endpoint_bounds(r, action)
+    lower = r["lower"]
+    assert np.all(lower[size > 0] > 0)
     assert np.all(r["delta_risk"] >= lower-1e-12)
     assert np.all(r["delta_risk"][size > 0] > 0)
 
-    fig, axes = plt.subplots(4, 1, figsize=(WIDTH, 6.20), sharex=True,
+    fig, axes = plt.subplots(4, 1, figsize=(WIDTH, 4.95), sharex=True,
                              gridspec_kw=dict(height_ratios=[1.15, 1.15, 1.05, 1.25]))
-    fig.subplots_adjust(left=.145, right=.979, top=.928, bottom=.080, hspace=.28)
+    fig.subplots_adjust(left=.145, right=.979, top=.928, bottom=.080, hspace=.32)
     for ax, tag in zip(axes, "abcd"):
         grid(ax)
         ax.text(-.145, 1.01, f"({tag})", transform=ax.transAxes, fontsize=9,
@@ -192,7 +150,7 @@ def first_run():
         nominal, corrected = r[f"eM{j}"], r[f"eR{j}"]
         ax.fill_between(t, nominal, corrected, where=t>=first, fc=BLUE, alpha=.22, lw=0, zorder=1)
         ax.plot(t, nominal, c=GREY, lw=.95, zorder=2, label="NOM")
-        ax.plot(t, corrected, c=BLUE, lw=1.35, zorder=4, label="SIBC")
+        ax.plot(t, corrected, c=BLUE, lw=1.35, zorder=4, label=r"SIBC ($\varepsilon=0.01$)")
         ax.axhline(0, c=GUIDE, ls=":", lw=.7)
         ax.margins(y=.08)
         ax.yaxis.set_major_locator(MultipleLocator(.25))
@@ -207,12 +165,9 @@ def first_run():
     ax.fill_between(t, 0, size, color=BLUE, alpha=.16, lw=0)
     ax.vlines(t[r["sent"]>0], 0, .08, transform=ax.get_xaxis_transform(), color=INK, lw=.8)
     ax.set_ylabel(r"$\|\boldsymbol{\delta}^{\mathrm{c}}_t\|_1$ / cm")
-    for when in (50, *UPDATES):
-        onset = when == 50
-        ax.axvline(when, c=INK if onset else GUIDE, ls="-" if onset else "--", lw=.75)
-        name = "偏置 50" if onset else str(when)
-        ax.text(when, .98, name, ha="center", va="top", transform=ax.get_xaxis_transform(),
-                fontsize=8.5, bbox=LABEL_BOX)
+    ax.axvline(50, color=INK, lw=.75)
+    ax.text(50, .98, "偏置 50", ha="center", va="top", transform=ax.get_xaxis_transform(),
+            fontsize=8.5, bbox=LABEL_BOX)
     ax.plot(first, size[first], "v", ms=4.7, color=RED, zorder=5)
     ax.annotate(f"首次补偿 {first}", xy=(first, size[first]), xytext=(first-86, .64*peak),
                 ha="center", fontsize=8.5, bbox=LABEL_BOX,
@@ -233,7 +188,7 @@ def first_run():
 
 
 def group_means():
-    fig, axes = plt.subplots(2, 1, figsize=(WIDTH, 4.70), sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, 1, figsize=(WIDTH, 3.68), sharex=True, sharey=True)
     fig.subplots_adjust(left=.134, right=.978, top=.895, bottom=.101, hspace=.22)
     styles = dict(NOM=dict(color=GREY, lw=1., zorder=2),
                   SIBC=dict(color=BLUE, lw=1.65, marker="o", ms=3.6, markevery=45, mfc="white", mew=1.1, zorder=5),
@@ -247,13 +202,9 @@ def group_means():
         grid(ax)
         for key, style in styles.items():
             values = base[key]
-            ax.plot(t, values, label=key, **style)
+            ax.plot(t, values, label=r"SIBC ($\varepsilon=0.01$)" if key=="SIBC" else key, **style)
             extrema.extend([values.min(), values.max()])
         ax.fill_between(t, base["NOM"], base["SIBC"], color=BLUE, alpha=.13, lw=0, zorder=1)
-        for when in UPDATES:
-            ax.axvline(when, ls="--", lw=.75, c=GUIDE, zorder=0)
-            ax.text(when, 1.018, str(when), transform=ax.get_xaxis_transform(),
-                    ha="center", va="bottom", fontsize=8.5, color=INK, bbox=LABEL_BOX)
         ax.set_title(title, loc="left", x=-.06, y=1.015, fontsize=9, pad=1)
         ax.yaxis.set_major_locator(MultipleLocator(.01))
         ax.yaxis.set_minor_locator(MultipleLocator(.005))

@@ -222,3 +222,8 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 在 03840aaa 对应源工程上改回固定方向。两次成功更新之间仅正向递推单位偏置响应，以当前区间端点求补偿量。更新正文、四步算法、三图及英文摘要。[正文源](../reviews/paper2_stage8_deepening/code/manuscript_submission_final.template.md)
 - 根据五组 5000 次冻结结果重算两表，逐分量核对首例 608 步输出修正与图 2 理论下界，核对图 3 窗口均值；单线程耗时取自同版本归档记录。[核验记录](../reviews/paper2_stage8_deepening/submission_evidence/fixed_direction_final/verification.pdf)
 - 执行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`，并用 Microsoft Word 单独导出核对。投稿 PDF 与 Word 实排均为 9 页。逐页核对两种渲染，三图分别在第 2、5、6 页，图 1 顶部反馈标注完整，两表、附录和末页英文摘要均已检查。[PDF](../reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)、[Word](../reviews/paper2_stage8_deepening/manuscript_submission_final.docx)
+
+### 2026-12-10　零偏移收包更新 SIBC 投稿稿
+
+- 以 70396929 的独立回放为依据，重排区间辨识、固定方向最坏情况补偿与全时域保证。更新中英文摘要及三小节仿真分析，锁定同频 PC 阈值 9.9513，区分评价窗口与完整无攻击记录。
+- 使用 code/build_submission_final.py 统一生成三幅图、两张表及两种投稿格式。逐页核查 PDF 8 页、Word 实排 9 页。图 3 两组各 500 次的各方法窗口 MSE 已逐次对照归档结果。[数据来源、复算与版面核验](../reviews/paper2_stage8_deepening/submission_evidence/packet_rt0_final/README.md)。

@@ -5,7 +5,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
 def style_tables(doc):
-    widths=((1.7,14.5),(1.8,1.25,1.75,1.75,1.75,1.75,1.75,1.75,1.75),
+    widths=((1.7,14.5),(1.35,1.35,1.52,1.52,1.52,1.52,1.52,1.40,1.40,1.40,1.75),
             (4.3,1.15,2.15,2.45,2.45,2.45,2.45))
     for number,(table,sizes) in enumerate(zip(doc.tables,widths,strict=True),start=-1):
         table.autofit=False
@@ -14,7 +14,7 @@ def style_tables(doc):
             for cell in column.cells:
                 cell.width=Cm(width)
         if number==0:
-            for left,right in ((2,5),(6,8)):
+            for left,right in ((2,6),(7,10)):
                 title=table.cell(0,left).text
                 table.cell(0,left).merge(table.cell(0,right)).text=title
         for i,row in enumerate(table.rows):
@@ -26,10 +26,7 @@ def style_tables(doc):
                         p.alignment=WD_ALIGN_PARAGRAPH.LEFT
                     if number==1 and j<2:
                         p.alignment=WD_ALIGN_PARAGRAPH.LEFT
-                    if number==0 and j==6 and i>2:
-                        # Reserve the third decimal place used only by the normal-PC row.
-                        p.paragraph_format.right_indent=Pt(4.5)
-                    if number==1 and i in (4,7):
+                    if number==1 and i in (5,9,13):
                         p.paragraph_format.space_before=Pt(4)
                 edges=OxmlElement("w:tcBorders")
                 for side in ("top","bottom","left","right"):

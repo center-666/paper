@@ -7,8 +7,8 @@
 - [当前最终中文稿](reviews/paper2_stage8_deepening/manuscript_submission_final.md)
 - [最终 Word 稿](reviews/paper2_stage8_deepening/manuscript_submission_final.docx)
 - [最终 PDF 稿](reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)
-- [本版复建与矢量图](reviews/paper2_stage8_deepening/submission_evidence/sibc_review/README.md)
-- [一页修改核验记录](reviews/paper2_stage8_deepening/submission_evidence/sibc_review/verification.pdf)
+- [本版复建与矢量图](reviews/paper2_stage8_deepening/submission_evidence/packet_rt0_final/README.md)
+- [一页修改核验记录](reviews/paper2_stage8_deepening/submission_evidence/packet_rt0_final/verification.pdf)
 - [历史 v12 中文稿](reviews/paper2_stage8_deepening/manuscript_submission_v12.md)
 
 ## 分类入口

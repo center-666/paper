@@ -1,6 +1,6 @@
 # 随机事件触发远程估计的区间偏置补偿
 
-**摘要：**　随机事件触发远程估计中，已发送量测可能叠加发生时刻与幅值未知的恒定偏置。本文提出固定方向区间偏置补偿方法（SIBC）。接收端在预设更新时刻利用触发记录和量测收紧各候选发生时刻的偏置幅值区间。在相邻两次成功更新之间保持补偿方向，逐时刻递推单位偏置响应，由区间两端的投影确定限幅修正量。若各次接受的方向与下界满足连续幅值判据，则对任一固定真实参数，以至少 $1-\varepsilon$ 的概率，有限时域 $[0,T]$ 内每次非零补偿均降低当时的条件均方误差。双容液位仿真中，正、负 0.35 cm 偏置下窗口平均均方误差较标称估计分别降低 6.14% 和 7.20%。无攻击组未出现误补偿，偏置组未观察到单步或累计条件均方误差增大；等待多个候选均支持同一修正限制了全窗口平均收益。
+**摘要：**　针对单传感器随机事件触发远程估计中已发送量测叠加发生时刻与幅值未知的恒定偏置问题，提出一种输出端安全区间偏置补偿方法（SIBC）。接收端将估计偏差分解为偏置幅值与单位偏置响应的乘积，在量测到达时利用触发与未触发信息验证补偿方向并收紧各候选发生时刻的幅值区间；沿最近一次通过验证的方向，最大化区间内最坏情况下的条件均方误差改善量，得到闭式限幅补偿律。对任一固定真实参数，若各次接受的方向与投影裕度满足连续幅值判据，则以至少 $1-\varepsilon$ 的概率，有限时域内每次非零补偿均严格降低当前条件均方误差。双容液位仿真中，$\varepsilon=0.01$ 时正、负 0.35 cm 偏置下的窗口平均均方误差分别降低 18.41% 和 19.05%，2000 次偏置仿真在评价窗口内均未出现单步或累计条件均方误差增大，3000 次无攻击仿真中有 5 次发生误补偿。
 
 **关键词：**　随机事件触发；远程状态估计；恒定偏置；区间补偿；条件均方误差
 
@@ -8,17 +8,17 @@
 
 ## 0　引言
 
-单传感器远程状态估计需要在通信负载与估计精度之间折中。在随机事件触发机制下，触发参考值 $c_t=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-+r_t$ 由先验量测预测值与同步已知偏移量组成。量测越接近该值，未触发的概率越高。Han 等[1]利用这项信息建立条件高斯滤波递推。新息反馈量化[2]从每次传输的数据量入手节约通信资源，相关研究还涉及多传感器调度[3]、非线性估计[4]及后验信息调度[5]。本文考虑发送时可获得连续量测、其余时刻仍可观测触发状态的系统。
+单传感器远程状态估计需要在通信负载与估计精度之间折中。在随机事件触发机制下，量测越接近先验量测预测值，未触发的概率越高。因此，接收端即使未收到量测，也能从触发状态更新估计。Han 等[1]利用这项信息建立条件高斯滤波递推。新息反馈量化[2]从每次传输的数据量入手节约通信资源，相关研究还涉及多传感器调度[3]、非线性估计[4]及后验信息调度[5]。本文考虑发送时可获得连续量测、其余时刻仍可观测触发状态的系统。
 
-本文的部署条件是传感器在本地完成事件触发判断，接收端可核对触发指示变量、触发参考值和时序。已发送量测在后续链路叠加的偏置仍会进入滤波器，并经标称预测间接影响以后的触发参考值。稀疏量测可能同时支持多组发生时刻和幅值，按最可能的一组修正输出，会使其他候选下的条件均方误差增大。
+本文的部署条件是传感器在本地完成事件触发判断，接收端可核对触发指示变量、先验量测预测值和时序。已发送量测在后续链路叠加的偏置仍会进入滤波器，并经标称预测间接影响以后的先验量测预测值。稀疏量测可能同时支持多组发生时刻和幅值，按最可能的一组修正输出，会使其他候选下的条件均方误差增大。
 
 已有研究分析了检测约束下的欺诈攻击[6]，也利用水印和残差开展攻击检测[7]。对随机调度与受攻击估计器的研究揭示了误差演化及隐蔽条件[8–13]，单维加密则可用于主动防护[14]。对于已经进入滤波器的偏置，接收端还需判断当前该修正多少。
 
 Friedland[15]利用两级滤波分离状态与偏置。基于量化观测、传输调度及攻击模型的辨识补偿[16–20]，以及分布式估计、时空信息、间歇数据认证、约束与融合方法[21–26]，提供了不同的信息利用方式。单通道系统既缺少空间冗余，又面临未触发期间估计偏差仍随滤波递推变化的问题。
 
-本文的工作有两项。第一，利用触发与未触发记录对各候选发生时刻建立偏置幅值区间，借助多时刻联合概率界[27]控制真实参数被误排除的概率。第二，在相邻两次成功更新之间沿用同一补偿方向，逐时刻正向更新单位偏置响应，由区间端点的最小投影计算限幅修正量，给出有限时域内的条件均方误差保证。双容液位仿真比较各方法的平均精度、条件风险与首次补偿等待时间。
+本文的工作有两项。第一，利用触发与未触发记录对各候选发生时刻建立偏置幅值区间，借助多时刻联合概率界[27]控制真实参数被误排除的概率。第二，在相邻两次成功更新之间沿用同一补偿方向，逐时刻正向更新单位偏置响应，将幅值区间映射为状态偏差线段，求解沿固定方向的最坏情况改善最大化问题，得到闭式限幅修正量，给出有限时域内的条件均方误差保证。双容液位仿真比较各方法的平均精度、条件风险与首次补偿等待时间。
 
-## 1　系统与补偿目标
+## 1　问题描述与标称随机事件触发滤波
 
 ### 1.1　系统模型与随机事件触发
 
@@ -35,25 +35,25 @@ $$
 
 **假设1**　以 $\hat{\boldsymbol{x}}_0$ 记给定的初始均值，初态 $\boldsymbol{x}_0\sim\mathcal N(\hat{\boldsymbol{x}}_0,\boldsymbol{P}_0)$。过程噪声 $\boldsymbol{w}_t\sim\mathcal N(0,\boldsymbol{Q})$ 与量测噪声 $v_t\sim\mathcal N(0,R)$ 为相互独立的零均值高斯白噪声序列，且均独立于初态及触发随机数。设 $\boldsymbol{P}_0\succ\boldsymbol{0}$、$\boldsymbol{Q}\succeq\boldsymbol{0}$、$R>0$。
 
-事件触发判断使用触发参考值 $c_t=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-+r_t$。其中 $\boldsymbol{C}\hat{\boldsymbol{x}}_t^-$ 为先验量测预测值，$r_t$ 为收发双方同步已知的偏移量。$r_t=0$ 时直接使用先验量测预测值；若偏置已影响量测预测，非零偏移可使相反符号的偏置产生不同的未触发概率。给定原始量测与触发参考值，发送概率为
+传感端将量测与标称先验量测预测值 $\hat y_t^-=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-$ 比较。给定原始量测，发送概率为
 $$
-g(y_t-c_t)=1-\exp[-Z(y_t-c_t)^2/2],\quad Z>0. \tag{2}
+g(y_t-\hat y_t^-)=1-\exp[-Z(y_t-\hat y_t^-)^2/2],\quad Z>0. \tag{2}
 $$
 触发随机数独立于状态、过程噪声和量测噪声。
 
-### 1.2　接收记录与标称滤波
+### 1.2　触发后恒定偏置与标称滤波
 
-**假设2**　触发指示变量 $\gamma_t$ 由未受污染的量测依据式（2）产生。触发指示变量与触发参考值未受篡改，时钟同步，数据包时序可核对，已发送量测可靠到达，接收端可以区分真实未触发与丢包。触发参考值由标称卡尔曼滤波器递推产生，可能受到此前污染量测的间接影响；“未受篡改”指收发两端同步记录并使用同一数值。
+**假设2**　触发指示变量 $\gamma_t$ 由未受污染的量测依据式（2）产生。触发指示变量与先验量测预测值未受篡改，时钟同步，数据包时序可核对，已发送量测可靠到达，接收端可以区分真实未触发与丢包。先验量测预测值由标称卡尔曼滤波器递推产生，可能受到此前污染量测的间接影响；“未受篡改”指收发两端同步记录并使用同一数值。
 
-攻击自未知时刻 $k$ 开始，仅在触发发送时叠加恒定偏置 $b\in[-b_{\max},b_{\max}]$。令 $\beta_{k,t}=b\mathbf{1}_{\{t\ge k\}}$，则 $\gamma_t=1$ 时的接收量测为 $z_t=y_t+\beta_{k,t}$。接收端使用可靠的事件记录及上传量测，历史观测信息集记为 $\mathcal H_t=\{(c_s,\gamma_s,\gamma_sz_s):0\le s\le t\}$，未触发时第三项记为零。
+攻击自未知时刻 $k$ 开始，仅在触发发送时叠加恒定偏置 $b\in[-b_{\max},b_{\max}]$。令 $\beta_{k,t}=b\mathbf{1}_{\{t\ge k\}}$，则 $\gamma_t=1$ 时的接收量测为 $z_t=y_t+\beta_{k,t}$。接收端使用可靠的事件记录及上传量测，历史观测信息集记为 $\mathcal H_t=\{(\hat y_s^-,\gamma_s,\gamma_sz_s):0\le s\le t\}$，未触发时第三项记为零。
 
-接收端输出 $\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}$。图1中两支路读取同一记录，补偿量仅作用于估计输出，下一时刻的触发参考值仍由标称预测产生。
+接收端输出 $\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}$。图1中两支路读取同一记录，补偿量仅作用于估计输出，下一时刻的先验量测预测值仍由标称预测产生。
 
-![](submission_evidence/fixed_direction_final/figures/system.png){width="6.10in"}
+![](submission_evidence/packet_rt0_final/figures/system.png){width="6.10in"}
 
 **图1　随机事件触发远程估计与区间偏置补偿结构**
 **Fig. 1　Architecture of stochastic event-triggered remote estimation with interval bias compensation**
-注：触发指示变量 $\gamma_t$ 由未受污染的量测生成，恒定偏置在事件触发后注入。触发指示变量、触发参考值与数据包时序未受篡改。触发参考值由标称估计支路产生。
+注：触发指示变量 $\gamma_t$ 由未受污染的量测生成，恒定偏置在事件触发后注入。触发指示变量、先验量测预测值与数据包时序未受篡改。先验量测预测值由标称估计支路产生。
 
 标称卡尔曼滤波器（NOM）从 $(\hat{\boldsymbol{x}}_0^-,\boldsymbol{P}_0^-)=(\hat{\boldsymbol{x}}_0,\boldsymbol{P}_0)$ 出发。读入本步观测后，无上标的 $\hat{\boldsymbol{x}}_t$ 表示标称后验估计。发送与未触发的等效方差分别为 $R_1=R$、$R_0=R+1/Z$。记 $\bar z_t$ 为当前的等效量测，状态与协方差的预测为
 $$
@@ -66,11 +66,13 @@ $$
 $$
 \begin{aligned}
 \boldsymbol{K}_{\gamma_t,t}&=\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}(\boldsymbol{C}\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}+R_{\gamma_t})^{-1},\\
-\bar z_t&=\begin{cases}z_t,&\gamma_t=1,\\c_t,&\gamma_t=0.\end{cases}\\
+\bar z_t&=\begin{cases}z_t,&\gamma_t=1,\\\hat y_t^-,&\gamma_t=0.\end{cases}\\
 \hat{\boldsymbol{x}}_t&=\hat{\boldsymbol{x}}_t^-+\boldsymbol{K}_{\gamma_t,t}(\bar z_t-\boldsymbol{C}\hat{\boldsymbol{x}}_t^-),\\
 \boldsymbol{P}_t^+&=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{P}_t^-.
 \end{aligned}
 $$
+
+未触发时，虚拟量测等于标称先验量测预测值，新息为零，故 $\hat{\boldsymbol{x}}_t=\hat{\boldsymbol{x}}_t^-$。此时未触发信息仍通过增益更新协方差；对假设攻击模型，预测均值与标称值可以不同。
 
 ### 1.3　条件均方误差与补偿目标
 
@@ -90,9 +92,7 @@ $$
 
 固定非零补偿方向 $\boldsymbol{d}$ 并令 $\boldsymbol{\delta}_t^{\mathrm{c}}=\lambda_t \boldsymbol{d}$ 后，式（3）仅取决于方向上偏差的投影 $\boldsymbol{d}^{\mathsf T}\boldsymbol{\delta}_t$ 与补偿幅值 $\lambda_t$。因此，只需对所有可行偏置候选建立共同的偏差投影下界，即可决定沿该方向可用的补偿幅值。单次仿真的实际平方误差还包含随机后验残差。若状态各分量量纲不同，可通过线性归一化统一处理。
 
-## 2　偏置响应与输出补偿律
-
-本节先假设已获得各候选发生时刻的可行偏置区间，推导未知偏置到滤波偏差的线性响应与限幅输出补偿律。第 3 节再说明如何由历史接收记录在线更新方向与区间。
+## 2　偏差线性解耦与概率偏置区间估计
 
 ### 2.1　单位偏置响应
 
@@ -104,38 +104,17 @@ $$
 $$
 则固定参数下的标称估计偏差为 $\boldsymbol{\delta}_t=b\boldsymbol{H}_{k,t}$。
 
-证明　在触发发送情形下，给定参数和接收量测即可还原原始量测 $z_t-\beta_{k,t}$。触发概率在给定该值后为常数，可以采用通常的高斯量测更新。未触发时，对未发送量测积分，等价于以 $c_t$ 为虚拟量测、以 $R+1/Z$ 为等效方差的高斯更新。因此，对同一记录，候选与标称滤波具有相同的协方差递推和增益。两者预测均值作差，共同的控制输入抵消；发送时所用量测相差 $\beta_{k,t}$，未触发时使用同一触发参考值。于是 $\boldsymbol{\delta}_t=\boldsymbol{F}_t\boldsymbol{\delta}_{t-1}+\gamma_t\boldsymbol{K}_{1,t}\beta_{k,t}$。由零初始差与式（4）归纳即得结论。
+证明　在触发发送情形下，给定参数和接收量测即可还原原始量测 $z_t-\beta_{k,t}$。触发概率在给定该值后为常数，可以采用通常的高斯量测更新。未触发时，对未发送量测积分，等价于以 $\hat y_t^-$ 为虚拟量测、以 $R+1/Z$ 为等效方差的高斯更新。因此，对同一记录，候选与标称滤波具有相同的协方差递推和增益。两者预测均值作差，共同的控制输入抵消；发送时所用量测相差 $\beta_{k,t}$，未触发时使用同一先验量测预测值。于是 $\boldsymbol{\delta}_t=\boldsymbol{F}_t\boldsymbol{\delta}_{t-1}+\gamma_t\boldsymbol{K}_{1,t}\beta_{k,t}$。由零初始差与式（4）归纳即得结论。
 
 正向递推将未知幅值 $b$ 从误差动态中分离出来，无需为每个幅值并行运行卡尔曼滤波器，也不要求 $\boldsymbol{F}_t$ 或 $\boldsymbol{A}$ 可逆。对应同一首次受偏置污染的发送时刻的候选发生时刻具有相同的响应与似然，可合并计算。
 
-### 2.2　固定方向上的区间端点投影下界
+### 2.2　混合观测似然与概率可行参数集
 
-设候选发生时刻 $k\in\mathcal K$ 的恒定幅值位于 $[L_k,U_k]$。由引理1，偏差位于 $L_k\boldsymbol{H}_{k,t}$ 与 $U_k\boldsymbol{H}_{k,t}$ 之间的线段。沿最近一次通过判别的非零方向 $\boldsymbol{d}$ 取两端点中较小的投影，再对发生时刻取最小，得
+为判断候选攻击能否解释历史记录，需要同时计算未触发的概率和接收特定量测的概率密度。对 $\theta=(k,b)$，记候选预测均值为 $\hat{\boldsymbol{x}}_t^{\theta,-}$。给定过去的接收记录，令
 $$
 \begin{aligned}
-q_{k,t}&=\boldsymbol{d}^{\mathsf T}\boldsymbol{H}_{k,t},\\
-s_t&=\min_{k\in\mathcal K}\min\{L_kq_{k,t},U_kq_{k,t}\} .\end{aligned}\tag{5}
-$$
-在相邻两次成功更新之间，接收端保持方向 $\boldsymbol{d}$ 与各发生时刻的幅值区间。即使当前未触发，式（4）仍给出 $\boldsymbol{H}_{k,t}=\boldsymbol{F}_t\boldsymbol{H}_{k,t-1}$，偏差线段的端点随滤波动态移动。因此，接收端在每个采样时刻重算 $q_{k,t}$ 与 $s_t$。
-
-### 2.3　限幅输出补偿量
-
-取 $\boldsymbol{\delta}_t^{\mathrm{c}}=\lambda_t \boldsymbol{d}$。若真实参数仍被保留且 $s_t>0$，方向上的最坏条件均方误差改善下界为 $2\lambda_t s_t-\lambda_t^2\|\boldsymbol{d}\|_2^2$。在 $\|\boldsymbol{\delta}_t^{\mathrm{c}}\|_1\le \delta_{\max}$ 的限制下，补偿律为
-$$
-\lambda_t=\min\!\left\{\frac{s_t}{\|\boldsymbol{d}\|_2^2},\frac{\delta_{\max}}{\|\boldsymbol{d}\|_1}\right\},\qquad \hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\lambda_t \boldsymbol{d} .\tag{6}
-$$
-
-该下界是关于 $\lambda_t$ 的开口向下抛物线，在 $\lambda_t^*=s_t/\|\boldsymbol{d}\|_2^2$ 处达到峰值。等比例 $\ell_1$ 限幅使 $\lambda_t$ 留在单调递增区间 $(0,\lambda_t^*]$，保持补偿方向，并保证当前条件均方误差严格下降。没有有效方向、候选区间为空或投影下界非正时，取 $\boldsymbol{\delta}_t^{\mathrm{c}}=\boldsymbol{0}$。
-
-## 3　一致性判别、区间更新与性能保证
-
-### 3.1　联合似然比与多时刻概率保证
-
-为判断候选攻击能否解释历史记录，需要同时计算未触发的概率和接收特定量测的概率密度。对 $\theta=(k,b)$，记候选预测均值为 $\hat{\boldsymbol{x}}_t^{\theta,-}$。给定过去的接收记录及本时刻已知的 $r_t$，令
-$$
-\begin{aligned}
-\nu_{\theta,t}&=c_t-\boldsymbol{C}\hat{\boldsymbol{x}}_t^{\theta,-},\\
-\tilde{z}_{\theta,t}&=z_t-\beta_{k,t}-c_t,\quad S_t=\boldsymbol{C}\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}+R .
+\nu_{\theta,t}&=\hat y_t^--\boldsymbol{C}\hat{\boldsymbol{x}}_t^{\theta,-},\\
+\tilde y_{\theta,t}&=z_t-\beta_{k,t}-\boldsymbol{C}\hat{\boldsymbol{x}}_t^{\theta,-},\quad S_t=\boldsymbol{C}\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}+R .
 \end{aligned}
 $$
 
@@ -143,41 +122,73 @@ $$
 $$
 \begin{aligned}
 p_{\theta,t}(0)&=\frac{\exp[-\nu_{\theta,t}^2/(2(S_t+1/Z))]}{\sqrt{1+ZS_t}},\\
-p_{\theta,t}(1,z_t)&=\varphi_{S_t}(\tilde{z}_{\theta,t}+\nu_{\theta,t})g(\tilde{z}_{\theta,t}).
-\end{aligned}\tag{7}
+p_{\theta,t}(1,z_t)&=\varphi_{S_t}(\tilde y_{\theta,t})g(\tilde y_{\theta,t}-\nu_{\theta,t}).
+\end{aligned}\tag{5}
 $$
 
-这里 $p_{\theta,t}(1,z)$ 是发生发送且收到量测 $z$ 的联合密度。未触发概率与该密度在量测域上的积分之和为 1。令 $p_\theta^{(\tau)}$ 为截至 $\tau$ 的记录似然，$p_0^{(\tau)}$ 为无攻击似然。附录 A 构造归一化多模型加权参考分布 $q^{(\tau)}=p_0^{(\tau)}E_\tau$。给定 $0<\varepsilon<1$，在有限时域 $[0,T]$ 内各预设更新时刻 $\tau$ 保留满足 $p_\theta^{(\tau)}\ge\varepsilon q^{(\tau)}$ 的候选，等价于对数似然比 $\ln(p_\theta^{(\tau)}/p_0^{(\tau)})\ge h_\tau$，其中 $h_\tau=\ln(\varepsilon E_\tau)$。
+这里 $p_{\theta,t}(1,z)$ 是发生发送且收到量测 $z$ 的联合密度。未触发概率与该密度在量测域上的积分之和为 1。令 $p_\theta^{(\tau)}$ 为截至 $\tau$ 的记录似然，$p_0^{(\tau)}$ 为无攻击似然。附录 A 构造归一化多模型加权参考分布 $q^{(\tau)}=p_0^{(\tau)}E_\tau$。给定 $0<\varepsilon<1$，在有限时域 $[0,T]$ 内各采样时刻 $\tau$ 保留满足 $p_\theta^{(\tau)}\ge\varepsilon q^{(\tau)}$ 的候选，等价于对数似然比 $\ln(p_\theta^{(\tau)}/p_0^{(\tau)})\ge h_\tau$，其中 $h_\tau=\ln(\varepsilon E_\tau)$。
 
-**引理2（真实参数同时保留概率）**　对任一固定真实参数，在任意有限时域 $[0,T]$ 内，所有预设更新时刻 $\tau\le T$ 均保留该参数的概率至少为 $1-\varepsilon$。
+令 $\ell_{k,t}(b)=\ln(p_{k,b}^{(t)}/p_0^{(t)})$，定义概率可行参数集 $\mathcal F_t=\{(k,b):\ell_{k,t}(b)\ge h_t\}$。其阈值由同一多模型加权参考分布随历史观测递推。
+
+**引理2（真实参数同时保留概率）**　对任一固定真实参数，在任意有限时域 $[0,T]$ 内，所有采样时刻 $\tau\le T$ 均保留该参数的概率至少为 $1-\varepsilon$。
 
 证明　记 $D_\tau$ 为首次误排除发生在 $\tau$ 的事件。其上有 $p_\theta^{(\tau)}<\varepsilon q^{(\tau)}$。在 $D_\tau$ 上积分得 $P_\theta(D_\tau)\le\varepsilon Q_{\mathrm{ref}}(D_\tau)$。各时刻的参考分布来自同一归一化递推，首次排除事件两两互斥，对各 $\tau$ 求和即得 $\sum_\tau P_\theta(D_\tau)\le\varepsilon$。
 
-这一多时刻联合概率界[27]控制反复更新过程中至少一次误排除真实参数的总概率，各次更新共用同一个 $\varepsilon$。
+这一多时刻联合概率界[27]控制反复更新过程中至少一次误排除真实参数的总概率，量测到达时刻集 $\mathcal{T}_{\mathrm{u}}=\{t\le T:\gamma_t=1\}$ 是全部采样时刻的观测自适应子集，因而各次收包更新共用同一个 $\varepsilon$。
 
-### 3.2　连续幅值判别与可行偏置区间更新
+### 2.3　补偿方向验证与偏置区间收紧
 
-记 $\ell_{k,\tau}(b)=\ln(p_{k,b}^{(\tau)}/p_0^{(\tau)})$。在更新时刻 $\tau$，考察 $k=0,\ldots,\tau$，按偏置注入后的首次发送合并等价候选。未来发生的偏置与尚未污染任何发送的候选均归入零响应类，首次启用前须连同无攻击模型一起考察。连续搜索对每个发生时刻覆盖完整先验 $[-b_{\max},b_{\max}]$，历史区间仅用于累积方向约束。首先，在发生时刻与幅值的离散网格上取最大对数似然比候选，将其非零估计偏差归一化，构造候选补偿方向 $\tilde{\boldsymbol{d}}$。对给定 $\zeta>0$，须在连续幅值区间上考察沿该方向偏差投影不足的候选参数
+在量测到达时刻 $\tau$，考察 $k=0,\ldots,\tau$，按偏置注入后的首次发送合并等价候选。未来发生的偏置与尚未污染任何发送的候选均归入零响应类，首次启用前须连同无攻击模型一起考察。连续搜索对每个发生时刻覆盖完整先验 $[-b_{\max},b_{\max}]$，历史区间仅用于累积方向约束。首先，在发生时刻与幅值的离散网格上取最大对数似然比候选，将其非零估计偏差归一化，构造候选补偿方向 $\tilde{\boldsymbol{d}}$。对给定 $\zeta>0$，须在连续幅值区间上考察沿该方向偏差投影不足的候选参数
 $$
 \mathcal B_\tau(\tilde{\boldsymbol{d}},\zeta)
 =\{(k,b):b\tilde{\boldsymbol{d}}^{\mathsf T}\boldsymbol{H}_{k,\tau}\le\zeta\}.
 $$
 连续判别覆盖了相邻网格点之间可能引起过补偿的幅值。无攻击以及攻击发生后尚无发送的候选具有零响应，亦计入判别。
 
-其次，对固定 $k$，在假定偏置发生后的每个发送时刻 $s$，$b=z_s-c_s$ 意味着候选原始量测等于触发参考值，发送概率 $g(0)=0$，与观测到的发送矛盾。此处对数似然比为 $-\infty$。这些触发函数零点将幅值轴分成严格凹的光滑段（附录 A.2）。各段最大值可由端点或区间内唯一极值点确定，判别只需其保守上界。若各段在 $\mathcal B_\tau$ 内的上界均严格低于 $h_\tau$，并且存在对数似然比高于 $h_\tau$ 的可行候选，则接受该方向与下界。
+其次，对固定 $k$，在假定偏置发生后的每个发送时刻 $s$，$b=z_s-\hat y_s^-$ 意味着候选原始量测等于先验量测预测值，发送概率 $g(0)=0$，与观测到的发送矛盾。此处对数似然比为 $-\infty$。这些触发函数零点将幅值轴分成严格凹的光滑段（附录 A.2）。各段最大值可由端点或区间内唯一极值点确定，判别只需其保守上界。若各段在 $\mathcal B_\tau$ 内的上界均严格低于 $h_\tau$，并且存在对数似然比高于 $h_\tau$ 的可行候选，则接受该方向与下界。
 
-最后，沿接受的方向分别收紧各候选发生时刻的幅值区间：
+上述判据保证：概率可行参数在偏差空间中的像全部位于超平面 $\tilde{\boldsymbol d}^{\mathsf T}\boldsymbol{\delta}=\zeta$ 的正侧，且与原点分离。随着 $\zeta$ 增大，需要排除的候选只会增加。因此可在零与满足阈值的网格候选的最小投影之间二分搜索，采用搜索精度内已通过的最大正裕度。沿该方向更新幅值区间
 $$
 I_{k,\tau}=I_{k,\tau^-}\cap
-\{b:b\tilde{\boldsymbol{d}}^{\mathsf T}\boldsymbol{H}_{k,\tau}\ge\zeta\} .\tag{8}
+\{b:b\tilde{\boldsymbol{d}}^{\mathsf T}\boldsymbol{H}_{k,\tau}\ge\zeta\} .\tag{6}
 $$
 剔除空区间后，将剩余发生时刻记入 $\mathcal K$。这些闭区间保存历次通过的线性约束，构成累计偏置幅值的保守包络区间。
 
-### 3.3　有限时域安全保证与在线算法
+## 3　基于偏差不确定集的鲁棒补偿律与在线算法
+
+### 3.1　偏差不确定集与极小极大限幅补偿
+
+在历次更新均保留真实参数时，引理1将各个幅值区间映射为一条偏差线段。所有保留线段之并构成当前偏差不确定集
+$$
+\mathcal D_t=\bigcup_{k\in\mathcal K}\{b\boldsymbol H_{k,t}:L_k\le b\le U_k\}.
+$$
+固定最近一次通过验证的方向 $\boldsymbol d\ne\boldsymbol 0$，在输出限幅内选择补偿幅值，使最不利偏差下的条件均方误差改善量最大。由式（3）得
+$$
+\max_{0\le\lambda\le\delta_{\max}/\|\boldsymbol d\|_1}
+\ \min_{\boldsymbol{\delta}\in\mathcal D_t}
+\left(2\lambda\boldsymbol d^{\mathsf T}\boldsymbol{\delta}
+-\lambda^2\|\boldsymbol d\|_2^2\right).
+$$
+因 $\lambda\ge0$，内层只需最小化偏差沿该方向的投影。投影对每条线段上的幅值为线性函数，最小值必在端点取得，即
+$$
+\begin{aligned}
+q_{k,t}&=\boldsymbol{d}^{\mathsf T}\boldsymbol{H}_{k,t},\\
+s_t&=\min_{k\in\mathcal K}\min\{L_kq_{k,t},U_kq_{k,t}\} .\end{aligned}\tag{7}
+$$
+在相邻两次成功更新之间，接收端保持方向 $\boldsymbol{d}$ 与各发生时刻的幅值区间。即使当前未触发，式（4）仍给出 $\boldsymbol{H}_{k,t}=\boldsymbol{F}_t\boldsymbol{H}_{k,t-1}$，偏差线段的端点随滤波动态移动。因此，接收端在每个采样时刻重算 $q_{k,t}$ 与 $s_t$。
+
+取 $\boldsymbol{\delta}_t^{\mathrm{c}}=\lambda_t \boldsymbol{d}$。当 $s_t>0$，方向上的最坏条件均方误差改善下界为 $2\lambda_t s_t-\lambda_t^2\|\boldsymbol{d}\|_2^2$。在 $\|\boldsymbol{\delta}_t^{\mathrm{c}}\|_1\le \delta_{\max}$ 的限制下，补偿律为
+$$
+\lambda_t=\min\!\left\{\frac{s_t}{\|\boldsymbol{d}\|_2^2},\frac{\delta_{\max}}{\|\boldsymbol{d}\|_1}\right\},\qquad \hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\lambda_t \boldsymbol{d} .\tag{8}
+$$
+
+该下界是关于 $\lambda_t$ 的开口向下抛物线，在 $\lambda_t^*=s_t/\|\boldsymbol{d}\|_2^2$ 处达到峰值。等比例 $\ell_1$ 限幅使 $\lambda_t$ 留在单调递增区间 $(0,\lambda_t^*]$，保持补偿方向，并在真实偏差属于不确定集时保证当前条件均方误差严格下降。没有有效方向、候选区间为空或投影下界非正时，取 $\boldsymbol{\delta}_t^{\mathrm{c}}=\boldsymbol{0}$。
+
+### 3.2　有限时域条件均方误差保证
 
 下述结论将真实参数同时保留概率转化为逐时刻输出补偿的条件风险保证。
 
-**定理1（有限时域条件均方误差安全保证）**　在假设1、2下，若各次接受的方向与下界满足第 3.2 节连续幅值判据，并按算法1计算补偿，则对任意固定真实攻击参数 $\theta$ 与有限时域 $[0,T]$，
+**定理1（有限时域条件均方误差安全保证）**　在假设1、2下，若各次接受的方向与下界满足第 2.3 节连续幅值判据，并按算法1计算补偿，则对任意固定真实攻击参数 $\theta$ 与有限时域 $[0,T]$，
 $$
 \begin{gathered}
 \Pr_\theta\!\left\{J_t(\hat{\boldsymbol{x}}_t^{\mathrm{c}})\le J_t(\hat{\boldsymbol{x}}_t),\ t=0,\ldots,T\right\}
@@ -187,29 +198,31 @@ $$
 $$
 当真实攻击参数未被误排除时，每次非零补偿均严格降低当前条件均方误差。
 
-证明　由引理2，真实参数以至少 $1-\varepsilon$ 的概率在各预设时刻同时保留。因此真幅值满足各轮通过的线性约束，式（8）始终保留真实参数。由引理1和式（5），$\boldsymbol{d}^{\mathsf T}\boldsymbol{\delta}_t\ge s_t$。在非零补偿时，式（6）给出 $\lambda_t\|\boldsymbol{d}\|_2^2\le s_t$，故
+证明　由引理2，真实参数以至少 $1-\varepsilon$ 的概率在全部采样时刻同时保留。因此真幅值满足各轮通过的线性约束，式（6）始终保留真实参数。由引理1和式（7），$\boldsymbol{d}^{\mathsf T}\boldsymbol{\delta}_t\ge s_t$。在非零补偿时，式（8）给出 $\lambda_t\|\boldsymbol{d}\|_2^2\le s_t$，故
 $$
 \Delta_t\ge2\lambda_t s_t-\lambda_t^2\|\boldsymbol{d}\|_2^2
 \ge\lambda_t^2\|\boldsymbol{d}\|_2^2>0 .
 $$
 零补偿时两输出相同。无攻击时，$b=0$ 排除了真实参数未被排除时取得正投影保证的可能，故整个监测时域内出现误补偿的概率至多为 $\varepsilon$。此结论针对给定接收记录后的条件均方误差，单次仿真的瞬时实际平方误差仍会随噪声波动。
 
+### 3.3　在线实现流程
+
 **算法1　固定方向区间偏置补偿（SIBC）**
 
 | 项目 | 接收端运算（每个采样时刻顺序执行） |
 | --- | --- |
-| 输入 | 系统及触发参数，偏置先验，更新时刻集 $\mathcal{T}_{\mathrm{u}}$，$\varepsilon$，投影下界档位与限幅 $\delta_{\max}$ |
+| 输入 | 系统及触发参数，偏置先验，$\varepsilon$ 与限幅 $\delta_{\max}$ |
 | 初始化 | 标称滤波初值，$E_{-1}=1$，$\boldsymbol{H}_{k,-1}=\boldsymbol{0}$，$\boldsymbol{d}=\boldsymbol{0}$，$\mathcal K=\varnothing$ |
-| 1 | **滤波与响应。** 读取 $(c_t,\gamma_t,\gamma_t z_t)$，更新标称滤波及 $\boldsymbol{F}_t$。首次启用前纳入 $k=t$，按式（4）更新响应，并更新候选对数似然比与 $E_t$ |
-| 2 | **周期更新。** 若 $t\in\mathcal{T}_{\mathrm{u}}$，令 $h_t=\ln(\varepsilon E_t)$，构造候选方向并按第 3.2 节逐档验证。通过时用该方向替换 $\boldsymbol{d}$，按式（8）收紧区间并更新 $\mathcal K$ |
-| 3 | **端点与限幅。** 若方向非零且 $\mathcal K\ne\varnothing$，按式（5）求 $s_t$。若 $s_t>0$，由式（6）取 $\boldsymbol{\delta}_t^{\mathrm{c}}=\lambda_t\boldsymbol{d}$；其余情况取零 |
-| 4 | **输出与预测。** 输出 $\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}$，由标称滤波器计算下一时刻触发参考值 |
+| 1 | **滤波与响应。** 读取 $(\hat y_t^-,\gamma_t,\gamma_t z_t)$，更新标称滤波及 $\boldsymbol{F}_t$。首次启用前纳入 $k=t$，按式（4）更新响应，并更新候选对数似然比与 $E_t$ |
+| 2 | **收包更新。** 若 $t\in\mathcal{T}_{\mathrm{u}}$，令 $h_t=\ln(\varepsilon E_t)$，构造候选方向并按第 2.3 节二分搜索通过验证的最大正裕度。通过时用该方向替换 $\boldsymbol{d}$，按式（6）收紧区间并更新 $\mathcal K$ |
+| 3 | **端点与限幅。** 若方向非零且 $\mathcal K\ne\varnothing$，按式（7）求 $s_t$。若 $s_t>0$，由式（8）取 $\boldsymbol{\delta}_t^{\mathrm{c}}=\lambda_t\boldsymbol{d}$；其余情况取零 |
+| 4 | **输出与预测。** 输出 $\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}$，由标称滤波器计算下一时刻先验量测预测值 |
 
-注：按升序验证各档下界。若某档未通过或连续搜索求解失败，本步输出标称估计；本轮已通过档位更新的方向和区间保留至下一步。若本步未进入连续搜索，则按已有方向和区间执行步骤 3；尚无有效方向时输出标称估计。
+注：本次通过的裕度当步生效。未找到新的正裕度时，沿既有方向与区间执行步骤 3；若新区间交集为空，当步输出标称估计并保留此前约束。
 
-## 4　双容液位系统仿真与结果分析
+## 4　仿真验证与结果分析
 
-### 4.1　仿真设置与对比方法
+### 4.1　仿真模型与对比方案
 
 采用双容液位背景下的二维线性数值模型。两个状态分别表示相对于工作点的液位偏差，单位为 cm。传感器仅量测第一维液位，第二维通过动态耦合参与估计。采样周期 $T_s=1$ s，参数取
 $$
@@ -220,76 +233,86 @@ $$
 \end{aligned}
 $$
 
-系统渐近稳定且可观。取 $R=0.02$、$Z=2$、$\hat{\boldsymbol{x}}_0^-=\boldsymbol{0}$ 和 $\boldsymbol{P}_0=0.25\boldsymbol{I}$。已知输入每 60 步在 $(0.15,0.05)^{\mathsf T}$ 与 $(0.08,0.05)^{\mathsf T}$ 之间切换。初始参考偏移为零，随后各时刻采用半宽约为 0.01163 cm 的独立均匀参考偏移。
+系统渐近稳定且可观。取 $R=0.02$、$Z=2$、$\hat{\boldsymbol{x}}_0^-=\boldsymbol{0}$ 和 $\boldsymbol{P}_0=0.25\boldsymbol{I}$。已知输入每 60 步在 $(0.15,0.05)^{\mathsf T}$ 与 $(0.08,0.05)^{\mathsf T}$ 之间切换。触发器以第一维液位的先验量测预测值为中心。
 
-每次仿真包含 $t=0,\ldots,607$ 共 608 步。无攻击组进行 3000 次独立蒙特卡洛仿真。攻击自 $k=50$ 起，偏置为 $+0.35,-0.35,+0.25,-0.25$ cm 的各组分别进行 500 次，共计 5000 次。各组采用同一双侧先验 $[-0.35,0.35]$ cm。无攻击、正大偏置、负大偏置的实际平均量测发送率分别为 4.11%、5.52%、5.58%。未触发期间仍记录触发指示变量。
+针对无攻击及四组恒定偏置开展 5000 次独立蒙特卡洛仿真。每次仿真运行 608 步，无攻击组 3000 次，偏置为 $+0.35,-0.35,+0.25,-0.25$ cm 的各组分别为 500 次。攻击自 $k=50$ 起叠加于已发送量测，双侧幅值先验为 $[-0.35,0.35]$ cm。无攻击及正、负大偏置组的平均发送率分别为 4.10%、5.52% 和 5.55%。
 
-四种方法读取同一历史观测。PC 在四个更新时刻从 $\{\pm0.07,\pm0.14,\pm0.21,\pm0.28,\pm0.35\}$ cm 及候选发生时刻中选取对数似然比最大者。阈值 8.5905 取自独立的 10000 次无攻击仿真，将每次四个时刻的最大值升序排列，取第 9990 个。超过阈值则按该候选修正，否则将修正量及偏置估计归零；更新间按已选偏置传播修正量。AF 将偏置作为零初值随机游走，初始方差和增量方差均设为 $10^{-4}$，状态初值与 NOM 相同。未触发时以触发参考值作为无偏置虚拟量测更新，触发时以触发概率修正后验前两矩并作高斯近似。
+各方法读取同一历史观测。NOM 给出无补偿基准。同频点补偿（PC）在每次收包时从所有候选发生时刻及 $\{\pm0.07,\pm0.14,\pm0.21,\pm0.28,\pm0.35\}$ cm 中选择对数似然比最大者。超过阈值则按所选偏置修正输出，否则归零；未触发时递推已有响应。阈值 9.9513 由另行生成的 10000 次无攻击仿真按 0.1% 经验误报率整定。增广偏置滤波（AF）以零均值随机游走跟踪发生时刻未知的偏置，初始偏置方差和增量方差均为 $10^{-4}$。未触发时采用无偏置虚拟量测，发送时利用触发概率修正后验前两矩并作高斯近似。
 
-为考察低频更新时约束的跨时刻复用，SIBC 与 PC 均在第 127、255、383 和 511 步更新，索引从零计。取 $\varepsilon=0.001$；正对数似然比对应的偏差向量按无穷范数归一化（至少 $10^{-14}$），各分量保留六位小数。三档下界系数为 0.025、0.05、0.10 cm，均乘候选方向的 $\ell_1$ 范数。双精度实现要求至少一组候选超过 $h_t+u$，各段保守上界低于 $h_t-u$，$u=10^{-9}$，驻点求根容差为 $10^{-14}$ cm。各方法的输出修正均取 $\ell_1$ 限幅 $\delta_{\max}=1$ cm。
-
-评价窗口为 $\mathcal W=\{50,\ldots,561\}$。窗口平均 MSE 先对每次仿真的两维实际误差平方和作时间平均，再在组内平均。各方法相对 NOM 的降幅由未舍入均值计算。单步和累计条件均方误差增大分别指窗口内至少一次 $\Delta_t<-10^{-10}$ 和 $\sum_{t\in\mathcal W}\Delta_t<-10^{-10}$，其中 $\Delta_t$ 按真实参数由式（3）离线计算。启用、单步增大或累计增大的次数均以仿真为单位，每次至多计一次。首次补偿等待时间定义为窗口内首次非零补偿索引减 50，仅在已启用的仿真中统计。在线耗时另用完整记录测量。
+SIBC 分别取 $\varepsilon=0.001$ 和 0.01，与 PC 同频更新。各方法均对输出修正量施加 $\ell_1$ 限幅，$\delta_{\max}=1$ cm。令 $\mathcal W=\{50,\ldots,561\}$，方法 $j$ 的单次窗口误差为
+$$
+\mathrm{MSE}_j=|\mathcal W|^{-1}\sum_{t\in\mathcal W}
+\|\hat{\boldsymbol x}_{j,t}-\boldsymbol x_t\|_2^2 .
+$$
+组内取均值得窗口平均 MSE。用式（3）离线计算 $\Delta_t$，分别统计出现非零修正、至少一次 $\Delta_t<0$ 和 $\sum_{t\in\mathcal W}\Delta_t<0$ 的仿真次数。最大单步条件均方误差增量 $B_{\max}$ 为该组所有仿真及窗口时刻上 $[-\Delta_t]_+$ 的最大值。首次补偿等待时间只对已启用的仿真统计，从 $t=50$ 起计。
 
 ### 4.2　单次仿真动态与平均误差演化
 
-图2采用正大偏置组预选的第一个样本。偏置自 $t=50$ 注入，$t=255$ 时最低档下界通过，较高档未通过，当步输出标称估计。下一步沿用已通过的方向与区间，在 $t=256$ 首次产生非零补偿。此前两个滤波输出重合；此后实际液位误差仍受随机扰动影响。
+正向大偏置下的一次仿真显示了取得可用补偿方向前的等待过程（图2）。偏置自 $t=50$ 开始叠加。观测不足以排除零偏差解释时，SIBC 保持标称输出；至 $t=241$ 首次获得正投影裕度，并在当步施加补偿。
 
-![](submission_evidence/fixed_direction_final/figures/errors.png){width="6.10in"}
+![](submission_evidence/packet_rt0_final/figures/errors.png){width="6.10in"}
 
-**图2　正大偏置下的液位估计误差、输出补偿与条件风险改善**
+**图2　正向大偏置下的液位估计误差、输出补偿与条件风险改善**
 **Fig. 2　Level estimation errors, output correction and conditional risk reduction under positive bias**
-注：(a)、(b) 分别给出两个液位分量的估计误差（估计值减真实值），蓝色阴影表示首次补偿后两种误差之差。(c) 底部短线表示触发发送，竖虚线表示预设更新时刻。(d) 的 $\Delta_t$ 利用真实参数离线计算，在线下界为 $\underline{\Delta}_t=2\lambda_t s_t-\lambda_t^2\|\boldsymbol{d}\|_2^2$；零补偿时下界记为零。
+注：(a)、(b) 分别给出两个液位分量的估计误差（估计值减真实值），蓝色阴影表示首次补偿后两种误差之差。(c) 底部短线表示触发发送。(d) 的 $\Delta_t$ 利用真实参数离线计算，在线下界为 $\underline{\Delta}_t=2\lambda_t s_t-\lambda_t^2\|\boldsymbol{d}\|_2^2$；零补偿时下界记为零。
 
-图2(d)中，非零补偿时在线下界为正，实际条件改善量达到或超过该下界。图3按组纳入全部 500 次仿真，含尚未启用补偿的样本；更新前的等待期也计入全窗口精度。
+在图2(d)的 367 个非零补偿时刻，真实条件改善量均超过正的在线下界。图2(a)、(b)的瞬时误差还受到后验残差影响。图3给出正、负大偏置下逐时刻的组平均误差。每组全部 500 次仿真均计入，曲线同时反映启动前的等待与启动后的补偿。SIBC 与 NOM 的平均误差随补偿陆续启用而分开；窗口内两者的平均差异见表1。
 
-![](submission_evidence/fixed_direction_final/figures/means.png){width="6.10in"}
+### 4.3　综合性能对比与在线计算开销
 
-**图3　正、负大偏置下逐时刻平均平方估计误差**
-**Fig. 3　Mean squared estimation error under positive and negative large biases**
-注：两面板共用纵轴，竖虚线标示更新时刻。每个时刻对本组全部 500 次仿真的两维误差平方和取平均，蓝色阴影表示 NOM 与 SIBC 均值之差。
-
-### 4.3　统计性能对比与计算开销
-
-表1比较全窗口的平均精度，表2给出同一窗口内发生过输出修正与条件风险增大的仿真次数。
+补偿方法的平均精度与单步风险呈现不同的排序。由表1和表2可见，PC 在大偏置下窗口平均 MSE 最低，但正、负两组分别有 52 和 61 次仿真出现单步条件均方误差增大。AF 在中等偏置下取得最大的平均降幅；无攻击时，标称估计已是条件均值，AF 偏离该均值使窗口平均 MSE 上升 1.27%。
 
 **表1　窗口平均 MSE 及相对标称估计的降幅**
 **Table 1　Window MSE and reduction relative to the nominal estimate**
 
-| 偏置 / cm | 仿真次数 | 窗口平均 MSE / cm² |  |  |  | 相对 NOM 降幅 / % |  |  |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-|  |  | NOM | PC | AF | SIBC | PC | AF | SIBC |
-| 0 | 3000 | 0.03706 | 0.03706 | 0.03752 | 0.03706 | −0.001 | −1.25 | 0.00 |
-| +0.35 | 500 | 0.05992 | 0.04537 | 0.04527 | 0.05624 | 24.28 | 24.44 | 6.14 |
-| −0.35 | 500 | 0.05960 | 0.04475 | 0.04390 | 0.05530 | 24.91 | 26.34 | 7.20 |
-| +0.25 | 500 | 0.04670 | 0.04153 | 0.03867 | 0.04608 | 11.09 | 17.21 | 1.34 |
-| −0.25 | 500 | 0.04739 | 0.04199 | 0.03923 | 0.04678 | 11.39 | 17.22 | 1.28 |
+| 偏置 / cm | 仿真次数 | 窗口平均 MSE / cm² |  |  |  |  | 相对 NOM 降幅 / % |  |  |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+|  |  | NOM | PC | AF | S1 | S2 | PC | AF | S1 | S2 |
+| 0 | 3000 | 0.03705 | 0.03705 | 0.03752 | 0.03705 | 0.03705 | 0.00 | −1.27 | 0.00 | −0.00077 |
+| +0.35 | 500 | 0.05995 | 0.04171 | 0.04534 | 0.05060 | 0.04891 | 30.41 | 24.37 | 15.59 | 18.41 |
+| −0.35 | 500 | 0.05957 | 0.04132 | 0.04418 | 0.05002 | 0.04822 | 30.63 | 25.82 | 16.03 | 19.05 |
+| +0.25 | 500 | 0.04673 | 0.04024 | 0.03867 | 0.04449 | 0.04363 | 13.89 | 17.25 | 4.80 | 6.63 |
+| −0.25 | 500 | 0.04734 | 0.04063 | 0.03921 | 0.04490 | 0.04407 | 14.16 | 17.16 | 5.15 | 6.89 |
 
-注：降幅由未舍入的组均值计算。
+注：S1、S2 分别表示风险上限为 0.001、0.01 的 SIBC。
 
-AF 在偏置下获得较高的平均精度，但没有逐时刻条件风险约束。无攻击时标称输出已是条件均值，任何非零修正均使 $\Delta_t=-\|\boldsymbol{\delta}_t^{\mathrm{c}}\|_2^2<0$；此时 AF 偏离 NOM 是估计未知偏置的代价。SIBC 需等待各候选均支持同一修正，偏置较小时更难启用。正、负大偏置组已启用 SIBC 的首次补偿等待时间中位数均为 334 步。
+![](submission_evidence/packet_rt0_final/figures/means.png){width="6.10in"}
 
-**表2　各偏置情形下输出修正与条件均方误差增大的仿真次数**
-**Table 2　Runs with output corrections or increases in conditional MSE**
+**图3　正、负大偏置下逐时刻平均平方估计误差**
+**Fig. 3　Mean squared estimation error under positive and negative large biases**
+注：两面板共用纵轴。每个时刻对本组全部 500 次仿真的两维误差平方和取平均，蓝色阴影表示 NOM 与 SIBC 均值之差。
+
+**表2　各偏置情形下的输出修正与条件均方误差增大**
+**Table 2　Output corrections and conditional MSE increases by bias magnitude**
 
 | 统计指标 | 方法 | 无攻击 (3000) | +0.35 cm (500) | −0.35 cm (500) | +0.25 cm (500) | −0.25 cm (500) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 输出修正仿真次数 | PC | 2 | 500 | 497 | 497 | 493 |
+| 输出修正仿真次数 | PC | 0 | 500 | 500 | 497 | 494 |
 |  | AF | 3000 | 500 | 500 | 500 | 500 |
-|  | SIBC | 0 | 391 | 383 | 218 | 199 |
-| 至少一次单步条件 MSE 增大次数 | PC | 2 | 32 | 24 | 17 | 12 |
-|  | AF | 3000 | 463 | 464 | 447 | 460 |
-|  | SIBC | 0 | 0 | 0 | 0 | 0 |
-| 累计条件 MSE 增大次数 | PC | 2 | 24 | 18 | 15 | 11 |
-|  | AF | 3000 | 42 | 30 | 10 | 10 |
-|  | SIBC | 0 | 0 | 0 | 0 | 0 |
+|  | S1 | 0 | 477 | 475 | 442 | 446 |
+|  | S2 | 5 | 492 | 485 | 470 | 474 |
+| 至少一次单步条件 MSE 增大 | PC | 0 | 52 | 61 | 29 | 32 |
+|  | AF | 3000 | 465 | 463 | 452 | 457 |
+|  | S1 | 0 | 0 | 0 | 0 | 0 |
+|  | S2 | 5 | 0 | 0 | 0 | 0 |
+| 累计条件 MSE 增大 | PC | 0 | 11 | 12 | 8 | 2 |
+|  | AF | 3000 | 45 | 31 | 8 | 8 |
+|  | S1 | 0 | 0 | 0 | 0 | 0 |
+|  | S2 | 5 | 0 | 0 | 0 | 0 |
+| 最大单步条件 MSE 增量 | PC | 0.00000 | 0.32960 | 0.34792 | 0.24147 | 0.24449 |
+|  | AF | 0.07158 | 1.10004 | 1.09464 | 0.64017 | 0.52541 |
+|  | S1 | 0.00000 | 0.00000 | 0.00000 | 0.00000 | 0.00000 |
+|  | S2 | 0.00179 | 0.00000 | 0.00000 | 0.00000 | 0.00000 |
 
-注：每次仿真在每项指标内至多计一次，NOM 各项为零。AF 的输出修正指其估计偏离 NOM。
+注：前三项以仿真次数计，最后一项单位为 cm²。NOM 各项均为零，S1、S2 的含义同表1。
 
-在 Intel Core Ultra 9 285H 上，以正、负大偏置组各 10 次完整记录作单进程单线程计时，范围为读取本步观测至输出估计。12080 个常规采样时刻的均值与第 95 百分位为 0.020、0.032 ms，80 个更新时刻为 2.33、11.93 ms。更新步的最大观测值为 15.32 ms，低于本模型的 1 s 采样周期。
+放宽风险上限使 SIBC 更早获得共同有效的方向。$\varepsilon$ 从 0.001 增至 0.01 时，正、负大偏置组已启用仿真的首次补偿等待中位数分别由 235、231 步降至 200、190 步，平均精度收益约达 AF 的四分之三。两档设置在 2000 次偏置仿真的评价窗口内均未出现单步或累计条件均方误差增大。无攻击组按完整 608 步统计，两档设置分别有 1 次和 5 次误补偿；前者的唯一一次始于 $t=600$，在表2的窗口之外。
+
+$\varepsilon=0.01$ 时，未触发时刻与收包更新时刻的平均在线耗时分别为 0.021 和 0.226 ms。两者均低于本模型的 1 s 采样周期。
 
 ## 5　结论
 
-SIBC 按候选发生时刻保存偏置幅值区间，在两次成功更新之间保持方向，通过正向递推单位偏置响应计算各时刻的限幅修正量。若各次更新满足第 3.2 节连续幅值判据，对任一固定真实参数，以至少 $1-\varepsilon$ 的概率，有限时域 $[0,T]$ 内补偿后的条件均方误差不高于标称估计，每次非零补偿均使其严格下降。双容液位仿真显示，等待共同有效的方向限制了平均精度收益，同时避免了所测记录中的单步或累计条件风险增大。方法依赖可靠的触发记录与触发后恒定偏置假设；时变偏置及补偿输出参与闭环控制时的性能有待研究。
+对触发后注入的未知恒定偏置，SIBC 在量测到达时辨识各候选发生时刻的幅值区间，随后沿最近验证的方向计算最坏情况下的最优限幅补偿。对任一固定真实参数，满足第 2.3 节连续幅值判据时，以至少 $1-\varepsilon$ 的概率，有限时域 $[0,T]$ 内各次非零补偿均严格降低当前条件均方误差。双容液位仿真中，放宽风险上限缩短了首次补偿等待时间，提升了大偏置下的窗口平均精度，同时增加了无攻击时的误补偿次数。时变偏置、触发前量测篡改及估计输出参与闭环控制时的性能仍有待研究。
 
 ### 附录 A.1　多模型参考预测分布的构造与归一化
 
@@ -321,16 +344,16 @@ $$
 
 ### 附录 A.2　对数似然比的分段严格凹性
 
-固定候选发生时刻 $k$。由引理1，式（7）的预测偏移 $\nu_{\theta,s}$ 与量测残差 $\tilde{z}_{\theta,s}$ 均为幅值 $b$ 的仿射函数。记 $\mathcal S=\{s:k\le s\le\tau,\ \gamma_s=1\}$。取对数并减去无攻击对数似然，将高斯平方项展开，有
+固定候选发生时刻 $k$。由引理1，式（5）的预测偏移 $\nu_{\theta,s}$ 与候选新息 $\tilde y_{\theta,s}$ 均为幅值 $b$ 的仿射函数。记 $\mathcal S=\{s:k\le s\le\tau,\ \gamma_s=1\}$。取对数并减去无攻击对数似然，将高斯平方项展开，有
 $$
 \begin{aligned}
 \ell_{k,\tau}(b)={}&\alpha_{k,\tau}b-\tfrac12\kappa_{k,\tau}b^2\\
-&+\sum_{s\in\mathcal S}\ln\frac{g(z_s-c_s-b)}{g(z_s-c_s)} .
+&+\sum_{s\in\mathcal S}\ln\frac{g(z_s-\hat y_s^--b)}{g(z_s-\hat y_s^-)} .
 \end{aligned}
 $$
 常数项因 $\ell_{k,\tau}(0)=0$ 抵消。$\kappa_{k,\tau}$ 为各仿射项斜率平方除以相应方差之和，故高斯项的二阶导数为 $-\kappa_{k,\tau}\le0$。
 
-对 $s\in\mathcal S$，令 $r=z_s-c_s-b\ne0$、$h=Zr^2/2>0$。对 $r$ 求导有 $h'=Zr$、$h''=Z$。由链式法则与商法则，
+对 $s\in\mathcal S$，令 $r=z_s-\hat y_s^--b\ne0$、$h=Zr^2/2>0$。对 $r$ 求导有 $h'=Zr$、$h''=Z$。由链式法则与商法则，
 $$
 \begin{aligned}
 (\ln g)'(r)&=\frac{e^{-h}h'}{1-e^{-h}}=\frac{Zr}{e^h-1},\\
@@ -398,6 +421,6 @@ $$
 
 ## Interval Bias Compensation for Stochastic Event-Triggered Remote Estimation
 
-**Abstract:**　A constant bias of unknown onset and magnitude can corrupt transmitted measurements after stochastic event triggering. The safe interval bias compensation (SIBC) method maintains a bias-magnitude interval for each candidate onset. Between successful updates, the receiver holds the accepted direction fixed and propagates the unit bias responses forward. The smallest endpoint projection determines an $\ell_1$-bounded correction. If each accepted direction and bound satisfies the continuous-magnitude criterion, then for any fixed true parameter, with probability at least $1-\varepsilon$, every nonzero correction reduces the current conditional mean-square error jointly over the finite horizon $[0,T]$. In two-tank simulations, SIBC reduced the window mean-square error by 6.14% and 7.20% under positive and negative biases of 0.35 cm, respectively. No false corrections occurred in attack-free runs, and no one-step or cumulative conditional risk increases were observed in biased runs. Waiting for a direction shared by the candidate models limited the average gain.
+**Abstract:**　A constant bias with unknown onset and magnitude can corrupt measurements transmitted after stochastic event triggering. Safe interval bias compensation (SIBC) separates the nominal estimation bias into a scalar magnitude and a unit bias response. At each packet arrival, the receiver uses the transmission history to verify a direction and tighten the magnitude intervals for candidate onsets. Along the last verified direction, maximizing the worst-case conditional mean-square error (MSE) reduction over the resulting bias segments gives a closed-form $\ell_1$-bounded output correction. For each fixed true parameter, if the accepted directions and margins satisfy the continuous-magnitude criterion, every nonzero correction reduces the current conditional MSE with probability at least $1-\varepsilon$ jointly over the finite horizon $[0,T]$. In two-tank simulations with $\varepsilon=0.01$, SIBC reduced the window MSE by 18.41% and 19.05% for biases of +0.35 and −0.35 cm, respectively. None of the 2,000 biased runs exhibited a one-step or cumulative conditional MSE increase within the evaluation window. Five of 3,000 attack-free runs had a false correction over the full horizon.
 
 **Key words:**　stochastic event triggering; remote state estimation; constant bias; interval compensation; conditional mean-square error
