@@ -47,6 +47,11 @@ def main():
                 values=[f"{float(v):.5f}" for v in values]
             rows.append([label if i==0 else "",name,*values])
     counts=table(["统计指标","方法","无攻击 (3000)",*[l+" cm (500)" for l in LABELS[1:]]],rows)
+    for method,single,cumulative,peak in (("PC",174,33,.34792),("AF",1837,92,1.10004)):
+        biased=[stats[g,method] for g in GROUPS[1:]]
+        assert sum(int(r["single"]) for r in biased)==single
+        assert sum(int(r["cumulative"]) for r in biased)==cumulative
+        assert round(max(float(r["peak"]) for r in biased),5)==peak
     for g in GROUPS[1:3]:
         curves=np.genfromtxt(FIG/(g+".csv"),delimiter=",",names=True)
         for col,m in zip(("NOM","PC","AF","SIBC"),("NOM","PC","AF","S01")):

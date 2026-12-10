@@ -9,6 +9,9 @@ from copy import deepcopy
 from pathlib import Path
 import re
 import subprocess
+import unicodedata
+
+import pymupdf
 from tempfile import TemporaryDirectory, gettempdir
 
 from docx import Document
@@ -29,7 +32,7 @@ def md_to_latex(text: str) -> str:
 
 
 def audit_terms(text):
-    terms = ("共享预测中心","共享中心","静默","可行见证","外包","过冲","响应延迟","图4","真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","预设更新时刻","0.234 ms","0.01163","单线程","单进程","第 95 百分位","未舍入","索引从零计",
+    terms = ("共享预测中心","共享中心","静默","可行见证","外包","过冲","响应延迟","图4","真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","预设更新时刻","0.234 ms","0.01163","投影裕度","零响应类","合并等价候选","单线程","单进程","第 95 百分位","未舍入","索引从零计",
              "判决","算例","工况","拍","轨迹","载荷","事件位","分支","得分","标定","校准","恶化","退化",
              "名义估计器","原始监视器","健康","发布","审读版","可信","单位幅值响应","单位响应",
              "攻击起点","幅值范围","幅值盒","支撑下界","非正支撑","时间一致置信序列","联合置信",
@@ -75,6 +78,9 @@ def validate_source(text: str) -> None:
                 cited.append(num)
     if cited != numbers:
         raise ValueError(f"Literature citations are out of sequence: {cited}")
+    intro=text.split("## 0　引言",1)[1].split("## 1　",1)[0]
+    assert len([p for p in intro.strip().split("\n\n") if p.strip()])==6
+    assert "### 4.3" not in text and "### 4.2　仿真结果与对比分析" in text
     audit_terms(text)
     if any(term in text for term in ("伴随", "消融", "adjoint", "固定幅值区间传播", "1-8", "触发状 状态后验")):
         raise ValueError("Obsolete method or malformed probability in submission")
@@ -83,7 +89,7 @@ def validate_source(text: str) -> None:
         raise ValueError(f"Unexpected algorithm steps: {steps}")
     required = (r"标量量测 $y_t\in\mathbb{R}$，$\boldsymbol{A}$、$\boldsymbol{B}$、$\boldsymbol{C}$",
                 r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
-                r"等价于以 $\hat y_t^-$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
+                r"等价于以 $\hat{y}_t^-$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
                 r"以至少 $1-\varepsilon$ 的概率","偏置为 $+0.35",
                 "相邻零点之间的对数似然严格凹",r"$\ell_1$-bounded")
     required += (r"\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}",
@@ -327,7 +333,22 @@ def build_pdf(text: str, out: Path) -> None:
     validation.mkdir(exist_ok=True)
     (validation / "build.log").write_text(log, encoding="utf8")
     (validation / "layout.tex").write_text(tex.read_text(encoding="utf8"), encoding="utf8")
-    out.write_bytes((out.parent / "manuscript_submission_final.pdf").read_bytes())
+    # The Computer Modern Roman uppercase Delta glyph is drawn correctly by
+    # XeTeX, but its default text map exports the increment operator (U+2206).
+    # Correct this glyph's search/copy text without changing its outline.
+    with pymupdf.open(tex.with_suffix(".pdf")) as pdf:
+        for font in {f for page in pdf for f in page.get_fonts()}:
+            if not re.fullmatch(r"(?:[A-Z]+\+)?CMR\d+", font[3]):
+                continue
+            kind, ref = pdf.xref_get_key(font[0], "ToUnicode")
+            if kind == "xref":
+                cmap = int(ref.split()[0])
+                stream = pdf.xref_stream(cmap)
+                corrected = stream.replace(b"<01> <2206>", b"<01> <0394>")
+                if corrected != stream:
+                    pdf.update_stream(cmap, corrected)
+        data = pdf.tobytes(deflate=True)
+    out.write_bytes(data)
 
 
 def set_font(style, east: str, size: float) -> None:
@@ -649,6 +670,11 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         capture_output=True,
         encoding="utf8",
     ).stdout
+    normalized = unicodedata.normalize("NFKC", extracted)
+    word_math = unicodedata.normalize("NFKC", "".join(doc.element.body.xpath(".//m:t/text()")))
+    for symbol in ("ε", "τ", "ζ", "Δ"):
+        if symbol not in normalized or symbol not in word_math:
+            raise ValueError(f"Missing mathematical symbol {symbol} in the PDF or Word equations.")
     audit_terms(extracted)
     audit_terms("\n".join(word_text))
     if "??" in extracted:

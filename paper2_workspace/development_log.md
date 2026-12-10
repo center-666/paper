@@ -227,3 +227,9 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 
 - 以 70396929 的独立回放为依据，重排区间辨识、固定方向最坏情况补偿与全时域保证。更新中英文摘要及三小节仿真分析，锁定同频 PC 阈值 9.9513，区分评价窗口与完整无攻击记录。
 - 使用 code/build_submission_final.py 统一生成三幅图、两张表及两种投稿格式。逐页核查 PDF 8 页、Word 实排 9 页。图 3 两组各 500 次的各方法窗口 MSE 已逐次对照归档结果。[数据来源、复算与版面核验](../reviews/paper2_stage8_deepening/submission_evidence/packet_rt0_final/README.md)。
+
+### 2026-12-11　保留固定方向的零偏移投稿稿修订
+
+- 以 8568ef24 的零偏移收包更新 SIBC 为底稿，保留六段引言、中英文摘要、先区间辨识后补偿的推导及二节制实验分析。两次成功更新之间沿用同一方向，以单位偏置响应和区间端点逐时刻计算补偿量。
+- 按同一批 5000 次仿真汇总两表，核对 PC 和 AF 的单步、累计风险与最大增量。风险上限 0.01 时正、负大偏置的窗口 MSE 降幅为 18.41%、19.05%。核实并区分无攻击评价窗口与完整记录。[核验说明](../reviews/paper2_stage8_deepening/submission_evidence/packet_rt0_final/verification.md)
+- 执行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`。修正 PDF 中条件改善量的大写希腊字母文本映射，核对公式、三图两表及四步算法。投稿 PDF 与 Microsoft Word 分别渲染为 9 页。[构建入口与稿件](../reviews/paper2_stage8_deepening/submission_evidence/packet_rt0_final/README.md)
