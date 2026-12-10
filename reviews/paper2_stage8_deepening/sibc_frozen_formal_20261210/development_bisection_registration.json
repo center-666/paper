@@ -1,0 +1,63 @@
+{
+  "protocol": "sibc_fixed_direction_bisection_development_v1",
+  "formal_registration_sha256": "83250c0b32044f4d39a9ff5915b0b1e169803febcad48c7b1555148347e88ba1",
+  "development_seed": 202612103210,
+  "groups": {
+    "large_positive": {
+      "group_id": 1,
+      "bias": 0.35,
+      "count": 20
+    },
+    "large_negative": {
+      "group_id": 2,
+      "bias": -0.35,
+      "count": 20
+    },
+    "medium_positive": {
+      "group_id": 3,
+      "bias": 0.25,
+      "count": 20
+    },
+    "medium_negative": {
+      "group_id": 4,
+      "bias": -0.25,
+      "count": 20
+    }
+  },
+  "methods": [
+    "three_level_default",
+    "three_level_plus_at_most_four_bisections"
+  ],
+  "paired_public_history": "same SeedSequence([seed, group_id, index]) and same generated public history for each method pair",
+  "sample_size": {
+    "per_stratum": 20,
+    "total_paired_trajectories": 80
+  },
+  "adoption_gate": {
+    "paired_window_MSE_difference_bisection_minus_grid_t_95_upper_below_zero": true,
+    "relative_mean_window_MSE_gain_at_least": 0.005,
+    "activation_episode_fraction_not_reduced": true,
+    "unresolved_episode_count_not_increased": true,
+    "no_coverage_or_interval_failures": true,
+    "separate_exclusive_timing_query_P95_at_most_seconds": 1.0,
+    "decision": "all conditions required; otherwise keep three-level grid as default"
+  },
+  "source_sha256": {
+    "reviews/paper2_stage8_deepening/sibc_frozen_formal_20261210/FORMAL_EXPERIMENT_PROTOCOL.md": "49eb10484d9809a3cb52bc1ad0acc98ce374d7817636d3b54618b00616bba04c",
+    "reviews/paper2_stage8_deepening/sibc_frozen_formal_20261210/registration.json": "83250c0b32044f4d39a9ff5915b0b1e169803febcad48c7b1555148347e88ba1",
+    "reviews/paper2_stage8_deepening/sibc_frozen_formal_20261210/development_bisection.py": "182681c9d395ce26ec8fd215cb3822e6d2b53da48191cd36bcd59da6b8292489",
+    "reviews/paper2_stage8_deepening/sibc_frozen_formal_20261210/formal_experiment.py": "b6082ff22c78a236030bbf0594628907ace3419221346776c577b230d925d576",
+    "reviews/paper2_stage8_deepening/sibc_frozen_formal_20261210/formal_method.py": "ba3a6af029958ed2c48b2a5f9da9f501d58cd1557fa1ff75d0b2172feea55735",
+    "reviews/paper2_stage8_deepening/sibc_frozen_formal_20261210/interval_guard.py": "9f80a22ebd6a86a1b49a1e73a9653da6e0d3089a549c529c8bf72775b06596f9",
+    "reviews/paper2_stage8_deepening/sibc_frozen_formal_20261210/simulate.py": "e2af86c00344b0830664c56d70ce41ea72ad3eccfff50e69f05fe14339f8914c",
+    "reviews/paper2_stage8_deepening/code/experiment.py": "a81e5bfda41c70a56cbb811f825ec5671c4dc0ee3f87906f5e86810c4e9cb26e",
+    "reviews/paper2_stage8_deepening/code/signed_certify.py": "f859beeb4e1fe70fe78f6f24ea38af49043b2cf12a1d9ebe8891e64f2e53a666",
+    "reviews/paper2_stage7_confirmation/code/engine.py": "021c8ea4e09bf2d3707d805b40214973376df9e0aa48010d876ef9ed68b2c3d7"
+  },
+  "runtime": {
+    "python": "3.15.2",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "python-flint": "0.9.0"
+  }
+}
