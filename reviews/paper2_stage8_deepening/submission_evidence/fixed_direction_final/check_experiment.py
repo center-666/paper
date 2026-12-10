@@ -128,6 +128,16 @@ def main():
     parser.add_argument("formal", type=Path)
     formal = parser.parse_args().formal.resolve()
     plant = json.loads((formal.parent / "config/plants.json").read_text())["plants"]["industrial_two_tank"]
+    calibration = []
+    for chunk in sorted((formal / "results/calibration").glob("scores_*.json")):
+        record = json.loads(chunk.read_text())
+        assert record["start"] == len(calibration)
+        calibration.extend(record["scores"])
+    settings = json.loads((formal / "results/calibration_summary.json").read_text())
+    assert len(calibration) == settings["count"] == 10000
+    threshold = sorted(calibration)[settings["one_based_rank"] - 1]
+    assert threshold == settings["threshold"]
+    print("PC calibration threshold", threshold)
     revision = formal / "concise_revision"
     version = hashlib.sha256((revision / "double_sibc.py").read_bytes() + (revision / "replay.py").read_bytes()).hexdigest()
     with (DATA / "summary.csv").open(encoding="utf8") as handle:
@@ -138,4 +148,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
