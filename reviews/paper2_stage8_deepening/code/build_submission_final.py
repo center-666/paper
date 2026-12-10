@@ -21,7 +21,7 @@ from pypandoc import get_pandoc_path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "manuscript_submission_final.md"
 PANDOC = get_pandoc_path()
-ENGLISH_TITLE = "Constant-Bias Compensation Using Magnitude Intervals in Stochastic Event-Triggered Remote State Estimation"
+ENGLISH_TITLE = "Interval Bias Compensation for Stochastic Event-Triggered Remote Estimation"
 
 def md_to_latex(text: str) -> str:
     return subprocess.run([PANDOC, "-f", "markdown-implicit_figures-smart", "-t", "latex", "--wrap=none"],
@@ -29,7 +29,7 @@ def md_to_latex(text: str) -> str:
 
 
 def audit_terms(text):
-    terms = ("Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","参数集",
+    terms = ("真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","参数集",
              "判决","算例","工况","拍","轨迹","载荷","事件位","分支","得分","标定","校准","恶化","退化",
              "名义估计器","原始监视器","健康","发布","审读版","可信","单位幅值响应","单位响应",
              "攻击起点","幅值范围","幅值盒","支撑下界","非正支撑","时间一致置信序列","联合置信",
@@ -48,6 +48,7 @@ def validate_source(text: str) -> None:
         "submission_evidence/sibc_review/figures/system.png",
         "submission_evidence/sibc_review/figures/errors.png",
         "submission_evidence/sibc_review/figures/means.png",
+        "submission_evidence/sibc_review/figures/comparison.png",
     ]
     figure_paths = re.findall(r"!\[\]\(([^)]+\.png)\)", text)
     if figure_paths != expected_figures:
@@ -56,8 +57,8 @@ def validate_source(text: str) -> None:
         if not (ROOT / image_path).is_file() or not (ROOT / Path(image_path).with_suffix(".pdf")).is_file():
             raise FileNotFoundError(f"Both PNG and vector PDF are required for {image_path}")
 
-    if text.count("**图") != 3 or text.count("**Fig.") != 3:
-        raise ValueError("The final source must contain three bilingual figure captions.")
+    if text.count("**图") != 4 or text.count("**Fig.") != 4:
+        raise ValueError("The final source must contain four bilingual figure captions.")
     if text.count("**表") != 2 or text.count("**Table") != 2:
         raise ValueError("The final source must contain two bilingual table captions.")
     if ENGLISH_TITLE not in text:
@@ -76,6 +77,16 @@ def validate_source(text: str) -> None:
     if cited != numbers:
         raise ValueError(f"Literature citations are out of sequence: {cited}")
     audit_terms(text)
+    required = (r"标量量测 $y_t\in\mathbb{R}$，$\boldsymbol{A}$、$\boldsymbol{B}$、$\boldsymbol{C}$",
+                r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
+                "等价于以 $c_t$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
+                r"以至少 $1-\varepsilon$ 的概率","偏置为 $+0.35","PC 与 AF 的相对降幅分别为 24.28% 和 24.44%，SIBC 为 6.14%。在同组 500",
+                "相邻零点之间的对数似然严格凹",r"$\ell_1$-bounded")
+    if any(token not in text for token in required) or re.search(r"(?m)^\s*。\s*$|∀|\\forall|l_1\.",text):
+        raise ValueError("Missing a required mathematical symbol or malformed manuscript text")
+    for prefix,count in (("图",4),("表",2)):
+        if re.findall(r"(?m)^\*\*"+prefix+r"(\d+)",text) != [str(i) for i in range(1,count+1)]:
+            raise ValueError("Caption numbering differs from manuscript order")
     for _, entry in entries:
         doi = re.search(r"DOI:\s*(.+)$", entry)
         if doi and any(character.isspace() for character in doi.group(1)):
@@ -226,7 +237,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 \renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
 \renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
 \makeatother
-\hypersetup{hidelinks,pdfauthor={},pdftitle={随机事件触发远程状态估计中基于幅值区间的恒定偏置补偿}}
+\hypersetup{hidelinks,pdfauthor={},pdftitle={随机事件触发远程估计的区间偏置补偿}}
 \setcounter{secnumdepth}{-1}
 \ctexset{section={format=\centering\heiti\fontsize{12}{16}\selectfont,beforeskip=10pt,afterskip=5pt},subsection={format=\heiti\fontsize{10.5}{14}\selectfont,beforeskip=7pt,afterskip=3pt}}
 \setstretch{1.0}\normalsize
@@ -267,6 +278,10 @@ def build_pdf(text: str, out: Path) -> None:
     body, exhibits = parse_exhibits(body)
     intro, chapters = body.split("## 1　", 1)
     latex_body = md_to_latex(intro) + md_to_latex("## 1　" + chapters)
+    # Keep the paired percentage comparison in one column, including its denominators.
+    latex_body = re.sub(r"(?m)^PC 与 AF 的相对降幅[^\n]*",
+                        lambda m: r"\noindent\begin{minipage}{\linewidth}"+m[0]+r"\end{minipage}",
+                        latex_body)
     for key, value in exhibits.items():
         if "EXHIBIT" in key:
             break_before = r"\vspace{6pt}" if r"\begin{table*}" in value and "Table 2" in value else ""
@@ -275,8 +290,7 @@ def build_pdf(text: str, out: Path) -> None:
                      + r"\par\vspace{6pt}\begin{multicols}{2}")
         latex_body = latex_body.replace(key, value)
     en_title = english.splitlines()[0].removeprefix("## ")
-    title_first, title_second = en_title.split(" in Stochastic ", 1)
-    en_title_tex = md_to_latex(title_first).strip() + r"\newline " + md_to_latex("in Stochastic " + title_second).strip()
+    en_title_tex = md_to_latex(en_title).strip()
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
     latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.1}{11.6}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
@@ -368,7 +382,7 @@ def build_docx(text: str, output: Path) -> None:
             paragraph.paragraph_format.keep_together = True
             paragraph.paragraph_format.line_spacing = Pt(11)
         doc.core_properties.author = ""
-        doc.core_properties.title = "随机事件触发远程状态估计中基于幅值区间的恒定偏置补偿"
+        doc.core_properties.title = "随机事件触发远程估计的区间偏置补偿"
         sec = doc.sections[0]
         sec.page_width, sec.page_height = Cm(21), Cm(29.7)
         sec.left_margin = sec.right_margin = Cm(1.8)
@@ -511,6 +525,8 @@ def build_docx(text: str, output: Path) -> None:
             is_caption = para.text.startswith("注：") or re.match(
                 r"^(?:[图表]\d+　|Fig\. \d+　|Table \d+　)", para.text,
             )
+            if para.text.startswith("PC 与 AF 的相对降幅"):
+                para.paragraph_format.keep_together = True
             is_heading = para.style.name.startswith("Heading")
             is_reference = re.match(r"^\[\d{1,2}\]\t", para.text) is not None
             if is_caption:
@@ -598,9 +614,9 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         raise ValueError("The generated DOCX contains an encoding placeholder.")
     if not any(ENGLISH_TITLE in value for value in word_text):
         raise ValueError("The generated DOCX does not contain the complete English title.")
-    if len(doc.tables) != 3 or len(doc.inline_shapes) != 3:
+    if len(doc.tables) != 3 or len(doc.inline_shapes) != 4:
         raise ValueError(
-            f"The generated DOCX should contain the algorithm frame, two data tables and three figures, "
+            f"The generated DOCX should contain the algorithm frame, two data tables and four figures, "
             f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
         )
     math_objects = len(doc.element.body.xpath(".//m:oMath"))

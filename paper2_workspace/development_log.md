@@ -198,3 +198,9 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 以 55f42644 为起点统一控制术语，恢复按首次出现顺序引用的 27 篇文献。正文按单位偏置响应、限幅输出补偿、一致性判别与有限时域保证编排。两条引理、一项定理和一个算法框均保留可编辑公式。[投稿 PDF](../reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)、[Word](../reviews/paper2_stage8_deepening/manuscript_submission_final.docx)。
 - 利用冻结日志与同种子回放复算 5000 次主实验的两表、PC/AF 单步增大峰值与 SIBC 启用后子窗口误差。另取正大偏置组前 200 次，仅改变预设更新周期。新增结果独立存储，原始主实验数据保留。[复算脚本与数据入口](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/README.md)。
 - 执行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`。PDF 与 Microsoft Word 实排均为 9 页，逐页渲染核对双栏正文、三幅图、算法框、表注及第 9 页英文部分。完成全文术语、编号、页码范围与公式核对。[一页核验记录](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/verification.pdf)。
+
+### 2026-12-10　区间偏置补偿投稿稿收尾
+
+- 从 658a265f 的九页稿修订为《随机事件触发远程估计的区间偏置补偿》。第 3.2 节与算法框使用统一的连续幅值判别条件，数值参数集中于第 4.1 节，附录分别推导参考分布归一化和对数似然比的分段严格凹性。
+- 使用已有冻结接收记录复核典型样本的 13 个量测包，并在 SIBC 首次启用至窗口末对齐四种方法。窗口一致时 PC、AF 的平均实际 MSE 低于 SIBC。图 4 根据 500 次条件风险和 200 次更新周期配对数据生成；主实验两表逐行与上一提交一致。[数据与构建说明](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/README.md)
+- 执行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`，PDF 与 Word 实排均为 10 页。PDF 按 200 dpi 全页渲染，同时检查 Word 实排，图 1–4 分别在第 2、5、6、8 页；算法框、两表、附录及末页英文摘要均核对通过。

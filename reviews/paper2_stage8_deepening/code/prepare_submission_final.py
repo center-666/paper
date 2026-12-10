@@ -106,7 +106,13 @@ def supplement_text():
                    f"已启用仿真的首次响应延迟中位数为 {'、'.join(delay)} 步。"
                    f"三种间隔下至少一次单步条件均方误差增大的仿真次数依次为 "
                    f"{'、'.join(map(str,increases))}。")
-    return dict(peak=peak_text,post=post_text,period=period_text)
+    matched = records("matched_windows.csv")
+    assert [int(r["enabled"]) for r in matched] == [391,383,218,199]
+    assert all(float(r["sibc_peak"])==0 for r in matched)
+    mean_text = ["、".join(format(float(r[m]),".5f") for m in ("PC","AF","SIBC")) for r in matched[:2]]
+    matched_text = (f"在同一批已启用仿真的相同子窗口，正大偏置组 PC、AF、SIBC 的平均 MSE "
+                    f"分别为 {mean_text[0]} cm²，负大偏置组分别为 {mean_text[1]} cm²。")
+    return dict(peak=peak_text,post=post_text,period=period_text,matched=matched_text)
 
 def main():
     totals=aggregate()
