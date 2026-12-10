@@ -27,12 +27,15 @@ try {
     }
     Invoke-Trial @("summarize_supplement.py")
     Invoke-Trial @("acceptance_report.py")
+    Invoke-Trial @("archive_data.py")
+    if ((git rev-parse --show-toplevel) -and ((git branch --show-current) -eq 'paper2-sibc-frozen-formal') -and $env:SIBC_PUBLISH_CONFIRMED_DATA -eq '1') {
+        & .\publish_confirmed_data.ps1
+    }
     Invoke-Trial @("assemble_manuscript.py")
     & uv run --offline --python 3.15 --with matplotlib==3.11.2 --with numpy==2.5.5 python -B make_figures.py
     if ($LASTEXITCODE -ne 0) { throw "Figure build failed" }
     & uv run --offline --python 3.15 --with pypandoc-binary==1.17 --with python-docx==1.2.0 python -B render_manuscript.py
     if ($LASTEXITCODE -ne 0) { throw "Document build failed" }
-    Invoke-Trial @("archive_data.py")
 } finally {
     Pop-Location
 }
