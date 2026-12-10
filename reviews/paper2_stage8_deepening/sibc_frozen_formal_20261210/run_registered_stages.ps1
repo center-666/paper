@@ -10,6 +10,7 @@ try {
     Invoke-Trial @("formal_experiment.py","--workers","$Workers")
     Invoke-Trial @("summarize_formal.py")
     Invoke-Trial @("audit_actions.py","--workers","$Workers")
+    Invoke-Trial @("paired_increment.py")
     Invoke-Trial @("supplement_experiments.py","event_ablation","--workers","$Workers")
     $timingDir = Join-Path $PSScriptRoot 'results/timing_main'
     [void][IO.Directory]::CreateDirectory($timingDir)

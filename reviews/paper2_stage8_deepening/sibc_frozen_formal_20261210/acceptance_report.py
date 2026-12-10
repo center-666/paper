@@ -84,6 +84,7 @@ def main():
              f'数值未决{sum(int(r["coverage_query_unresolved"]) for r in diagnostics)}次。'
              f'外包遗漏累计{sum(int(r["outer_interval_omission_steps"]) for r in diagnostics)}拍。'
              "经验诊断无法代替模型内同时覆盖证明。",
+             "各轨迹以相同编号配对，单列SIBC相对窗口校准点补偿、增广滤波及Oracle的实际MSE增量、累计条件改善增量和激活拍数差。健康误动比较另计两种方向的不一致事件，并分别构造97.5%精确二项区间后取差。[全组配对增量](results/tables/paired_method_increments.csv) · [健康配对误动](results/tables/healthy_discordances.csv)",
              "实际MSE来自模拟物理状态。离线条件改善来自真参数滤波；Oracle在发布时按一范数径向限幅，机会量则由不限幅的真参数后验差定义。逐拍退化与轨迹累计退化见专表。",
              "[主方法全量统计](results/tables/method_summary.csv) · [条件风险与机会量](results/tables/risk_and_opportunity.csv) · [逐轨指标](results/tables/trajectory_metrics.csv) · [敏感性和弱系统](results/tables/supplement_methods.csv) · [覆盖诊断](results/tables/diagnostics.csv)",
              "[理论核查](FORMAL_PROOF_AUDIT.md) · [全文文献核查](LITERATURE_AUDIT.md) · [四视角审查](INDEPENDENT_REVIEW.md) · [投稿格式](JOURNAL_FORMAT.md)"]
