@@ -29,7 +29,7 @@ def md_to_latex(text: str) -> str:
 
 
 def audit_terms(text):
-    terms = ("真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","参数集",
+    terms = ("共享预测中心","共享中心","静默","可行见证","外包","过冲","响应延迟","图4","真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","参数集",
              "判决","算例","工况","拍","轨迹","载荷","事件位","分支","得分","标定","校准","恶化","退化",
              "名义估计器","原始监视器","健康","发布","审读版","可信","单位幅值响应","单位响应",
              "攻击起点","幅值范围","幅值盒","支撑下界","非正支撑","时间一致置信序列","联合置信",
@@ -37,7 +37,7 @@ def audit_terms(text):
              "离散网格漏检","共同支配测度","勒贝格测度","渗入滤波器","径向限幅","筛选",
              "确认","验收","分布式偏置抑制 分布式偏置抑制")
     errors = [term for term in terms if term in text]
-    if errors or re.search(r"\b(?:HS|FI)\b",text) or "认证" in text.replace("间歇数据认证",""):
+    if errors or re.search(r"\b(?:HS|SIBC)\b",text) or "认证" in re.sub(r"间歇\s*数据\s*认证", "", text):
         raise ValueError(f"Obsolete manuscript terminology: {errors}")
 
 def validate_source(text: str) -> None:
@@ -45,10 +45,9 @@ def validate_source(text: str) -> None:
         raise ValueError("The manuscript source contains an encoding placeholder.")
 
     expected_figures = [
-        "submission_evidence/sibc_review/figures/system.png",
-        "submission_evidence/sibc_review/figures/errors.png",
-        "submission_evidence/sibc_review/figures/means.png",
-        "submission_evidence/sibc_review/figures/comparison.png",
+        "submission_evidence/fi_final/figures/system.png",
+        "submission_evidence/fi_final/figures/errors.png",
+        "submission_evidence/fi_final/figures/means.png",
     ]
     figure_paths = re.findall(r"!\[\]\(([^)]+\.png)\)", text)
     if figure_paths != expected_figures:
@@ -57,8 +56,8 @@ def validate_source(text: str) -> None:
         if not (ROOT / image_path).is_file() or not (ROOT / Path(image_path).with_suffix(".pdf")).is_file():
             raise FileNotFoundError(f"Both PNG and vector PDF are required for {image_path}")
 
-    if text.count("**图") != 4 or text.count("**Fig.") != 4:
-        raise ValueError("The final source must contain four bilingual figure captions.")
+    if text.count("**图") != 3 or text.count("**Fig.") != 3:
+        raise ValueError("The final source must contain three bilingual figure captions.")
     if text.count("**表") != 2 or text.count("**Table") != 2:
         raise ValueError("The final source must contain two bilingual table captions.")
     if ENGLISH_TITLE not in text:
@@ -80,11 +79,11 @@ def validate_source(text: str) -> None:
     required = (r"标量量测 $y_t\in\mathbb{R}$，$\boldsymbol{A}$、$\boldsymbol{B}$、$\boldsymbol{C}$",
                 r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
                 "等价于以 $c_t$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
-                r"以至少 $1-\varepsilon$ 的概率","偏置为 $+0.35","PC 与 AF 的相对降幅分别为 24.28% 和 24.44%，SIBC 为 6.14%。在同组 500",
+                r"以至少 $1-\varepsilon$ 的概率","偏置为 $+0.35",
                 "相邻零点之间的对数似然严格凹",r"$\ell_1$-bounded")
     if any(token not in text for token in required) or re.search(r"(?m)^\s*。\s*$|∀|\\forall|l_1\.",text):
         raise ValueError("Missing a required mathematical symbol or malformed manuscript text")
-    for prefix,count in (("图",4),("表",2)):
+    for prefix,count in (("图",3),("表",2)):
         if re.findall(r"(?m)^\*\*"+prefix+r"(\d+)",text) != [str(i) for i in range(1,count+1)]:
             raise ValueError("Caption numbering differs from manuscript order")
     for _, entry in entries:
@@ -152,7 +151,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     rule = r"\midrule " if not rows else ""
                     rows.append(left+" & "+md_to_latex(right).strip()+r"\tabularnewline "+rule)
                 j += 1
-            assert len(rows)==7
+            assert len(rows)==8
             while not lines[j].strip():
                 j += 1
             assert lines[j].startswith("注：")
@@ -278,10 +277,6 @@ def build_pdf(text: str, out: Path) -> None:
     body, exhibits = parse_exhibits(body)
     intro, chapters = body.split("## 1　", 1)
     latex_body = md_to_latex(intro) + md_to_latex("## 1　" + chapters)
-    # Keep the paired percentage comparison in one column, including its denominators.
-    latex_body = re.sub(r"(?m)^PC 与 AF 的相对降幅[^\n]*",
-                        lambda m: r"\noindent\begin{minipage}{\linewidth}"+m[0]+r"\end{minipage}",
-                        latex_body)
     for key, value in exhibits.items():
         if "EXHIBIT" in key:
             break_before = r"\vspace{6pt}" if r"\begin{table*}" in value and "Table 2" in value else ""
@@ -614,9 +609,9 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         raise ValueError("The generated DOCX contains an encoding placeholder.")
     if not any(ENGLISH_TITLE in value for value in word_text):
         raise ValueError("The generated DOCX does not contain the complete English title.")
-    if len(doc.tables) != 3 or len(doc.inline_shapes) != 4:
+    if len(doc.tables) != 3 or len(doc.inline_shapes) != 3:
         raise ValueError(
-            f"The generated DOCX should contain the algorithm frame, two data tables and four figures, "
+            f"The generated DOCX should contain the algorithm frame, two data tables and three figures, "
             f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
         )
     math_objects = len(doc.element.body.xpath(".//m:oMath"))
@@ -645,7 +640,7 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
 
 def build_verification(directory: Path) -> None:
     from pymupdf import open as open_pdf
-    evidence = ROOT / "submission_evidence/sibc_review"
+    evidence = ROOT / "submission_evidence/fi_final"
     source = (evidence/"verification.md").read_text(encoding="utf8")
     tex = directory/"verification.tex"
     tex.write_text(LATEX_PREAMBLE + md_to_latex(source) + r"\end{document}", encoding="utf8")

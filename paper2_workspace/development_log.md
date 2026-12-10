@@ -204,3 +204,9 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 从 658a265f 的九页稿修订为《随机事件触发远程估计的区间偏置补偿》。第 3.2 节与算法框使用统一的连续幅值判别条件，数值参数集中于第 4.1 节，附录分别推导参考分布归一化和对数似然比的分段严格凹性。
 - 使用已有冻结接收记录复核典型样本的 13 个量测包，并在 SIBC 首次启用至窗口末对齐四种方法。窗口一致时 PC、AF 的平均实际 MSE 低于 SIBC。图 4 根据 500 次条件风险和 200 次更新周期配对数据生成；主实验两表逐行与上一提交一致。[数据与构建说明](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/README.md)
 - 执行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`，PDF 与 Word 实排均为 10 页。PDF 按 200 dpi 全页渲染，同时检查 Word 实排，图 1–4 分别在第 2、5、6、8 页；算法框、两表、附录及末页英文摘要均核对通过。
+
+### 2026-12-10　固定幅值区间传播（FI）投稿稿
+
+- 由 2679bc26 的双栏源工程切换至 FI，仅传播一个方向，非更新步解转置线性方程。五组 5000 次归档观测复算 FI，NOM、PC、AF 及原固定方向均读取已有结果。高档未通过时本步使用已通过的最高档。[数据、复建命令与计时口径](../reviews/paper2_stage8_deepening/submission_evidence/fi_final/README.md)
+- 正、负大偏置的窗口 MSE 降幅为 1.32%、1.51%，原固定方向为 6.14%、7.20%。每组全部 500 次的平均输出修正步数分别为 126.7、141.8 与 125.7、140.7。FI 在无攻击完整记录中的误补偿次数以及偏置组窗口内单步、累计条件均方误差增大次数均为零。
+- 运行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`，按 200 dpi 渲染 PDF，并用 Microsoft Word 导出交叉检查。两个版本各 8 页，三图、两表、五步算法、27 篇参考文献与文末英文摘要齐全。第 4 节自第 4 页中部至第 6 页。已审计词表、检验图 2 的在线下界，并核对图 3 的窗口均值。[核验说明](../reviews/paper2_stage8_deepening/submission_evidence/fi_final/verification.pdf)
