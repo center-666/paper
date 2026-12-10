@@ -28,6 +28,18 @@ def md_to_latex(text: str) -> str:
                           input=text, encoding="utf8", check=True, stdout=subprocess.PIPE).stdout
 
 
+def audit_terms(text):
+    terms = ("Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","参数集",
+             "判决","算例","工况","拍","轨迹","载荷","事件位","分支","得分","标定","校准","恶化","退化",
+             "名义估计器","原始监视器","健康","发布","审读版","可信","单位幅值响应","单位响应",
+             "攻击起点","幅值范围","幅值盒","支撑下界","非正支撑","时间一致置信序列","联合置信",
+             "条件核","外挂式","方向偏离","启动等待","成功者中位等待","工程权衡","估计弹性",
+             "离散网格漏检","共同支配测度","勒贝格测度","渗入滤波器","径向限幅","筛选",
+             "确认","验收","分布式偏置抑制 分布式偏置抑制")
+    errors = [term for term in terms if term in text]
+    if errors or re.search(r"\b(?:HS|FI)\b",text) or "认证" in text.replace("间歇数据认证",""):
+        raise ValueError(f"Obsolete manuscript terminology: {errors}")
+
 def validate_source(text: str) -> None:
     if "??" in text:
         raise ValueError("The manuscript source contains an encoding placeholder.")
@@ -52,8 +64,18 @@ def validate_source(text: str) -> None:
         raise ValueError("The English title heading is missing or misspelled.")
     references = text.split("## 参考文献", 1)[1].split("## " + ENGLISH_TITLE, 1)[0]
     entries = re.findall(r"(?m)^\[(\d{1,2})\]\t(.+)$", references)
-    if len(entries) != 7:
-        raise ValueError("The final source must retain seven cited references.")
+    if len(entries) != 27:
+        raise ValueError("The final source must retain 27 cited references.")
+    numbers = list(range(1,28))
+    assert [int(i) for i,_ in entries]==numbers
+    cited = []
+    for start,end in re.findall(r"\[(\d+)(?:[–-](\d+))?\]",text.split("## 参考文献",1)[0]):
+        for num in range(int(start),int(end or start)+1):
+            if num not in cited:
+                cited.append(num)
+    if cited != numbers:
+        raise ValueError(f"Literature citations are out of sequence: {cited}")
+    audit_terms(text)
     for _, entry in entries:
         doi = re.search(r"DOI:\s*(.+)$", entry)
         if doi and any(character.isspace() for character in doi.group(1)):
@@ -78,8 +100,8 @@ def references_to_latex(references: str) -> str:
             + r"\makebox[2.2em][l]{[" + number + r"]}" + rendered
             + r"\par\end{minipage}\par\vspace{1.4pt}"
         )
-    if len(formatted) != 7:
-        raise ValueError(f"Expected seven formatted references, found {len(formatted)}")
+    if len(formatted) != 27:
+        raise ValueError(f"Expected 27 formatted references, found {len(formatted)}")
     return "\n".join(formatted)
 
 
@@ -109,6 +131,28 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
             output.extend(["", key, ""])
             i = j
             continue
+        if line.startswith("**算法1"):
+            title = line.strip("*")
+            j = i + 2
+            rows = []
+            while j < len(lines) and lines[j].startswith("|"):
+                if not re.fullmatch(r"[|:\- ]+",lines[j]):
+                    left,right = (c.strip() for c in lines[j].strip("|").split("|"))
+                    rule = r"\midrule " if not rows else ""
+                    rows.append(left+" & "+md_to_latex(right).strip()+r"\tabularnewline "+rule)
+                j += 1
+            assert len(rows)==7
+            while not lines[j].strip():
+                j += 1
+            assert lines[j].startswith("注：")
+            key = f"V12EXHIBIT{len(exhibits) + 1}TOKEN"
+            exhibits[key] = (r"\begin{minipage}{\textwidth}\centering\small\textbf{" + title
+                             + r"}\par\smallskip\begin{tabular*}{\textwidth}{@{}p{.09\linewidth}@{\hspace{.02\linewidth}}p{.89\linewidth}@{}}\toprule "
+                             + "".join(rows) + r"\bottomrule\end{tabular*}\par\smallskip\raggedright\footnotesize "
+                             + md_to_latex(lines[j]).strip()+r"\end{minipage}")
+            output.extend(["",key,""])
+            i = j + 1
+            continue
         if line.startswith("**表"):
             caption = line.strip().strip("*\\")
             english_caption = lines[i + 1].strip().strip("*\\")
@@ -129,11 +173,13 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
             latex_rows = []
             for index,row in enumerate(rows):
                 if ncol==9 and index==0:
-                    latex_rows.append(r"偏置 / cm & 轨迹数 & \multicolumn{4}{c}{窗口平均 MSE / cm²} & \multicolumn{3}{c}{相对 NOM 降幅 / \%}\\\cmidrule(lr){3-6}\cmidrule(lr){7-9}")
+                    latex_rows.append(r"偏置 / cm & 仿真次数 & \multicolumn{4}{c}{窗口平均 MSE / cm²} & \multicolumn{3}{c}{相对 NOM 降幅 / \%}\\\cmidrule(lr){3-6}\cmidrule(lr){7-9}")
                     continue
                 cells = [cell.replace("%",r"\%") for cell in row]
                 if ncol==9 and index>=2 and cells[6]!="−0.001":
                     cells[6]+=r"\phantom{0}"
+                if ncol==7 and index==0:
+                    cells[2:] = [r"\shortstack{"+cell.split(" (")[0]+r"\\("+cell.split(" (")[1]+"}" for cell in cells[2:]]
                 rule = r"\midrule " if index==(1 if ncol==9 else 0) else ""
                 if ncol==7 and index in (3,6):
                     rule=r"\addlinespace[4pt] "
@@ -165,7 +211,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
 
 
 LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexart}
-\usepackage[textwidth=6.3in,top=20mm,bottom=20mm,columnsep=10mm]{geometry}
+\usepackage[textwidth=6.45in,top=18mm,bottom=18mm,columnsep=10mm]{geometry}
 \usepackage{amsmath,amssymb,array,booktabs,graphicx,setspace,caption,hyperref,multicol,float,bm}
 \setmainfont{Times New Roman}
 \setCJKmainfont{SimSun}[BoldFont=SimHei]
@@ -175,7 +221,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 % Preserve the required table*[t] source block and keep its contents indivisible.
 % H places this single grouped table at its marked source location in multicols.
 \renewenvironment{table*}[1][t]{\table[H]}{\endtable}
-\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{14.75bp}}
+\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{13.5bp}}
 \renewcommand\small{\@setfontsize\small{9bp}{12bp}}
 \renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
 \renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
@@ -184,7 +230,8 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 \setcounter{secnumdepth}{-1}
 \ctexset{section={format=\centering\heiti\fontsize{12}{16}\selectfont,beforeskip=10pt,afterskip=5pt},subsection={format=\heiti\fontsize{10.5}{14}\selectfont,beforeskip=7pt,afterskip=3pt}}
 \setstretch{1.0}\normalsize
-\setlength{\columnsep}{10mm}\setlength{\multicolsep}{5pt}\tolerance=2600
+\setlength{\heavyrulewidth}{1.5pt}\setlength{\lightrulewidth}{.75pt}
+\setlength{\columnsep}{8mm}\setlength{\multicolsep}{5pt}\tolerance=2600
 \raggedbottom\raggedcolumns\setlength{\emergencystretch}{1.5em}\setlength{\parindent}{2em}\setlength{\parskip}{1pt plus .2pt}
 \setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
@@ -232,14 +279,13 @@ def build_pdf(text: str, out: Path) -> None:
     en_title_tex = md_to_latex(title_first).strip() + r"\newline " + md_to_latex("in Stochastic " + title_second).strip()
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.4}{13.5}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.1}{11.6}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
                  + references_to_latex(references) + r"}\end{multicols}"
                  + r"\par\medskip\noindent\begin{minipage}{\textwidth}\begingroup\centering\fontsize{8.3}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{13}\selectfont "
                  + en_title_tex
                  + r"\par}\smallskip "
-                 + r"Author(s): \underline{\hspace{40mm}}\par "
-                 + r"Affiliation(s): \underline{\hspace{60mm}}\par\endgroup\smallskip "
+                 + r"\endgroup\smallskip "
                  + r"\raggedright\fontsize{10}{14}\selectfont "
                  + r"\textbf{Abstract:} " + md_to_latex(en_abstract)
                  + r"\par\smallskip\textbf{Key words:} " + md_to_latex(en_keywords)
@@ -326,7 +372,7 @@ def build_docx(text: str, output: Path) -> None:
         sec = doc.sections[0]
         sec.page_width, sec.page_height = Cm(21), Cm(29.7)
         sec.left_margin = sec.right_margin = Cm(1.8)
-        sec.top_margin = sec.bottom_margin = Cm(2.0)
+        sec.top_margin = sec.bottom_margin = Cm(1.85)
         cols = sec._sectPr.find(qn("w:cols"))
         if cols is None:
             cols = OxmlElement("w:cols")
@@ -335,7 +381,7 @@ def build_docx(text: str, output: Path) -> None:
         cols.set(qn("w:space"), "397")
         normal = doc.styles["Normal"]
         set_font(normal, "宋体", 10.5)
-        normal.paragraph_format.line_spacing = Pt(13.5)
+        normal.paragraph_format.line_spacing = Pt(12.7)
         normal.paragraph_format.space_after = Pt(0)
         normal.paragraph_format.first_line_indent = Pt(21)
         for level, size in [(1, 16), (2, 14), (3, 12)]:
@@ -343,12 +389,17 @@ def build_docx(text: str, output: Path) -> None:
             set_font(style, "黑体", size)
             style.paragraph_format.first_line_indent = Pt(0)
             style.paragraph_format.keep_with_next = True
+            style.paragraph_format.space_before = Pt(5)
+            style.paragraph_format.space_after = Pt(2)
         for para in doc.paragraphs:
             if para.style.name == "Heading 1":
                 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
             is_exhibit_title = re.match(r"^(?:[图表]\d+　|Fig\. \d+　|Table \d+　)", para.text)
             if is_exhibit_title or para.text.startswith(("算法", "Algorithm", "注：", "参考文献")):
                 para.paragraph_format.first_line_indent = Pt(0)
+            if para.text.startswith("算法1"):
+                para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                para.paragraph_format.keep_with_next = True
             if is_exhibit_title:
                 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 para.paragraph_format.keep_with_next = True
@@ -362,10 +413,6 @@ def build_docx(text: str, output: Path) -> None:
                 para.paragraph_format.keep_with_next = True
             elif para._p.xpath(".//m:oMathPara"):
                 para.paragraph_format.line_spacing = 1.0
-        for image in doc.inline_shapes:
-            width = Cm(16.002)
-            image.height = int(image.height * width / image.width)
-            image.width = width
         for table in doc.tables:
             for row_number, row in enumerate(table.rows):
                 no_split = OxmlElement("w:cantSplit")
@@ -472,8 +519,8 @@ def build_docx(text: str, output: Path) -> None:
                 para.paragraph_format.space_before = Pt(0)
             elif not is_heading and not is_reference and not para._p.xpath(".//w:drawing"):
                 para.paragraph_format.space_before = Pt(0)
-                para.paragraph_format.space_after = Pt(2)
-                para.paragraph_format.line_spacing = Pt(13.5)
+                para.paragraph_format.space_after = Pt(1)
+                para.paragraph_format.line_spacing = Pt(12.7)
                 para.paragraph_format.line_spacing_rule = WD_LINE_SPACING.AT_LEAST
             for run in para.runs:
                 run.font.name = "Times New Roman"
@@ -527,6 +574,13 @@ def build_docx(text: str, output: Path) -> None:
             final_section_type = OxmlElement("w:type")
             body.sectPr.insert(0, final_section_type)
         final_section_type.set(qn("w:val"), "continuous")
+        english = False
+        for paragraph in doc.paragraphs:
+            if paragraph.text.startswith(ENGLISH_TITLE):
+                english = True
+            if english:
+                paragraph.paragraph_format.keep_together = True
+                paragraph.paragraph_format.keep_with_next = not paragraph.text.startswith("Key words:")
         doc.save(output)
 
 
@@ -544,9 +598,9 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         raise ValueError("The generated DOCX contains an encoding placeholder.")
     if not any(ENGLISH_TITLE in value for value in word_text):
         raise ValueError("The generated DOCX does not contain the complete English title.")
-    if len(doc.tables) != 2 or len(doc.inline_shapes) != 3:
+    if len(doc.tables) != 3 or len(doc.inline_shapes) != 3:
         raise ValueError(
-            f"The generated DOCX should contain two tables and three figures, "
+            f"The generated DOCX should contain the algorithm frame, two data tables and three figures, "
             f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
         )
     math_objects = len(doc.element.body.xpath(".//m:oMath"))
@@ -565,6 +619,8 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         capture_output=True,
         encoding="utf8",
     ).stdout
+    audit_terms(extracted)
+    audit_terms("\n".join(word_text))
     if "??" in extracted:
         raise ValueError("The generated PDF contains an encoding placeholder.")
     if not extracted.strip() or len(extracted.split("\f")) < 2:

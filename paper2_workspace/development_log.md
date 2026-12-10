@@ -192,3 +192,9 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 独立工作树直接从 2560c6c5 分支，修订原正文生成器、绘图与 Word / PDF 排版入口。单条轨迹回放确认 t=255 接受最低档后当拍停用，t=256 在静默中首次修正两维输出。
 - 两张表按 5000 条逐轨指标复算；正负大偏置逐拍曲线各含 500 条。全窗再平均与未舍入表值最大绝对差小于 7.6e-12 cm²。计时与高精度参照排除记录采用冻结数据。详见[一页核验记录](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/verification.pdf)。
 - 从仓库根运行 uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py。PDF、Word 实排均为 8 页。逐页对照十页底稿，复核图 2、图 3 分别位于第 5、6 页，两个表注均与表体同页。PDF 使用三幅矢量图，Word 保留可编辑公式和分组表头。[复建入口](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/README.md)
+
+### 2026-12-10　固定方向 SIBC 双栏投稿稿
+
+- 以 55f42644 为起点统一控制术语，恢复按首次出现顺序引用的 27 篇文献。正文按单位偏置响应、限幅输出补偿、一致性判别与有限时域保证编排。两条引理、一项定理和一个算法框均保留可编辑公式。[投稿 PDF](../reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)、[Word](../reviews/paper2_stage8_deepening/manuscript_submission_final.docx)。
+- 利用冻结日志与同种子回放复算 5000 次主实验的两表、PC/AF 单步增大峰值与 SIBC 启用后子窗口误差。另取正大偏置组前 200 次，仅改变预设更新周期。新增结果独立存储，原始主实验数据保留。[复算脚本与数据入口](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/README.md)。
+- 执行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`。PDF 与 Microsoft Word 实排均为 9 页，逐页渲染核对双栏正文、三幅图、算法框、表注及第 9 页英文部分。完成全文术语、编号、页码范围与公式核对。[一页核验记录](../reviews/paper2_stage8_deepening/submission_evidence/sibc_review/verification.pdf)。
