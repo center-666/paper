@@ -202,3 +202,10 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 使用128位Arb球区间独立核对33项原网格证书、42项二分证书及各3115次非零输出，均通过。新增在线数值保护入口，重新运行25次，两版本逐次窗口MSE与原结果一致。并行耗时只作诊断，正式单核独占计时待算法确认。
 - 新增[独立验证报告](../reviews/paper2_stage8_deepening/sibc_independent_validation_20261210/REPORT.md)、理论核查、JFI及TASE全文公式差异核查、结果数据和正式实验预注册草案。Friedland全文公式级比较、其余近邻查新和正式大样本验证仍待完成。原稿及原始数据未由本轮覆盖。
 - 按报告所列命令运行独立试验、球区间核查、在线保护重跑、统计汇总和有限理论检查。`verify_results.py` 验证25项试验、25项数值复核、25项在线保护回放、15项输入哈希、18项成果哈希、15项相对链接和63项原文件保护。
+
+
+### 2026-12-10　固定方向 SIBC 导师审读稿
+
+- 在独立工作树复建十页底稿（2560c6c5），按六页实验版本（81c98e6b）的冻结记录修订。投稿分支使用独立正文模板和从十页工程迁出的 LaTeX 导言区。入口见[本版构建与文件清单](../reviews/paper2_stage8_deepening/sibc_advisor_fixed_direction/README.md)。
+- 重算 5000 条轨迹的两表统计，正大偏置第 0 条首动为 256，四组共启用 1191 条。图 3 从正负各 500 条的轨迹误差汇总。负中档 AF 降幅按未舍入数为 17.22%。详见[一页核验说明](../reviews/paper2_stage8_deepening/sibc_advisor_fixed_direction/verification.pdf)。
+- 运行 `uv run --offline reviews/paper2_stage8_deepening/sibc_advisor_fixed_direction/build.py` 和 `uv run --offline --python 3.14 python -B tools/verify_paper2_workspace.py`。PDF 6 页，Word 实排 7 页，3 幅图、2 张表与 7 个带号公式。逐页核对图表、公式和英文摘要。

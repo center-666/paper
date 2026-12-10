@@ -2,7 +2,11 @@
 
 ## 当前阅读版本
 
-当前阅读入口为基于6,000条攻击轨迹扩展数据重建的最终稿。FI在线计时扩展尚未完成，暂不作为最终稿的时间结论。最终稿的数据来源、注册表和代码映射见复现包。
+- [固定方向 SIBC 导师审读稿与复建入口](../../reviews/paper2_stage8_deepening/sibc_advisor_fixed_direction/README.md)
+
+## 十页历史版本
+
+十页历史版本为基于6,000条攻击轨迹扩展数据重建的最终稿。FI在线计时扩展尚未完成，暂不作为最终稿的时间结论。最终稿的数据来源、注册表和代码映射见复现包。
 
 - [最终中文 Markdown 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_final.md)
 - [最终 Word 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_final.docx)
@@ -10,7 +14,7 @@
 - [历史 v12 Markdown 稿](../../reviews/paper2_stage8_deepening/manuscript_submission_v12.md)
 - [最终稿审计](../../reviews/paper2_stage8_deepening/final_audit.md)
 
-## 构建入口
+## 历史版本构建入口
 
 - [最终稿准备与大样本统计接入](../../reviews/paper2_stage8_deepening/code/prepare_submission_final.py)
 - [最终稿图件构建](../../reviews/paper2_stage8_deepening/code/build_final_figures.py)
