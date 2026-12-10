@@ -15,7 +15,7 @@ from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt, RGBColor
+from docx.shared import Cm, Inches, Pt, RGBColor
 from pypandoc import get_pandoc_path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,6 +81,14 @@ def validate_source(text: str) -> None:
                 "等价于以 $c_t$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
                 r"以至少 $1-\varepsilon$ 的概率","偏置为 $+0.35",
                 "相邻零点之间的对数似然严格凹",r"$\ell_1$-bounded")
+    required += (r"\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}",
+                 r"\hat{\boldsymbol{x}}_t^{\theta,-}", r"J_t(\hat{\boldsymbol{x}}_t)",
+                 r"\nu_{\theta,s}", r"\tilde{z}_{\theta,s}", r"\mathcal{T}_{\mathrm{u}}", r"\delta_{\max}")
+    if len(re.findall(r'!\[\]\(.+?\)\{width="6\.10in"\}', text)) != 3:
+        raise ValueError("Submission figures must all use their designed 6.10-inch width")
+    legacy = r"\\boldsymbol\s*(?:\{(?:m|a|\\mu)\}|[ma](?=_))|R_t\(|(?<![A-Za-z])a_\{\\max\}|(?<![A-Za-z])(?:e|v)_\{\\theta,|\\mathcal\s*(?:\{T\}|T)_q"
+    if re.search(legacy, text):
+        raise ValueError("A legacy estimator, correction or risk symbol remains in the source")
     if any(token not in text for token in required) or re.search(r"(?m)^\s*。\s*$|∀|\\forall|l_1\.",text):
         raise ValueError("Missing a required mathematical symbol or malformed manuscript text")
     for prefix,count in (("图",3),("表",2)):
@@ -592,6 +600,12 @@ def build_docx(text: str, output: Path) -> None:
             if english:
                 paragraph.paragraph_format.keep_together = True
                 paragraph.paragraph_format.keep_with_next = not paragraph.text.startswith("Key words:")
+        # Pandoc initially clamps pictures to its default content width.
+        # Apply the design width after the full-width Word sections exist.
+        for shape in doc.inline_shapes:
+            height = round(Inches(6.10) * shape.height / shape.width)
+            shape.width = Inches(6.10)
+            shape.height = height
         doc.save(output)
 
 
@@ -614,6 +628,8 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
             f"The generated DOCX should contain the algorithm frame, two data tables and three figures, "
             f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
         )
+    if any(shape.width != Inches(6.10) for shape in doc.inline_shapes):
+        raise ValueError("The editable figures have an incorrect print width")
     math_objects = len(doc.element.body.xpath(".//m:oMath"))
     if math_objects < 100:
         raise ValueError(f"The generated DOCX is missing display or inline equations, found {math_objects} math objects.")

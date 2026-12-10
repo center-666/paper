@@ -8,7 +8,7 @@
 
 ## 0　引言
 
-单传感器远程状态估计需要在通信负载与估计精度之间折中。在随机事件触发机制下，触发参考值 $c_t=\boldsymbol C\boldsymbol m_t^-+r_t$ 由先验量测预测值与同步已知偏移量组成。量测越接近该值，未触发的概率越高。Han 等[1]利用这项信息建立条件高斯滤波递推。新息反馈量化[2]从每次传输的数据量入手节约通信资源，相关研究还涉及多传感器调度[3]、非线性估计[4]及后验信息调度[5]。本文考虑发送时可获得连续量测、其余时刻仍可观测触发状态的系统。
+单传感器远程状态估计需要在通信负载与估计精度之间折中。在随机事件触发机制下，触发参考值 $c_t=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-+r_t$ 由先验量测预测值与同步已知偏移量组成。量测越接近该值，未触发的概率越高。Han 等[1]利用这项信息建立条件高斯滤波递推。新息反馈量化[2]从每次传输的数据量入手节约通信资源，相关研究还涉及多传感器调度[3]、非线性估计[4]及后验信息调度[5]。本文考虑发送时可获得连续量测、其余时刻仍可观测触发状态的系统。
 
 本文的部署条件是传感器在本地完成事件触发判断，接收端可核对触发指示变量、触发参考值和时序。已发送量测在后续链路叠加的偏置仍会进入滤波器，并经标称预测间接影响以后的触发参考值。稀疏量测可能同时支持多组发生时刻和幅值，按最可能的一组修正输出，会使其他候选下的条件均方误差增大。
 
@@ -22,7 +22,7 @@ Friedland[15]利用两级滤波分离状态与偏置。基于量化观测、传�
 
 ### 1.1　系统模型与随机事件触发
 
-记 $\|\cdot\|_2$ 和 $\|\cdot\|_1$ 分别为欧氏范数和 1 范数，$\mathbf{1}_{\{\cdot\}}$ 为指示函数。
+记 $\|\cdot\|_2$ 和 $\|\cdot\|_1$ 分别为欧氏范数和 $\ell_1$ 范数，$\mathbf{1}_{\{\cdot\}}$ 为指示函数。
 
 考虑线性离散系统
 $$
@@ -33,9 +33,9 @@ y_t&=\boldsymbol{C}\boldsymbol{x}_t+v_t.
 $$
 其中状态 $\boldsymbol{x}_t\in\mathbb{R}^n$，已知控制输入 $\boldsymbol{u}_t\in\mathbb{R}^p$，标量量测 $y_t\in\mathbb{R}$，$\boldsymbol{A}$、$\boldsymbol{B}$、$\boldsymbol{C}$ 为相应维数的已知实矩阵，$(\boldsymbol{A},\boldsymbol{C})$ 可观。
 
-**假设1**　初态 $\boldsymbol{x}_0\sim\mathcal N(\boldsymbol{m}_0,\boldsymbol{P}_0)$。过程噪声 $\boldsymbol{w}_t\sim\mathcal N(0,\boldsymbol{Q})$ 与量测噪声 $v_t\sim\mathcal N(0,R)$ 为相互独立的零均值高斯白噪声序列，且均独立于初态及触发随机数。设 $\boldsymbol{P}_0\succ\boldsymbol{0}$、$\boldsymbol{Q}\succeq\boldsymbol{0}$、$R>0$。
+**假设1**　以 $\hat{\boldsymbol{x}}_0$ 记给定的初始均值，初态 $\boldsymbol{x}_0\sim\mathcal N(\hat{\boldsymbol{x}}_0,\boldsymbol{P}_0)$。过程噪声 $\boldsymbol{w}_t\sim\mathcal N(0,\boldsymbol{Q})$ 与量测噪声 $v_t\sim\mathcal N(0,R)$ 为相互独立的零均值高斯白噪声序列，且均独立于初态及触发随机数。设 $\boldsymbol{P}_0\succ\boldsymbol{0}$、$\boldsymbol{Q}\succeq\boldsymbol{0}$、$R>0$。
 
-事件触发判断使用触发参考值 $c_t=\boldsymbol{C}\boldsymbol{m}_t^-+r_t$。其中 $\boldsymbol{C}\boldsymbol{m}_t^-$ 为先验量测预测值，$r_t$ 为收发双方同步已知的偏移量。$r_t=0$ 时直接使用先验量测预测值；若偏置已影响量测预测，非零偏移可使相反符号的偏置产生不同的未触发概率。给定原始量测与触发参考值，发送概率为
+事件触发判断使用触发参考值 $c_t=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-+r_t$。其中 $\boldsymbol{C}\hat{\boldsymbol{x}}_t^-$ 为先验量测预测值，$r_t$ 为收发双方同步已知的偏移量。$r_t=0$ 时直接使用先验量测预测值；若偏置已影响量测预测，非零偏移可使相反符号的偏置产生不同的未触发概率。给定原始量测与触发参考值，发送概率为
 $$
 g(y_t-c_t)=1-\exp[-Z(y_t-c_t)^2/2],\quad Z>0. \tag{2}
 $$
@@ -47,18 +47,18 @@ $$
 
 攻击自未知时刻 $k$ 开始，仅在触发发送时叠加恒定偏置 $b\in[-b_{\max},b_{\max}]$。令 $\beta_{k,t}=b\mathbf{1}_{\{t\ge k\}}$，则 $\gamma_t=1$ 时的接收量测为 $z_t=y_t+\beta_{k,t}$。接收端使用可靠的事件记录及上传量测，历史观测信息集记为 $\mathcal H_t=\{(c_s,\gamma_s,\gamma_sz_s):0\le s\le t\}$，未触发时第三项记为零。
 
-接收端输出 $\boldsymbol{m}_t^R=\boldsymbol{m}_t^M-\boldsymbol{a}_t$。图1中两支路读取同一记录，补偿量仅作用于估计输出，下一时刻的触发参考值仍由标称预测产生。
+接收端输出 $\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}$。图1中两支路读取同一记录，补偿量仅作用于估计输出，下一时刻的触发参考值仍由标称预测产生。
 
-![](submission_evidence/fi_final/figures/system.png){width="6.1in"}
+![](submission_evidence/fi_final/figures/system.png){width="6.10in"}
 
 **图1　随机事件触发远程估计与区间偏置补偿结构**
 **Fig. 1　Architecture of stochastic event-triggered remote estimation with interval bias compensation**
 注：触发指示变量 $\gamma_t$ 由未受污染的量测生成，恒定偏置在事件触发后注入。触发指示变量、触发参考值与数据包时序未受篡改。触发参考值由标称估计支路产生。
 
-标称卡尔曼滤波器（NOM）从 $(\boldsymbol{m}_0^-,\boldsymbol{P}_0^-)=(\boldsymbol{m}_0,\boldsymbol{P}_0)$ 出发，发送与未触发的等效方差分别为 $R_1=R$、$R_0=R+1/Z$。记 $\bar z_t$ 为当前的等效量测，状态与协方差的预测为
+标称卡尔曼滤波器（NOM）从 $(\hat{\boldsymbol{x}}_0^-,\boldsymbol{P}_0^-)=(\hat{\boldsymbol{x}}_0,\boldsymbol{P}_0)$ 出发。读入本步观测后，无上标的 $\hat{\boldsymbol{x}}_t$ 表示标称后验估计。发送与未触发的等效方差分别为 $R_1=R$、$R_0=R+1/Z$。记 $\bar z_t$ 为当前的等效量测，状态与协方差的预测为
 $$
 \begin{aligned}
-\boldsymbol{m}_t^-&=\boldsymbol{A}\boldsymbol{m}_{t-1}^M+\boldsymbol{B}\boldsymbol{u}_{t-1}\quad(t\geqslant1),\\
+\hat{\boldsymbol{x}}_t^-&=\boldsymbol{A}\hat{\boldsymbol{x}}_{t-1}+\boldsymbol{B}\boldsymbol{u}_{t-1}\quad(t\geqslant1),\\
 \boldsymbol{P}_t^-&=\boldsymbol{A}\boldsymbol{P}_{t-1}^+\boldsymbol{A}^{\mathsf T}+\boldsymbol{Q}\quad(t\geqslant1).
 \end{aligned}
 $$
@@ -67,28 +67,28 @@ $$
 \begin{aligned}
 \boldsymbol{K}_{\gamma_t,t}&=\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}(\boldsymbol{C}\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}+R_{\gamma_t})^{-1},\\
 \bar z_t&=\begin{cases}z_t,&\gamma_t=1,\\c_t,&\gamma_t=0.\end{cases}\\
-\boldsymbol{m}_t^M&=\boldsymbol{m}_t^-+\boldsymbol{K}_{\gamma_t,t}(\bar z_t-\boldsymbol{C}\boldsymbol{m}_t^-),\\
+\hat{\boldsymbol{x}}_t&=\hat{\boldsymbol{x}}_t^-+\boldsymbol{K}_{\gamma_t,t}(\bar z_t-\boldsymbol{C}\hat{\boldsymbol{x}}_t^-),\\
 \boldsymbol{P}_t^+&=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{P}_t^-.
 \end{aligned}
 $$
 
 ### 1.3　条件均方误差与补偿目标
 
-对固定的真实攻击参数 $\theta=(k,b)$，记 $\boldsymbol{\mu}_t^\theta=E_\theta[\boldsymbol{x}_t\mid\mathcal H_t]$，$\boldsymbol{\delta}_t=\boldsymbol{m}_t^M-\boldsymbol{\mu}_t^\theta$。真实参数对应的条件均值仅用于推导和离线评价。令 $R_t(\boldsymbol{m})=E_\theta[\|\boldsymbol{m}-\boldsymbol{x}_t\|_2^2\mid\mathcal H_t]$。后验残差的条件均值为零，平方项展开后有
+对固定的真实攻击参数 $\theta=(k,b)$，记 $\hat{\boldsymbol{x}}_t^\theta=E_\theta[\boldsymbol{x}_t\mid\mathcal H_t]$，$\boldsymbol{\delta}_t=\hat{\boldsymbol{x}}_t-\hat{\boldsymbol{x}}_t^\theta$。真实参数对应的条件均值仅用于推导和离线评价。令 $J_t(\boldsymbol{\xi})=E_\theta[\|\boldsymbol{\xi}-\boldsymbol{x}_t\|_2^2\mid\mathcal H_t]$。后验残差的条件均值为零，平方项展开后有
 $$
 \begin{aligned}
-R_t(\boldsymbol{m}_t^R)&=\operatorname{tr}(\boldsymbol{P}_t^+)+\|\boldsymbol{\delta}_t-\boldsymbol{a}_t\|_2^2,\\
-R_t(\boldsymbol{m}_t^M)&=\operatorname{tr}(\boldsymbol{P}_t^+)+\|\boldsymbol{\delta}_t\|_2^2 .
+J_t(\hat{\boldsymbol{x}}_t^{\mathrm{c}})&=\operatorname{tr}(\boldsymbol{P}_t^+)+\|\boldsymbol{\delta}_t-\boldsymbol{\delta}_t^{\mathrm{c}}\|_2^2,\\
+J_t(\hat{\boldsymbol{x}}_t)&=\operatorname{tr}(\boldsymbol{P}_t^+)+\|\boldsymbol{\delta}_t\|_2^2 .
 \end{aligned}
 $$
 相减并消去公共协方差项，得
 $$
 \begin{aligned}
-\Delta_t&=R_t(\boldsymbol{m}_t^M)-R_t(\boldsymbol{m}_t^R)\\
-&=2\boldsymbol{\delta}_t^{\mathsf T}\boldsymbol{a}_t-\|\boldsymbol{a}_t\|_2^2 .\end{aligned}\tag{3}
+\Delta_t&=J_t(\hat{\boldsymbol{x}}_t)-J_t(\hat{\boldsymbol{x}}_t^{\mathrm{c}})\\
+&=2\boldsymbol{\delta}_t^{\mathsf T}\boldsymbol{\delta}_t^{\mathrm{c}}-\|\boldsymbol{\delta}_t^{\mathrm{c}}\|_2^2 .\end{aligned}\tag{3}
 $$
 
-固定非零补偿方向 $\boldsymbol{d}$ 并令 $\boldsymbol{a}_t=\lambda_t \boldsymbol{d}$ 后，式（3）仅取决于方向上偏差的投影 $\boldsymbol{d}^{\mathsf T}\boldsymbol{\delta}_t$ 与补偿幅值 $\lambda_t$。因此，只需对所有可行偏置候选建立共同的偏差投影下界，即可决定沿该方向可用的补偿幅值。单次仿真的实际平方误差还包含随机后验残差。若状态各分量量纲不同，可通过线性归一化统一处理。
+固定非零补偿方向 $\boldsymbol{d}$ 并令 $\boldsymbol{\delta}_t^{\mathrm{c}}=\lambda_t \boldsymbol{d}$ 后，式（3）仅取决于方向上偏差的投影 $\boldsymbol{d}^{\mathsf T}\boldsymbol{\delta}_t$ 与补偿幅值 $\lambda_t$。因此，只需对所有可行偏置候选建立共同的偏差投影下界，即可决定沿该方向可用的补偿幅值。单次仿真的实际平方误差还包含随机后验残差。若状态各分量量纲不同，可通过线性归一化统一处理。
 
 ## 2　偏置响应与输出补偿律
 
@@ -98,7 +98,7 @@ $$
 
 为在幅值未知时计算补偿量，先考察单位偏置如何随滤波递推传递至当前估计。
 
-**引理1（单位偏置响应）**　在假设1、2下，对任一候选攻击参数，给定同一观测历史和触发状态，状态后验仍为高斯分布，其协方差递推 $\boldsymbol{P}_t^+$ 与标称滤波器相同。令 $\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}$，从 $\boldsymbol{H}_{k,-1}=0$ 正向递推
+**引理1（单位偏置响应）**　在假设1、2下，对任一候选攻击参数，给定同一观测历史和触发状态，状态后验仍为高斯分布，其协方差递推 $\boldsymbol{P}_t^+$ 与标称滤波器相同。令 $\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}$，从 $\boldsymbol{H}_{k,-1}=\boldsymbol{0}$ 正向递推
 $$
 \boldsymbol{H}_{k,t}=\boldsymbol{F}_t\boldsymbol{H}_{k,t-1}+\gamma_t\boldsymbol{K}_{1,t}\mathbf{1}_{\{t\ge k\}} .\tag{4}
 $$
@@ -110,50 +110,50 @@ $$
 
 ### 2.2　伴随方向传播与区间端点投影下界
 
-设候选发生时刻 $k\in\mathcal K$ 的恒定幅值位于 $[L_k,U_k]$。由引理1，偏差位于 $L_k\boldsymbol H_{k,t}$ 与 $U_k\boldsymbol H_{k,t}$ 之间的线段。沿当前方向 $\boldsymbol d_t$ 取两端点中较小的投影，再对发生时刻取最小，得
+设候选发生时刻 $k\in\mathcal K$ 的恒定幅值位于 $[L_k,U_k]$。由引理1，偏差位于 $L_k\boldsymbol{H}_{k,t}$ 与 $U_k\boldsymbol{H}_{k,t}$ 之间的线段。沿当前方向 $\boldsymbol{d}_t$ 取两端点中较小的投影，再对发生时刻取最小，得
 $$
 \begin{aligned}
-q_{k,t}&=\boldsymbol d_t^{\mathsf T}\boldsymbol H_{k,t},\\
+q_{k,t}&=\boldsymbol{d}_t^{\mathsf T}\boldsymbol{H}_{k,t},\\
 s_t&=\min_{k\in\mathcal K}\min\{L_kq_{k,t},U_kq_{k,t}\} .\end{aligned}\tag{5}
 $$
-在成功更新之间，FI 保持幅值区间，解转置线性方程 $\boldsymbol F_t^{\mathsf T}\boldsymbol d_t=\boldsymbol d_{t-1}$。由引理1，
+在成功更新之间，FI 保持幅值区间，解转置线性方程 $\boldsymbol{F}_t^{\mathsf T}\boldsymbol{d}_t=\boldsymbol{d}_{t-1}$。由引理1，
 $$
 \begin{aligned}
-\boldsymbol d_t^{\mathsf T}\boldsymbol\delta_t
-={}&\boldsymbol d_{t-1}^{\mathsf T}\boldsymbol\delta_{t-1}\\
-&+\gamma_t b\,\boldsymbol d_t^{\mathsf T}\boldsymbol K_{1,t}\mathbf1_{\{t\ge k\}} .
+\boldsymbol{d}_t^{\mathsf T}\boldsymbol{\delta}_t
+={}&\boldsymbol{d}_{t-1}^{\mathsf T}\boldsymbol{\delta}_{t-1}\\
+&+\gamma_t b\,\boldsymbol{d}_t^{\mathsf T}\boldsymbol{K}_{1,t}\mathbf1_{\{t\ge k\}} .
 \end{aligned}
 $$
 未触发时，未缩放的偏差投影保持不变。触发时，增量仍与同一幅值 $b$ 成正比；若所有可行幅值均产生同向增量，原正下界得以保持。固定方向方法沿用上次方向，两者均按式（5）求下界。
 
-记 $V_t=\boldsymbol C\boldsymbol P_t^-\boldsymbol C^{\mathsf T}+R_{\gamma_t}$。由行列式引理，$\det(\boldsymbol F_t)=\det(\boldsymbol A)R_{\gamma_t}/V_t$，故传播要求 $\boldsymbol A$ 可逆。未限幅时改善下界为 $s_t^2/\|\boldsymbol d_t\|_2^2$；即使投影保持，方向范数增长仍会减小改善下界。
+记 $V_t=\boldsymbol{C}\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}+R_{\gamma_t}$。由行列式引理，$\det(\boldsymbol{F}_t)=\det(\boldsymbol{A})R_{\gamma_t}/V_t$，故传播要求 $\boldsymbol{A}$ 可逆。未限幅时改善下界为 $s_t^2/\|\boldsymbol{d}_t\|_2^2$；即使投影保持，方向范数增长仍会减小改善下界。
 
 ### 2.3　限幅输出补偿量
 
-取 $\boldsymbol{a}_t=\lambda_t \boldsymbol{d}_t$。若真实参数仍被保留且 $s_t>0$，方向上的最坏条件均方误差改善下界为 $2\lambda_t s_t-\lambda_t^2\|\boldsymbol{d}_t\|_2^2$。在 $\|\boldsymbol{a}_t\|_1\le a_{\max}$ 的限制下，补偿律为
+取 $\boldsymbol{\delta}_t^{\mathrm{c}}=\lambda_t \boldsymbol{d}_t$。若真实参数仍被保留且 $s_t>0$，方向上的最坏条件均方误差改善下界为 $2\lambda_t s_t-\lambda_t^2\|\boldsymbol{d}_t\|_2^2$。在 $\|\boldsymbol{\delta}_t^{\mathrm{c}}\|_1\le \delta_{\max}$ 的限制下，补偿律为
 $$
-\lambda_t=\min\!\left\{\frac{s_t}{\|\boldsymbol{d}_t\|_2^2},\frac{a_{\max}}{\|\boldsymbol{d}_t\|_1}\right\},\qquad \boldsymbol{m}_t^R=\boldsymbol{m}_t^M-\lambda_t \boldsymbol{d}_t .\tag{6}
+\lambda_t=\min\!\left\{\frac{s_t}{\|\boldsymbol{d}_t\|_2^2},\frac{\delta_{\max}}{\|\boldsymbol{d}_t\|_1}\right\},\qquad \hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\lambda_t \boldsymbol{d}_t .\tag{6}
 $$
 
-该下界是关于 $\lambda_t$ 的开口向下抛物线，在 $\lambda_t^*=s_t/\|\boldsymbol{d}_t\|_2^2$ 处达到峰值。等比例 $\ell_1$ 限幅使 $\lambda_t$ 留在单调递增区间 $(0,\lambda_t^*]$，保持补偿方向，并保证当前条件均方误差严格下降。没有有效方向、候选区间为空或投影下界非正时，取 $\boldsymbol{a}_t=0$。
+该下界是关于 $\lambda_t$ 的开口向下抛物线，在 $\lambda_t^*=s_t/\|\boldsymbol{d}_t\|_2^2$ 处达到峰值。等比例 $\ell_1$ 限幅使 $\lambda_t$ 留在单调递增区间 $(0,\lambda_t^*]$，保持补偿方向，并保证当前条件均方误差严格下降。没有有效方向、候选区间为空或投影下界非正时，取 $\boldsymbol{\delta}_t^{\mathrm{c}}=\boldsymbol{0}$。
 
 ## 3　一致性判别、区间更新与性能保证
 
 ### 3.1　联合似然比与多时刻概率保证
 
-为判断候选攻击能否解释历史记录，需要同时计算未触发的概率和接收特定量测的概率密度。对 $\theta=(k,b)$，记候选预测均值为 $\boldsymbol{\mu}_t^{\theta,-}$。给定过去的接收记录及本时刻已知的 $r_t$，令
+为判断候选攻击能否解释历史记录，需要同时计算未触发的概率和接收特定量测的概率密度。对 $\theta=(k,b)$，记候选预测均值为 $\hat{\boldsymbol{x}}_t^{\theta,-}$。给定过去的接收记录及本时刻已知的 $r_t$，令
 $$
 \begin{aligned}
-v_{\theta,t}&=c_t-\boldsymbol{C}\boldsymbol{\mu}_t^{\theta,-},\\
-e_{\theta,t}&=z_t-\beta_{k,t}-c_t,\quad S_t=\boldsymbol{C}\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}+R .
+\nu_{\theta,t}&=c_t-\boldsymbol{C}\hat{\boldsymbol{x}}_t^{\theta,-},\\
+\tilde{z}_{\theta,t}&=z_t-\beta_{k,t}-c_t,\quad S_t=\boldsymbol{C}\boldsymbol{P}_t^-\boldsymbol{C}^{\mathsf T}+R .
 \end{aligned}
 $$
 
 以 $\varphi_S$ 表示方差为 $S$ 的零均值高斯密度。触发指示变量与接收量测的混合条件分布为
 $$
 \begin{aligned}
-p_{\theta,t}(0)&=\frac{\exp[-v_{\theta,t}^2/(2(S_t+1/Z))]}{\sqrt{1+ZS_t}},\\
-p_{\theta,t}(1,z_t)&=\varphi_{S_t}(e_{\theta,t}+v_{\theta,t})g(e_{\theta,t}).
+p_{\theta,t}(0)&=\frac{\exp[-\nu_{\theta,t}^2/(2(S_t+1/Z))]}{\sqrt{1+ZS_t}},\\
+p_{\theta,t}(1,z_t)&=\varphi_{S_t}(\tilde{z}_{\theta,t}+\nu_{\theta,t})g(\tilde{z}_{\theta,t}).
 \end{aligned}\tag{7}
 $$
 
@@ -190,7 +190,7 @@ $$
 **定理1（有限时域条件均方误差安全保证）**　在假设1、2下，设系统矩阵可逆，各次接受的方向与下界满足第 3.2 节连续幅值判据，并按算法1传播方向及计算补偿，对任意固定真实攻击参数 $\theta$ 与有限时域 $[0,T]$，
 $$
 \begin{gathered}
-\Pr_\theta\!\left\{R_t(\boldsymbol{m}_t^R)\le R_t(\boldsymbol{m}_t^M),\ t=0,\ldots,T\right\}
+\Pr_\theta\!\left\{J_t(\hat{\boldsymbol{x}}_t^{\mathrm{c}})\le J_t(\hat{\boldsymbol{x}}_t),\ t=0,\ldots,T\right\}
 \\
 \ge 1-\varepsilon .
 \end{gathered}
@@ -208,13 +208,13 @@ $$
 
 | 项目 | 接收端运算（每个采样时刻顺序执行） |
 | --- | --- |
-| 输入 | 系统及触发参数，偏置先验，更新时刻集 $\mathcal T_q$，$\varepsilon$，投影下界档位与限幅 $a_{\max}$ |
-| 初始化 | 标称滤波初值，$E_{-1}=1$，$\boldsymbol H_{k,-1}=\boldsymbol0$，$\boldsymbol d_{-1}=\boldsymbol0$，$\mathcal K=\varnothing$ |
-| 1 | **滤波与响应。** 读取 $(c_t,\gamma_t,\gamma_t z_t)$，更新标称滤波及 $\boldsymbol F_t$。首次启用前纳入 $k=t$，按式（4）更新响应，并更新候选对数似然比与 $E_t$ |
-| 2 | **方向传播。** 若上步方向非零，解 $\boldsymbol F_t^{\mathsf T}\boldsymbol d_t=\boldsymbol d_{t-1}$；否则置 $\boldsymbol d_t=\boldsymbol0$ |
-| 3 | **周期更新。** 若 $t\in\mathcal T_q$，令 $h_t=\ln(\varepsilon E_t)$，构造候选方向并按第 3.2 节逐档验证。通过时用该方向替换 $\boldsymbol d_t$，按式（8）收紧区间并更新 $\mathcal K$ |
-| 4 | **端点与限幅。** 若方向非零且 $\mathcal K\ne\varnothing$，按式（5）求 $s_t$。若 $s_t>0$，由式（6）取 $\boldsymbol a_t=\lambda_t\boldsymbol d_t$；其余情况取零 |
-| 5 | **输出与预测。** 输出 $\boldsymbol m_t^R=\boldsymbol m_t^M-\boldsymbol a_t$，由标称滤波器计算下一时刻触发参考值 |
+| 输入 | 系统及触发参数，偏置先验，更新时刻集 $\mathcal{T}_{\mathrm{u}}$，$\varepsilon$，投影下界档位与限幅 $\delta_{\max}$ |
+| 初始化 | 标称滤波初值，$E_{-1}=1$，$\boldsymbol{H}_{k,-1}=\boldsymbol{0}$，$\boldsymbol{d}_{-1}=\boldsymbol{0}$，$\mathcal K=\varnothing$ |
+| 1 | **滤波与响应。** 读取 $(c_t,\gamma_t,\gamma_t z_t)$，更新标称滤波及 $\boldsymbol{F}_t$。首次启用前纳入 $k=t$，按式（4）更新响应，并更新候选对数似然比与 $E_t$ |
+| 2 | **方向传播。** 若上步方向非零，解 $\boldsymbol{F}_t^{\mathsf T}\boldsymbol{d}_t=\boldsymbol{d}_{t-1}$；否则置 $\boldsymbol{d}_t=\boldsymbol{0}$ |
+| 3 | **周期更新。** 若 $t\in\mathcal{T}_{\mathrm{u}}$，令 $h_t=\ln(\varepsilon E_t)$，构造候选方向并按第 3.2 节逐档验证。通过时用该方向替换 $\boldsymbol{d}_t$，按式（8）收紧区间并更新 $\mathcal K$ |
+| 4 | **端点与限幅。** 若方向非零且 $\mathcal K\ne\varnothing$，按式（5）求 $s_t$。若 $s_t>0$，由式（6）取 $\boldsymbol{\delta}_t^{\mathrm{c}}=\lambda_t\boldsymbol{d}_t$；其余情况取零 |
+| 5 | **输出与预测。** 输出 $\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}$，由标称滤波器计算下一时刻触发参考值 |
 
 注：按升序验证各档下界，首个未通过档终止搜索。已有档位通过时，本步使用通过的最高档；本次更新无一档通过时，本步输出标称估计，已有区间及传播方向留待下一步使用。
 
@@ -227,17 +227,17 @@ $$
 \begin{aligned}
 \boldsymbol{A}&=\begin{bmatrix}0.94&0.08\\0.03&0.91\end{bmatrix},&
 \boldsymbol{B}&=\begin{bmatrix}0.06&0.01\\0.02&0.05\end{bmatrix},\\
-\boldsymbol{C}&=[1,0],&\boldsymbol{Q}&=0.0025I .
+\boldsymbol{C}&=[1,0],&\boldsymbol{Q}&=0.0025\boldsymbol{I} .
 \end{aligned}
 $$
 
-系统渐近稳定且可观，$\det(\boldsymbol A)=0.853$。取 $R=0.02$、$Z=2$、$\boldsymbol{m}_0=0$ 和 $\boldsymbol{P}_0=0.25I$。已知输入每 60 步在 $(0.15,0.05)^{\mathsf T}$ 与 $(0.08,0.05)^{\mathsf T}$ 之间切换。初始参考偏移为零，随后各时刻采用半宽约为 0.01163 cm 的独立均匀参考偏移。
+系统渐近稳定且可观，$\det(\boldsymbol{A})=0.853$。取 $R=0.02$、$Z=2$、$\hat{\boldsymbol{x}}_0^-=\boldsymbol{0}$ 和 $\boldsymbol{P}_0=0.25\boldsymbol{I}$。已知输入每 60 步在 $(0.15,0.05)^{\mathsf T}$ 与 $(0.08,0.05)^{\mathsf T}$ 之间切换。初始参考偏移为零，随后各时刻采用半宽约为 0.01163 cm 的独立均匀参考偏移。
 
 每次仿真包含 $t=0,\ldots,607$ 共 608 步。无攻击组进行 3000 次独立蒙特卡洛仿真。攻击自 $k=50$ 起，偏置为 $+0.35,-0.35,+0.25,-0.25$ cm 的各组分别进行 500 次，共计 5000 次。各组采用同一双侧先验 $[-0.35,0.35]$ cm。无攻击、正大偏置、负大偏置的实际平均量测发送率分别为 4.11%、5.52%、5.58%。未触发期间仍记录触发指示变量。
 
 四种方法读取同一历史观测。PC 在四个更新时刻从 $\{\pm0.07,\pm0.14,\pm0.21,\pm0.28,\pm0.35\}$ cm 及候选发生时刻中选取对数似然比最大者。阈值 8.5905 取自独立的 10000 次无攻击仿真，将每次四个时刻的最大值升序排列，取第 9990 个。超过阈值则按该候选修正，否则将修正量及偏置估计归零；更新间按已选偏置传播修正量。AF 将偏置作为零初值随机游走，初始方差和增量方差均设为 $10^{-4}$，状态初值与 NOM 相同。未触发时以触发参考值作为无偏置虚拟量测更新，触发时以触发概率修正后验前两矩并作高斯近似。
 
-为考察低频更新时约束的跨时刻复用，FI 与 PC 均在第 127、255、383 和 511 步更新，索引从零计。取 $\varepsilon=0.001$；正对数似然比对应的偏差向量按无穷范数归一化（至少 $10^{-14}$），各分量保留六位小数。三档下界系数为 0.025、0.05、0.10 cm，均乘候选方向的 1 范数。双精度实现要求至少一组候选超过 $h_t+u$，各段保守上界低于 $h_t-u$，$u=10^{-9}$，驻点求根容差为 $10^{-14}$ cm。各方法的输出修正均取 $\ell_1$ 限幅 $a_{\max}=1$ cm。
+为考察低频更新时约束的跨时刻复用，FI 与 PC 均在第 127、255、383 和 511 步更新，索引从零计。取 $\varepsilon=0.001$；正对数似然比对应的偏差向量按无穷范数归一化（至少 $10^{-14}$），各分量保留六位小数。三档下界系数为 0.025、0.05、0.10 cm，均乘候选方向的 $\ell_1$ 范数。双精度实现要求至少一组候选超过 $h_t+u$，各段保守上界低于 $h_t-u$，$u=10^{-9}$，驻点求根容差为 $10^{-14}$ cm。各方法的输出修正均取 $\ell_1$ 限幅 $\delta_{\max}=1$ cm。
 
 评价窗口为 $\mathcal W=\{50,\ldots,561\}$。窗口平均 MSE 先对每次仿真的两维实际误差平方和作时间平均，再在组内平均。各方法相对 NOM 的降幅由未舍入均值计算。单步和累计条件均方误差增大分别指窗口内至少一次 $\Delta_t<-10^{-10}$ 和 $\sum_{t\in\mathcal W}\Delta_t<-10^{-10}$，其中 $\Delta_t$ 按真实参数由式（3）离线计算。启用、单步增大或累计增大的次数均以仿真为单位，每次至多计一次。首次补偿等待时间定义为窗口内首次非零补偿索引减 50，仅在已启用的仿真中统计。在线耗时另用完整记录测量。
 
@@ -245,19 +245,19 @@ $$
 
 图2采用正大偏置组预选的第一个样本。偏置自 $t=50$ 注入，正投影约束在 $t={{first}}$ 首次产生非零补偿。此前两个滤波输出重合；此后实际液位误差仍受随机扰动影响。
 
-![](submission_evidence/fi_final/figures/errors.png){width="6.3in"}
+![](submission_evidence/fi_final/figures/errors.png){width="6.10in"}
 
 **图2　正大偏置下的液位估计误差、输出补偿与条件风险改善**
 **Fig. 2　Level estimation errors, output correction and conditional risk reduction under positive bias**
-注：状态估计误差为估计值减真实值。(c) 底部短线表示触发发送，竖虚线表示预设更新时刻。(d) 的实际条件改善量由真实参数离线计算，下界由 FI 在线计算。
+注：(a)、(b) 分别给出两个液位分量的估计误差（估计值减真实值），蓝色阴影表示首次补偿后两种误差之差。(c) 底部短线表示触发发送，竖虚线表示预设更新时刻。(d) 的 $\Delta_t$ 利用真实参数离线计算，在线下界为 $\underline{\Delta}_t=2\lambda_t s_t-\lambda_t^2\|\boldsymbol{d}_t\|_2^2$；零补偿时下界记为零。
 
 图2(d)中，非零补偿时在线下界为正，实际条件改善量达到或超过该下界。图3按组纳入全部 500 次仿真，含尚未启用补偿的样本；更新前的等待期也计入全窗口精度。
 
-![](submission_evidence/fi_final/figures/means.png){width="6.3in"}
+![](submission_evidence/fi_final/figures/means.png){width="6.10in"}
 
 **图3　正、负大偏置下逐时刻平均平方估计误差**
 **Fig. 3　Mean squared estimation error under positive and negative large biases**
-注：两面板共用纵轴，竖虚线标示更新时刻。每个时刻对本组两维误差平方和取平均。
+注：两面板共用纵轴，竖虚线标示更新时刻。每个时刻对本组全部 500 次仿真的两维误差平方和取平均，蓝色阴影表示 NOM 与 FI 均值之差。
 
 ### 4.3　统计性能对比与计算开销
 
@@ -270,7 +270,7 @@ $$
 
 注：降幅由未舍入的组均值计算。
 
-AF 在偏置下获得较高的平均精度，但没有逐时刻条件风险约束。无攻击时标称输出已是条件均值，任何非零修正均使 $\Delta_t=-\|\boldsymbol a_t\|_2^2<0$；此时 AF 偏离 NOM 是估计未知偏置的代价。FI 需等待各候选均支持同一修正，偏置较小时更难启用。正、负大偏置组已启用 FI 的首次补偿等待时间中位数分别为 {{wp}}、{{wn}} 步。
+AF 在偏置下获得较高的平均精度，但没有逐时刻条件风险约束。无攻击时标称输出已是条件均值，任何非零修正均使 $\Delta_t=-\|\boldsymbol{\delta}_t^{\mathrm{c}}\|_2^2<0$；此时 AF 偏离 NOM 是估计未知偏置的代价。FI 需等待各候选均支持同一修正，偏置较小时更难启用。正、负大偏置组已启用 FI 的首次补偿等待时间中位数分别为 {{wp}}、{{wn}} 步。
 
 **表2　各偏置情形下输出修正与条件均方误差增大的仿真次数**
 **Table 2　Runs with output corrections or increases in conditional MSE**
@@ -317,7 +317,7 @@ $$
 
 ### 附录 A.2　对数似然比的分段严格凹性
 
-固定候选发生时刻 $k$。由引理1，式（7）的预测偏移 $v_{\theta,s}$ 与量测残差 $e_{\theta,s}$ 均为幅值 $b$ 的仿射函数。记 $\mathcal S=\{s:k\le s\le\tau,\ \gamma_s=1\}$。取对数并减去无攻击对数似然，将高斯平方项展开，有
+固定候选发生时刻 $k$。由引理1，式（7）的预测偏移 $\nu_{\theta,s}$ 与量测残差 $\tilde{z}_{\theta,s}$ 均为幅值 $b$ 的仿射函数。记 $\mathcal S=\{s:k\le s\le\tau,\ \gamma_s=1\}$。取对数并减去无攻击对数似然，将高斯平方项展开，有
 $$
 \begin{aligned}
 \ell_{k,\tau}(b)={}&\alpha_{k,\tau}b-\tfrac12\kappa_{k,\tau}b^2\\

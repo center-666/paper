@@ -1,155 +1,245 @@
-"""Draw the matrix of signal paths, paired first run and whole-stratum errors."""
+"""Render the FI submission figures at their final print size from frozen records."""
 # /// script
 # requires-python = "==3.15.*"
 # dependencies = ["numpy==2.5.5","matplotlib==3.11.2"]
 # ///
 from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch
+from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
+from matplotlib.ticker import MultipleLocator
 import numpy as np
 
-BASE = Path(__file__).resolve().parents[1] / "submission_evidence/sibc_review"
-DATA = BASE / "data"
-FI = BASE.parent / "fi_final"
+EVIDENCE = Path(__file__).resolve().parents[1] / "submission_evidence"
+BASELINES = EVIDENCE / "sibc_review/data"
+FI = EVIDENCE / "fi_final"
 OUT = FI / "figures"
-STYLE = {"NOM": ("#4D4D4D", "-", 1.1), "FI": ("#0055A4", "-", 1.6),
-         "PC": ("#D95F02", "--", 1.2), "AF": ("#1B9E77", "-.", 1.2)}
+WIDTH = 6.10
+UPDATES = (127, 255, 383, 511)
+BLUE, GREY, RED = "#00529B", "#7F8C8D", "#C0392B"
+INK, GUIDE = "#475569", "#94A3B8"
+LABEL_BOX = dict(fc="white", ec="none", alpha=.85, pad=1.2)
 
-def save(fig, name):
+
+def save(fig, stem, **kwargs):
     OUT.mkdir(exist_ok=True)
-    for extension in ("pdf", "svg", "png"):
-        path = OUT / f"{name}.{extension}"
-        metadata = {"Date": None} if extension=="svg" else {"CreationDate": None} if extension=="pdf" else {}
-        fig.savefig(path, dpi=600, facecolor="white", metadata=metadata)
-        if extension=="svg":
+    for ext, metadata in (("pdf", {"CreationDate": None}), ("svg", {"Date": None}), ("png", {})):
+        path = OUT / f"{stem}.{ext}"
+        fig.savefig(path, dpi=600, metadata=metadata, facecolor="white", **kwargs)
+        if ext == "svg":
             lines = path.read_text(encoding="utf8").splitlines()
-            path.write_text("\n".join(line.rstrip() for line in lines)+"\n",encoding="utf8",newline="\n")
+            path.write_text("\n".join(line.rstrip() for line in lines) + "\n", encoding="utf8", newline="\n")
     plt.close(fig)
 
+
 def system():
-    fig, ax = plt.subplots(figsize=(6.3, 2.10))
-    fig.subplots_adjust(.008,.025,.992,.965)
-    ax.set(xlim=(0,16), ylim=(0,5.05))
+    # Use typographic points so module clearance is measurable at print size.
+    height, pad = 2.35, .14
+    width_pt, height_pt = (WIDTH-2*pad)*72, (height-2*pad)*72
+    fig = plt.figure(figsize=(WIDTH, height), dpi=144)
+    ax = fig.add_axes((pad/WIDTH, pad/height, 1-2*pad/WIDTH, 1-2*pad/height))
+    ax.set(xlim=(0, width_pt), ylim=(0, height_pt))
     ax.axis("off")
-    ink = "#293640"
-    def rect(x,y,w,h,fc,ec,lw=.9,ls="-"):
-        ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle="round,pad=.01,rounding_size=.06",
-                                    facecolor=fc,edgecolor=ec,linewidth=lw,linestyle=ls))
-    def box(x,y,w,h,title,detail,face="white",edge=ink):
-        rect(x,y,w,h,face,edge)
-        ax.text(x+w/2,y+h*.66,title,ha="center",va="center",fontsize=8.5)
-        ax.text(x+w/2,y+h*.27,detail,ha="center",va="center",fontsize=8.5)
-    def path(*points,arrow=True):
-        xs,ys=zip(*points)
+    modules = []
+    labels = []
+    zones = [(1, 94, "传感端"), (99, 189, "传输链路"), (195, 418, "远程接收端")]
+
+    def label(x, y, txt, **kwargs):
+        if "$" in txt and any("\u4e00" <= c <= "\u9fff" for c in txt):
+            kwargs["fontfamily"] = "SimHei"
+        item = ax.text(x, y, txt, ha="center", va="center", fontsize=8.5, **kwargs)
+        labels.append(item)
+        return item
+
+    def module(x, y, width, title, detail, face="#F5F7FA", edge=INK):
+        h = 28
+        patch = FancyBboxPatch((x, y), width, h, boxstyle="round,pad=0.06,rounding_size=0.08",
+                               fc=face, ec=edge, lw=.95, mutation_scale=5, zorder=2)
+        ax.add_patch(patch)
+        lines = [label(x+width/2, y+20, title), label(x+width/2, y+8, detail)]
+        modules.append((patch, lines))
+
+    def wire(points, arrow=True):
+        points = np.array(points)
         if not arrow:
-            ax.plot(xs,ys,color=ink,lw=.85)
+            ax.plot(*points.T, color=INK, lw=.85, zorder=1)
             return
-        ax.plot(xs[:-1],ys[:-1],color=ink,lw=.85)
-        ax.annotate("",points[-1],points[-2],arrowprops=dict(arrowstyle="-|>",lw=.85,
-                    mutation_scale=8,color=ink,shrinkA=0,shrinkB=0))
-    for x,w,name,col in ((.06,3.18,"传感端","#89929b"),(3.36,3.66,"传输链路","#ad8888"),(7.13,8.80,"远程接收端","#89929b")):
-        rect(x,.13,w,3.55,"none",col,.75,(0,(3,2)))
-        ax.text(x+w/2,3.38,name,ha="center",va="center",fontsize=9,fontweight="bold")
-    box(.33,2.19,2.62,.80,"被控对象与传感器",r"$\mathbf{x}_t,\ y_t$")
-    box(.33,.61,2.62,.88,"随机事件触发器",r"$y_t,c_t\mapsto\gamma_t$")
-    path((1.42,2.17),(1.42,1.50))
-    ax.text(1.61,1.83,r"$y_t$",va="center")
-    box(3.60,1.60,3.17,1.02,"触发后恒定偏置",r"$z_t=y_t+b\,\mathbf{1}_{t\geq k}$","#FDF2F2","#C0392B")
-    path((2.97,1.17),(3.20,1.17),(3.20,2.11),(3.58,2.11))
-    ax.text(5.18,2.79,r"输入 $y_t$（$\gamma_t=1$）",ha="center",fontsize=8.5)
-    path((2.96,.80),(3.18,.80),(3.18,.42),(7.36,.42),(7.36,2.11),arrow=False)
-    ax.text(5.22,.53,r"触发指示变量 $\gamma_t$（未受篡改）",ha="center",fontsize=8)
-    path((6.79,2.11),(7.36,2.11),arrow=False)
-    ax.text(5.26,1.20,r"输出 $\gamma_t z_t$",ha="center",fontsize=8.5)
-    ax.plot(7.36,2.11,"o",color=ink,ms=2.5)
-    ax.text(9.96,1.62,r"历史观测信息集 $\mathcal{H}_t$",ha="center",fontsize=8.5)
-    box(7.64,2.07,4.91,.94,"标称卡尔曼滤波器 (NOM)","触发与未触发条件更新","#F7F9FB")
-    box(7.64,.39,4.91,.96,"固定幅值区间补偿器 (FI)","方向递推、区间端点与限幅补偿","#EEF5FC","#0055A4")
-    path((7.36,2.11),(7.36,2.53),(7.63,2.53))
-    path((7.36,2.11),(7.36,.88),(7.63,.88))
-    path((8.05,3.02),(8.05,4.02),(.18,4.02),(.18,1.05),(.32,1.05))
-    ax.text(4.5,4.32,r"触发参考值 $c_t=\mathbf{C}\mathbf{m}_t^-+r_t$",ha="center",va="center",fontsize=9)
-    ax.plot(13.18,1.74,"o",mfc="white",mec=ink,ms=11)
-    ax.text(13.18,1.74,r"$\Sigma$",ha="center",va="center",fontsize=8.5)
-    path((12.56,2.53),(13.18,2.53),(13.18,1.96))
-    path((12.56,.88),(13.18,.88),(13.18,1.52))
-    ax.text(12.98,2.70,r"$+\mathbf{m}_t^M$",ha="center")
-    ax.text(13.11,.56,r"$-\mathbf{a}_t$",ha="center")
-    box(13.61,1.22,2.16,1.03,"补偿后状态估计",r"$m_t^R=m_t^M-a_t$")
-    path((13.37,1.74),(13.60,1.74))
-    save(fig,"system")
+        ax.plot(*points[:-1].T, color=INK, lw=.85, zorder=1)
+        ax.annotate("", points[-1], points[-2], arrowprops=dict(arrowstyle="-|>", color=INK,
+                    lw=.85, mutation_scale=7, shrinkA=0, shrinkB=.6), zorder=2)
+
+    for left, right, title in zones:
+        ax.add_patch(Rectangle((left, 1), right-left, 112, fill=False, ec=GUIDE, lw=.85,
+                               ls=(0, (3, 2)), zorder=0))
+        label((left+right)/2, 104, title)
+    module(3.5, 13, 87, "被控对象与传感器", r"$\boldsymbol{x}_t,\ y_t$")
+    module(3.5, 62, 87, "随机事件触发器", r"$y_t,c_t\mapsto\gamma_t$")
+    wire([(47, 41.4), (47, 61.7)])
+    label(54, 51, r"$y_t$")
+    module(106, 58, 77, "触发后恒定偏置", r"$z_t=y_t+b\mathbf{1}_{\{t\geq k\}}$", "#FDECEC", RED)
+    wire([(90.8, 72), (105.7, 72)])
+    label(144, 93, r"$\gamma_t=1:\ y_t$")
+    wire([(183.3, 72), (197.8, 72)], False)
+    label(178, 93, r"$\gamma_t z_t$")
+    wire([(79, 61.7), (79, 45.5), (197.8, 45.5)], False)
+    wire([(197.8, 19), (197.8, 76)], False)
+    label(144, 37, r"触发指示变量 $\gamma_t$")
+    label(144, 24, "（未受篡改）")
+    ax.plot(197.8, 45.5, "o", color=INK, ms=2.1)
+    module(201, 62, 121, "标称卡尔曼滤波器 (NOM)", "触发与未触发条件更新")
+    module(201, 5, 121, "固定幅值区间补偿器 (FI)", "方向递推与限幅补偿", "#EBF3FB", BLUE)
+    label(258, 47, r"历史观测信息集 $\mathcal{H}_t$")
+    wire([(197.8, 76), (200.7, 76)])
+    wire([(197.8, 19), (200.7, 19)])
+    wire([(208, 90.3), (208, 124), (15, 124), (15, 90.3)])
+    label(111.5, 136, r"触发参考值 $c_t=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-+r_t$")
+    wire([(322.3, 76), (327, 76), (327, 53)])
+    wire([(322.3, 19), (327, 19), (327, 40)])
+    label(338, 85, r"$+\hat{\boldsymbol{x}}_t$")
+    label(339, 10, r"$-\boldsymbol{\delta}_t^{\mathrm{c}}$")
+    ax.add_patch(Circle((327, 46.5), 6.3, ec=INK, fc="white", lw=.95))
+    label(327, 46.5, r"$\Sigma$")
+    wire([(333.5, 46.5), (339.4, 46.5)])
+    module(339.7, 32.5, 75.5, "补偿后状态估计",
+           r"$\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}$")
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    for patch, pair in modules:
+        box = patch.get_window_extent(renderer)
+        for line in pair:
+            bounds = line.get_window_extent(renderer)
+            if box.width < 1.25*bounds.width or not box.contains(*bounds.min) or not box.contains(*bounds.max):
+                raise ValueError(f"Module lacks clearance for {line.get_text()!r}: {box.width}, {bounds.width}, {box}, {bounds}")
+    for index, item in enumerate(labels):
+        bounds = item.get_window_extent(renderer)
+        if any(bounds.overlaps(other.get_window_extent(renderer)) for other in labels[:index]):
+            raise ValueError(f"Diagram labels overlap at {item.get_text()!r}")
+    save(fig, "system", bbox_inches="tight", pad_inches=pad)
+
+
+def grid(ax):
+    ax.minorticks_on()
+    ax.tick_params(which="major", length=3)
+    ax.tick_params(which="minor", length=1.7)
+    ax.grid(which="major", color="#CBD5E1", linestyle=":", linewidth=.6, alpha=.7)
+    ax.set_axisbelow(True)
+
 
 def first_run():
-    r=np.genfromtxt(FI/"first.csv",delimiter=",",names=True)
-    t=r["t"]
-    action=np.column_stack((r["a1"],r["a2"]))
-    diff=np.column_stack((r["eM1"]-r["eR1"],r["eM2"]-r["eR2"]))
-    np.testing.assert_allclose(diff,action,atol=1e-14,rtol=0)
-    size=np.abs(action).sum(axis=1)
-    first=int(np.flatnonzero(size)[0])
-    assert np.all(r["lower"]<=r["delta_risk"]+1e-12)
-    assert np.all(r["delta_risk"][size>0]>0)
-    fig,axes=plt.subplots(4,1,figsize=(6.3,3.98),sharex=True)
-    fig.subplots_adjust(left=.146,right=.987,bottom=.115,top=.925,hspace=.30)
-    for j,ax in enumerate(axes[:2],1):
-        for method,key in (("NOM","eM"),("FI","eR")):
-            color,ls,lw=STYLE[method]
-            ax.plot(t,r[key+str(j)],ls,color=color,lw=lw,label=method)
-        ax.set_ylabel(f"({chr(96+j)}) 液位 {j}\n误差 / cm",fontsize=8.5)
-    fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",ncol=2,frameon=False)
-    ax=axes[2]
-    ax.plot(t,size,color=STYLE["FI"][0],lw=1.2)
-    for when in (127,255,383,511):
-        ax.axvline(when,ls=":",lw=.85,color=".5",zorder=0)
-    ax.plot(t[r["sent"]>0],np.full(int(sum(r["sent"])),.04),"|",transform=ax.get_xaxis_transform(),color=".35",ms=5.5,mew=1.05)
-    ax.plot(first,size[first],"v",ms=4,color="black")
-    ax.annotate(f"首次补偿 {first}",(first,size[first]),xytext=(-69,11),textcoords="offset points",arrowprops=dict(arrowstyle="-",lw=.65),fontsize=8)
-    ax.set_ylabel("(c) 补偿量\n1 范数 / cm",fontsize=8.5)
-    ax=axes[3]
-    ax.plot(t,r["delta_risk"],color="#0055A4",lw=1.4,label="实际条件改善")
-    ax.plot(t,r["lower"],"--",color="#D95F02",lw=1.2,label="在线下界")
-    ax.legend(loc="upper left",ncol=1,frameon=False,fontsize=8,handlelength=1.6)
-    ax.set_ylabel("(d) 条件改善\n/ cm²",fontsize=8.5)
-    ax.set(xlim=(0,607),xlabel="采样时刻 $t$")
-    for ax in axes:
-        ax.grid(axis="y",alpha=.25,linestyle=":")
-    save(fig,"errors")
+    r = np.genfromtxt(FI/"first.csv", delimiter=",", names=True)
+    t = r["t"]
+    action = np.column_stack((r["a1"], r["a2"]))
+    np.testing.assert_array_equal(t, np.arange(608))
+    np.testing.assert_allclose(np.column_stack((r["eM1"]-r["eR1"], r["eM2"]-r["eR2"])),
+                               action, atol=1e-14, rtol=0)
+    size = np.abs(action).sum(axis=1)
+    first = int(t[np.flatnonzero(size)[0]])
+    assert np.all(r["delta_risk"] >= r["lower"]-1e-12)
+    assert np.all(r["delta_risk"][size > 0] > 0)
+
+    fig, axes = plt.subplots(4, 1, figsize=(WIDTH, 6.20), sharex=True,
+                             gridspec_kw=dict(height_ratios=[1.15, 1.15, 1.05, 1.25]))
+    fig.subplots_adjust(left=.145, right=.979, top=.928, bottom=.080, hspace=.28)
+    for ax, tag in zip(axes, "abcd"):
+        grid(ax)
+        ax.text(-.145, 1.01, f"({tag})", transform=ax.transAxes, fontsize=9,
+                va="bottom", ha="left")
+    for j, ax in enumerate(axes[:2], 1):
+        nominal, corrected = r[f"eM{j}"], r[f"eR{j}"]
+        ax.fill_between(t, nominal, corrected, where=t>=first, fc=BLUE, alpha=.22, lw=0, zorder=1)
+        ax.plot(t, nominal, c=GREY, lw=.95, zorder=2, label="NOM")
+        ax.plot(t, corrected, c=BLUE, lw=1.35, zorder=4, label="FI")
+        ax.axhline(0, c=GUIDE, ls=":", lw=.7)
+        ax.margins(y=.08)
+        ax.yaxis.set_major_locator(MultipleLocator(.25))
+        ax.yaxis.set_minor_locator(MultipleLocator(.125))
+        ax.set_ylabel(f"液位 {j} 误差 / cm")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=2,
+               frameon=False, bbox_to_anchor=(.55, .998))
+    ax = axes[2]
+    peak = size.max()
+    ax.set_ylim(-.135*peak, 1.36*peak)
+    ax.plot(t, size, c=BLUE, lw=1.3, zorder=3)
+    ax.fill_between(t, 0, size, color=BLUE, alpha=.16, lw=0)
+    ax.vlines(t[r["sent"]>0], 0, .08, transform=ax.get_xaxis_transform(), color=INK, lw=.8)
+    ax.set_ylabel(r"$\|\boldsymbol{\delta}^{\mathrm{c}}_t\|_1$ / cm")
+    for when in (50, *UPDATES):
+        onset = when == 50
+        ax.axvline(when, c=INK if onset else GUIDE, ls="-" if onset else "--", lw=.75)
+        name = "偏置 50" if onset else str(when)
+        ax.text(when, .98, name, ha="center", va="top", transform=ax.get_xaxis_transform(),
+                fontsize=8.5, bbox=LABEL_BOX)
+    ax.plot(first, size[first], "v", ms=4.7, color=RED, zorder=5)
+    ax.annotate(f"首次补偿 {first}", xy=(first, size[first]), xytext=(first-86, .64*peak),
+                ha="center", fontsize=8.5, bbox=LABEL_BOX,
+                arrowprops=dict(arrowstyle="-", lw=.65, color=INK))
+    ax = axes[3]
+    actual, lower = 1000*r["delta_risk"], 1000*r["lower"]
+    ax.fill_between(t, 0, lower, fc=BLUE, alpha=.20, lw=0, zorder=3)
+    ax.plot(t, actual, c=RED, lw=1.25, zorder=4, label="实际条件改善")
+    ax.plot(t, lower, c=BLUE, lw=1.25, zorder=3, label="在线下界")
+    ax.set_ylim(-actual.max()*.04, actual.max()*1.52)
+    ax.legend(loc="upper right", ncol=2, frameon=False)
+    ax.set_ylabel("条件改善量\n/ 10⁻³ cm²")
+    ax.set_xlim(0,608)
+    ax.xaxis.set_major_locator(MultipleLocator(100))
+    ax.xaxis.set_minor_locator(MultipleLocator(50))
+    ax.set_xlabel("采样时刻 $t$", fontfamily="SimHei")
+    save(fig, "errors")
+
 
 def group_means():
-    fig,axes=plt.subplots(2,1,figsize=(6.3,2.96),sharex=True,sharey=True)
-    fig.subplots_adjust(left=.13,right=.976,top=.875,bottom=.12,hspace=.25)
-    for ax,case,label in zip(axes,("large_positive","large_negative"),("(a)  +0.35 cm","(b)  −0.35 cm")):
-        rows=np.genfromtxt(DATA/(case+".csv"),delimiter=",",names=True)[50:562]
-        for when in (127,255,383,511):
-            ax.axvline(when,color=".57",lw=.7,ls="--",zorder=0)
-            ax.text(when,.995,str(when),transform=ax.get_xaxis_transform(),ha="center",va="top",fontsize=8.5,color=".35")
-        for method,(color,ls,width) in STYLE.items():
-            values = np.genfromtxt(FI/(case+".csv"),delimiter=",",names=True)["FI"][50:562] if method=="FI" else rows[method]
-            ax.plot(rows["t"],values,ls,color=color,lw=width,label=method,
-                    marker="o" if method=="NOM" else None,markevery=32,ms=2.6,
-                    mfc="white",mec=color,zorder=3 if method=="NOM" else 4)
-        ax.plot(rows["t"][::32],rows["NOM"][::32],"o",mfc="white",mec=STYLE["NOM"][0],ms=2.6,zorder=5)
-        ax.set_title(label,loc="left",fontsize=9,pad=2)
-        ax.set(xlim=(50,561),ylim=(.030,.075))
-        ax.grid(axis="y",color=".48",linewidth=.55,alpha=.25,linestyle=":")
-    fig.supylabel("平均均方误差 / cm²",fontsize=10,x=.016)
-    axes[-1].set_xlabel("采样时刻 $t$")
-    fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",frameon=False,ncol=4)
-    for ax in axes:
-        for text in ax.get_xticklabels()+ax.get_yticklabels():
-            text.set_fontname("Times New Roman")
-    save(fig,"means")
+    fig, axes = plt.subplots(2, 1, figsize=(WIDTH, 4.70), sharex=True, sharey=True)
+    fig.subplots_adjust(left=.134, right=.978, top=.895, bottom=.101, hspace=.22)
+    styles = dict(NOM=dict(color=GREY, lw=1., zorder=2),
+                  FI=dict(color=BLUE, lw=1.65, marker="o", ms=3.6, markevery=45, mfc="white", mew=1.1, zorder=5),
+                  PC=dict(color="#D95F02", ls="--", lw=1.2, marker="s", ms=3.4, markevery=50, zorder=3),
+                  AF=dict(color="#1B9E77", ls="-.", lw=1.2, marker="^", ms=3.6, markevery=(25,50), zorder=4))
+    extrema = []
+    for ax, case, title in zip(axes, ("large_positive","large_negative"), ("(a)  +0.35 cm","(b)  −0.35 cm")):
+        base = np.genfromtxt(BASELINES/(case+".csv"), delimiter=",", names=True)[50:562]
+        fi = np.genfromtxt(FI/(case+".csv"), delimiter=",", names=True)[50:562]
+        t = base["t"]
+        np.testing.assert_array_equal(t, np.arange(50,562))
+        np.testing.assert_array_equal(t, fi["t"])
+        grid(ax)
+        for key, style in styles.items():
+            values = fi["FI"] if key=="FI" else base[key]
+            ax.plot(t, values, label=key, **style)
+            extrema.extend([values.min(), values.max()])
+        ax.fill_between(t, base["NOM"], fi["FI"], color=BLUE, alpha=.13, lw=0, zorder=1)
+        for when in UPDATES:
+            ax.axvline(when, ls="--", lw=.75, c=GUIDE, zorder=0)
+            ax.text(when, 1.018, str(when), transform=ax.get_xaxis_transform(),
+                    ha="center", va="bottom", fontsize=8.5, color=INK, bbox=LABEL_BOX)
+        ax.set_title(title, loc="left", x=-.06, y=1.015, fontsize=9, pad=1)
+        ax.yaxis.set_major_locator(MultipleLocator(.01))
+        ax.yaxis.set_minor_locator(MultipleLocator(.005))
+    span = max(extrema)-min(extrema)
+    axes[0].set_ylim(min(extrema)-.06*span,max(extrema)+.06*span)
+    axes[-1].set_xlim(50,561)
+    axes[-1].xaxis.set_major_locator(MultipleLocator(50))
+    axes[-1].xaxis.set_minor_locator(MultipleLocator(25))
+    fig.supylabel("平均平方估计误差 / cm²", x=.012, fontsize=9.5)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=4, frameon=False,
+               bbox_to_anchor=(.56,1.01))
+    axes[-1].set_xlabel("采样时刻 $t$", fontfamily="SimHei")
+    save(fig, "means")
+
 
 def main():
-    plt.rcParams.update({"font.family":"Microsoft YaHei","font.size":9,
-                         "xtick.direction":"in","ytick.direction":"in","axes.linewidth":.8,
-                         "axes.spines.right":False,"axes.spines.top":False,"svg.hashsalt":"sibc",
-                         "pdf.fonttype":42,"mathtext.fontset":"stix","axes.unicode_minus":False})
+    plt.rcParams.update({"font.family":["Times New Roman","SimHei"], "font.size":9,
+                         "axes.labelsize":9.5, "xtick.labelsize":8.5, "ytick.labelsize":8.5,
+                         "legend.fontsize":9, "xtick.direction":"in", "ytick.direction":"in",
+                         "axes.edgecolor":"#333333", "axes.linewidth":.8, "axes.spines.top":False,
+                         "axes.spines.right":False, "pdf.fonttype":42, "mathtext.fontset":"stix",
+                         "svg.hashsalt":"fi-publication"})
     system()
     first_run()
     group_means()
 
-if __name__=="__main__":
+
+if __name__ == "__main__":
     main()

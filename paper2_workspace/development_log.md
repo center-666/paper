@@ -210,3 +210,9 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 由 2679bc26 的双栏源工程切换至 FI，仅传播一个方向，非更新步解转置线性方程。五组 5000 次归档观测复算 FI，NOM、PC、AF 及原固定方向均读取已有结果。高档未通过时本步使用已通过的最高档。[数据、复建命令与计时口径](../reviews/paper2_stage8_deepening/submission_evidence/fi_final/README.md)
 - 正、负大偏置的窗口 MSE 降幅为 1.32%、1.51%，原固定方向为 6.14%、7.20%。每组全部 500 次的平均输出修正步数分别为 126.7、141.8 与 125.7、140.7。FI 在无攻击完整记录中的误补偿次数以及偏置组窗口内单步、累计条件均方误差增大次数均为零。
 - 运行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`，按 200 dpi 渲染 PDF，并用 Microsoft Word 导出交叉检查。两个版本各 8 页，三图、两表、五步算法、27 篇参考文献与文末英文摘要齐全。第 4 节自第 4 页中部至第 6 页。已审计词表、检验图 2 的在线下界，并核对图 3 的窗口均值。[核验说明](../reviews/paper2_stage8_deepening/submission_evidence/fi_final/verification.pdf)
+
+### 2026-12-10　FI 投稿图与估计记号修订
+
+- 以 7608374a 的正式 FI 窗口统计和逐时刻曲线为输入，统一三张配图的 6.10 英寸通栏宽度与中英文字体。核对图 1 框宽与文字间距，图 2 的状态误差差值及离线改善与在线下界，图 3 的共同纵轴、原始曲线差值填色及 80% 灰度缩印。[绘图入口](../reviews/paper2_stage8_deepening/code/build_final_figures.py)
+- 统一带帽的先验、后验、条件与补偿状态估计符号，另用带 c 上标的偏差矢量表示补偿量；公式（7）与附录 A.2 同步使用预测偏移和校正量测符号。构建脚本检查旧记号、三幅图的设计宽度及 Word 内嵌宽度。[正文模板](../reviews/paper2_stage8_deepening/code/manuscript_submission_final.template.md)
+- 运行 `uv run --offline reviews/paper2_stage8_deepening/code/build_submission_final.py`。PDF 与 Microsoft Word 实排均为 9 页，三幅图分别位于第 2、5、6 页。核对 600 dpi PNG、矢量 PDF、两种文档的渲染及数据表，两表数值与底稿一致。[投稿 PDF](../reviews/paper2_stage8_deepening/manuscript_submission_final.pdf)、[Word](../reviews/paper2_stage8_deepening/manuscript_submission_final.docx)
