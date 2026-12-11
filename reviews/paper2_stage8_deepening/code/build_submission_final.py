@@ -32,18 +32,18 @@ def md_to_latex(text: str) -> str:
 
 
 def audit_terms(text):
-    terms = ("共享预测中心","共享中心","静默","可行见证","外包","过冲","响应延迟","图5","真参数","保留候选","候选攻击模型","受影响发送","受影响传输","样本误差","低投影候选","允许补偿时","比较余量","Arb","binary64","半空间","弱不稳定","单侧先验","相容","参数检验","预设更新时刻","0.234 ms","0.01163","投影裕度","零响应类","合并等价候选","单线程","单进程","第 95 百分位","未舍入","索引从零计",
-             "判决","算例","工况","拍","轨迹","载荷","事件位","分支","得分","标定","校准","退化",
-             "名义估计器","原始监视器","健康","发布","审读版","可信","单位幅值响应","单位响应",
-             "攻击起点","幅值范围","幅值盒","支撑下界","非正支撑","时间一致置信序列","联合置信",
-             "条件核","外挂式","方向偏离","启动等待","成功者中位等待","工程权衡","估计弹性",
-             "离散网格漏检","共同支配测度","勒贝格测度","渗入滤波器","径向限幅","筛选",
-             "确认","验收","分布式偏置抑制 分布式偏置抑制")
-    errors = [term for term in terms if term in text]
-    if errors or re.search(r"\b(?:HS|FI)\b",text) or "认证" in re.sub(r"间\s*歇\s*数\s*据\s*认\s*证", "", text):
-        raise ValueError(f"Obsolete manuscript terminology: {errors}")
+    terms=("轨","包","拍","静默步","强档","中档","误动","退化","首证","存活组","外包","同频点补偿","常态保真度","可行解释",
+           "记录似然","混合观测似然","观测自适应子集","零偏差假设集合","触发函数零点","最不利偏差","累计偏置幅值的可行幅值闭区间",
+           "Clopper-Pearson","配对 t 区间","第 9990 顺序统计量","见证点","坏域","停时","参考测度","门控早退","四舍六入五成双",
+           "Brent","OMP_NUM_THREADS","Python 3.15.2","NumPy","MSVC C++17","Core Ultra 9 285H","11442 步","718 步","编号 1888")
+    errors=[term for term in terms if term in text]
+    if errors:
+        raise ValueError(f"Manuscript wording: {errors}")
+
 
 def validate_source(text: str) -> None:
+    if any(ord(c)<32 and c not in "\r\n\t" for c in text):
+        raise ValueError("Invalid control character in manuscript")
     if "??" in text:
         raise ValueError("The manuscript source contains an encoding placeholder.")
 
@@ -77,7 +77,7 @@ def validate_source(text: str) -> None:
         for num in range(int(start),int(end or start)+1):
             if num not in cited:
                 cited.append(num)
-    if sorted(cited) != numbers:
+    if cited != numbers:
         raise ValueError(f"Literature citations are out of sequence: {cited}")
     intro=text.split("## 0　引言",1)[1].split("## 1　",1)[0]
     assert len([p for p in intro.strip().split("\n\n") if p.strip()])==5
@@ -92,7 +92,7 @@ def validate_source(text: str) -> None:
                 r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
                 r"等价于以 $\hat{y}_t^-$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
                 r"以至少 $1-\varepsilon$ 的概率","偏置为 $+0.35",
-                "相邻零点之间的对数似然严格凹",r"$\ell_1$-bounded")
+                "相邻零点之间的对数似然严格凹","bounded correction")
     required += (r"\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}",
                  r"\hat{\boldsymbol{x}}_t^{\theta,-}", r"J_t(\hat{\boldsymbol{x}}_t)",
                  r"\nu_{\theta,s}", r"\tilde y_{\theta,s}", r"\mathcal{T}_{\mathrm{u}}", r"\delta_{\max}")
@@ -102,7 +102,7 @@ def validate_source(text: str) -> None:
     if re.search(legacy, text):
         raise ValueError("A legacy estimator, correction or risk symbol remains in the source")
     if any(token not in text for token in required) or re.search(r"(?m)^\s*。\s*$|l_1\.",text):
-        raise ValueError("Missing a required mathematical symbol or malformed manuscript text")
+        raise ValueError(f"Missing symbols: {[v for v in required if v not in text]}")
     for prefix,count in (("图",4),("表",2)):
         if re.findall(r"(?m)^\*\*"+prefix+r"(\d+)",text) != [str(i) for i in range(1,count+1)]:
             raise ValueError("Caption numbering differs from manuscript order")
@@ -132,6 +132,8 @@ def references_to_latex(references: str) -> str:
         )
     if len(formatted) != 29:
         raise ValueError(f"Expected 29 formatted references, found {len(formatted)}")
+    # Keep the closing references on the same page as the full-width English abstract.
+    formatted.insert(-8, r"}\end{multicols}\newpage\begin{multicols}{2}{\fontsize{9.1}{11.1}\selectfont\setlength{\parskip}{0pt}\urlstyle{same}")
     return "\n".join(formatted)
 
 
@@ -707,7 +709,7 @@ def export_tables(pdf_path: Path) -> None:
     directory = ROOT / "submission_evidence/packet_rt0_final/tables"
     directory.mkdir(exist_ok=True)
     with pymupdf.open(pdf_path) as source:
-        for number,prefix in enumerate(("注：各格","注：统计窗口"),1):
+        for number,prefix in enumerate(("注：各格","注：攻击后统计时段"),1):
             title = f"Table {number} "
             hits = [(page.number, block) for page in source for block in page.get_text("blocks") if title in block[4]]
             if len(hits)!=1:
@@ -715,7 +717,10 @@ def export_tables(pdf_path: Path) -> None:
             index,heading = hits[0]
             page=source[index]
             note=next(b for b in page.get_text("blocks") if b[1]>heading[1] and b[4].startswith(prefix))
-            clip=pymupdf.Rect(note[0]-5,heading[1]-3,page.rect.width-note[0]+5,note[3]+4)
+            blocks=page.get_text("blocks")
+            chinese=next(b for b in blocks if f"表{number}" in b[4].replace(" ","") and abs(b[1]-heading[1])<25)
+            margin=(page.rect.width-6.75*72)/2
+            clip=pymupdf.Rect(margin-2,min(chinese[1],heading[1])-3,page.rect.width-margin+2,note[3]+4)
             with pymupdf.open() as table:
                 target=table.new_page(width=clip.width,height=clip.height)
                 target.show_pdf_page(target.rect,source,index,clip=clip)

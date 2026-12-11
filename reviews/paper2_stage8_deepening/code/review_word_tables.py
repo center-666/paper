@@ -76,6 +76,6 @@ def style_submission_tables(doc):
                                 run.text=run.text.lstrip("　")
                                 if run.text:
                                     break
-                        level=(0,1,1,1,1,1,2,2,2,3,1,1,1,2,1,1,0)[i-4]
+                        level=(0,1,1,1,1,1,2,2,3,3,2,1,1,1,1,1,0)[i-4]
                         p.paragraph_format.left_indent=Pt(9*level)
                     p.paragraph_format.keep_with_next=i+1<len(table.rows)

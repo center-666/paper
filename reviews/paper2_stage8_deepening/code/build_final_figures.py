@@ -38,7 +38,7 @@ def save(fig, stem, **kwargs):
 
 def system():
     # Use typographic points so module clearance is measurable at print size.
-    width, height, pad = 6.20, 2.55, .18
+    width, height, pad = 6.20, 2.78, .18
     fig = plt.figure(figsize=(width, height), dpi=144)
     ax = fig.add_axes((pad/width, pad/height, 1-2*pad/width, 1-2*pad/height))
     ax.set(xlim=(0, (width-2*pad)*72), ylim=(0, (height-2*pad)*72))
@@ -68,7 +68,7 @@ def system():
     for x, w, title in [(1,78,"传感端"),(85,130,"传输链路"),(221,198,"远程接收端")]:
         ax.add_patch(Rectangle((x,3),w,110,fc="#FAFBFD",ec=GUIDE,lw=.85,ls=(0,(3,2)),zorder=0))
         label(x+4,104,title,8.3,"left")
-    module(4,12,72,"被控对象与传感器",r"$\boldsymbol{x}_t,\ y_t$")
+    module(2,12,76,"被估计过程与传感器",r"$\boldsymbol{x}_t,\ y_t$")
     module(4,62,72,"随机事件触发器",r"$y_t,\hat y_t^-\mapsto\gamma_t$")
     wire([(40,37.5),(40,61.8)])
     label(48,49,r"$y_t$")
@@ -82,12 +82,12 @@ def system():
     wire([(225,27),(225,74)],False)
     ax.plot(225,51,"o",color=INK,ms=2.3)
     module(229,62,103,"标称卡尔曼滤波器 (NOM)","触发与未触发条件更新")
-    module(229,14,103,"安全区间偏置补偿器 (SIBC)","收包区间更新与限幅补偿","#EFF6FF",BLUE,1.35)
+    module(229,14,103,"安全区间偏置补偿器 (SIBC)","区间更新与限幅补偿","#EFF6FF",BLUE,1.35)
     label(280,50,r"历史观测信息集 $\mathcal{H}_t$",7.9)
     wire([(225,74),(228.8,74)])
     wire([(225,27),(228.8,27)])
     wire([(313,87.3),(313,130),(58,130),(58,87.3)])
-    label(185,142,r"先验量测预测值 $\hat y_t^-=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-$",8.7)
+    label(185,142,r"可信下行反馈：先验量测预测值 $\hat y_t^-=\boldsymbol{C}\hat{\boldsymbol{x}}_t^-$",8.7)
     wire([(332,74),(342,74),(342,57)])
     wire([(332,27),(342,27),(342,44)])
     label(349,81,r"$+\hat{\boldsymbol{x}}_t$")
@@ -157,7 +157,7 @@ def first_run():
     ax.yaxis.set_major_locator(MultipleLocator(.1))
     ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.2f}"))
     for a in axes[:,0]:
-        a.text(.23,.99,"安全等待期",color="#64748B",fontsize=7.3,ha="center",va="top",transform=a.transAxes)
+        a.text(.23,.99,"首次补偿前等待期",color="#64748B",fontsize=7.3,ha="center",va="top",transform=a.transAxes)
     for x,y,pos,msg in [(50,0,(103,.50*peak),r"$t=50$ 偏置注入"),
                          (first,size[first],(387,1.40*peak),rf"$t={first}$ 首次补偿")]:
         ax.annotate(msg,xy=(x,y),xytext=pos,ha="center",fontsize=7.8,bbox=LABEL_BOX,
@@ -166,8 +166,8 @@ def first_run():
     title(ax,r"(d) 条件改善量 / ($10^{-3}\,\mathrm{cm}^2$)")
     actual,lower=1000*r["delta_risk"],1000*r["lower"]
     ax.fill_between(t,0,lower,color="#BFDBFE",alpha=.55)
-    ax.plot(t,actual,color="#B91C1C",lw=1.15,label="实际条件改善")
-    ax.plot(t,lower,color=BLUE,lw=1.05,label="理论改善下界")
+    ax.plot(t,actual,color="#B91C1C",lw=1.15,label=r"离线计算条件改善 $\Delta_t$")
+    ax.plot(t,lower,color=BLUE,lw=1.05,label="在线理论下界 Δ̲ₜ")
     ax.set_ylim(-.04*max(actual),1.72*max(actual))
     ax.legend(loc="upper right",frameon=False,fontsize=7.4,labelspacing=.15)
     ax.text(.04,.67,r"非零补偿：$\Delta_t\geq$ 下界 $>0$",fontsize=7.1,transform=ax.transAxes)
@@ -180,7 +180,7 @@ def group_means():
     fig,axes=plt.subplots(1,2,figsize=(6.15,2.75),sharey=True)
     fig.subplots_adjust(left=.116,right=.981,top=.77,bottom=.19,wspace=.13)
     styles=[("NOM","NOM [1]","#64748B","-",1.4),("SIBC",r"SIBC (本文, $\varepsilon=0.01$)",BLUE,"-",1.9),
-            ("PC","PC [28]","#D97706","--",1.35),("AF","AF [15]","#0D9488","-.",1.35)]
+            ("PC","PC [16]","#D97706","--",1.35),("AF","AF [15]","#0D9488","-.",1.35)]
     kernel=np.ones(15)
     for ax,case,tag in zip(axes,("large_positive","large_negative"),("(a) +0.35 cm","(b) −0.35 cm")):
         rows=np.genfromtxt(DATA/(case+".csv"),delimiter=",",names=True)[50:562]
@@ -196,9 +196,10 @@ def group_means():
         ax.set_xticks([50,200,350,500])
         ax.set_xlabel(r"采样时刻 $t$")
         ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.1f}"))
+    axes[0].set_ylim(3.0,7.55)
     axes[0].set_yticks([3.5,4.5,5.5,6.5])
     axes[0].set_ylabel("平均均方误差 / (10⁻² cm²)")
-    axes[0].annotate("后段接近 AF",xy=(460,4.18),xytext=(371,3.12),fontsize=7.6,
+    axes[0].annotate("后段接近 AF",xy=(460,4.18),xytext=(305,7.0),fontsize=7.6,
                      arrowprops=dict(arrowstyle="->",lw=.65,color=INK),bbox=LABEL_BOX)
     legend=fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",frameon=False,ncol=4)
     legend.get_texts()[1].set_weight("bold")
@@ -207,40 +208,33 @@ def group_means():
 
 def risk():
     import csv
-    from prepare_submission_final import DATA as results, risk_summary, percent
-    with (results/"summary.csv").open() as f:
-        stats={(r["group"],r["method"]):r for r in csv.DictReader(f)}
-    risks=risk_summary(stats)
-    fig,(left,right)=plt.subplots(1,2,figsize=(6.15,2.55))
-    fig.subplots_adjust(left=.075,right=.98,bottom=.18,top=.77,wspace=.28)
-    labels=["PC [28]","AF [15]","SIBC (0.001)","SIBC (0.01)"]
-    cols=["#D97706","#0D9488","#93B9DE",BLUE]
-    for ax in (left,right):
-        grid(ax)
-    for i,(row,label,col) in enumerate(zip(risks,labels,cols)):
-        heights=[float(row[k]) for k in ("false","single")]
-        bars=left.bar(np.arange(2)+(i-1.5)*.19,heights,.17,color=col,label=label)
-        for rect,h,key in zip(bars,heights,("false","single")):
-            v=percent(row[key],2 if 0<h<1 else 1)
-            left.annotate(v,(rect.get_x()+rect.get_width()/2,h),xytext=(0,3),textcoords="offset points",
-                          ha="center",va="bottom",rotation=90,fontsize=7.2,fontweight="bold" if h==0 else "normal")
-    left.set_xticks([0,1],["无攻击误补偿","攻击单步恶化"])
-    left.set_ylim(0,141)
-    left.set_yticks([0,25,50,75,100])
-    title(left,"(a) 误补偿与恶化率 / %")
-    assert risks[2]["peak"]==risks[3]["peak"]
-    vals=[risks[1]["peak"],risks[0]["peak"],risks[2]["peak"]]
-    bars=right.bar(range(3),vals,width=.54,color=[cols[1],cols[0],BLUE])
-    for bar,v in zip(bars,vals):
-        right.annotate(f"{v:.4f}", (bar.get_x()+bar.get_width()/2,v),xytext=(0,11 if v==0 else 3),
-                       textcoords="offset points",ha="center",fontsize=8)
-    ref=np.mean([float(stats[g,"NOM"]["mse"]) for g in ("large_positive","large_negative")])
-    right.axhline(ref,lw=.8,ls="--",color=INK)
-    right.text(.98,.18,f"NOM 参考 {ref:.3f} cm²",ha="right",transform=right.transAxes,fontsize=7.3,bbox=LABEL_BOX)
-    right.set_xticks(range(3),["AF [15]","PC [28]","SIBC 两档"])
-    right.set_ylim(0,1.34)
-    title(right,r"(b) 最大单步增量 $B_{\max}$ / $\mathrm{cm}^2$")
-    fig.legend(*left.get_legend_handles_labels(),loc="upper center",ncol=4,frameon=False)
+    with (EVIDENCE/"stage9_audit/fig4_cumulative.csv").open(encoding="utf8") as f:
+        records=list(csv.DictReader(f))
+    fig,axes=plt.subplots(1,2,figsize=(6.15,3.25),sharey=True)
+    fig.subplots_adjust(left=.095,right=.97,top=.77,bottom=.25,wspace=.17)
+    styles=[("positive","S001",BLUE,"--"),("positive","S01",BLUE,"-"),
+            ("negative","S001","#B45309","--"),("negative","S01","#B45309","-")]
+    for ax,group,heading in zip(axes,("large","medium"),("(a) 大偏置（±0.35 cm）","(b) 中等偏置（±0.25 cm）")):
+        grid(ax);title(ax,heading)
+        finals=[]
+        for sign,method,color,ls in styles:
+            rows=[r for r in records if (r["group"],r["method"])==(group+"_"+sign,method)]
+            ts=np.array([int(r["t"]) for r in rows])
+            np.testing.assert_array_equal(ts,np.arange(50,608))
+            prop=np.array([100*int(r["ever_by_t"])/int(r["n"]) for r in rows])
+            assert all(int(r["n"])==500 for r in rows) and np.all(np.diff(prop)>=0)
+            label=("正" if sign=="positive" else "负")+(" ε=.001" if method=="S001" else " ε=.01")
+            ax.step(ts,prop,where="post",color=color,ls=ls,lw=1.15,label=label)
+            finals.append(f"{prop[-1]:.1f}%")
+        ax.text(.99,.04,"终点比例（按图例顺序）"+chr(10)+" / ".join(finals),ha="right",va="bottom",transform=ax.transAxes,fontsize=7,bbox=LABEL_BOX)
+        ax.axvline(561,ls=":",lw=.75,color=GREY)
+        ax.axhline(50,ls="--",lw=.65,color=GREY,zorder=0)
+        ax.set(xlim=(50,607),ylim=(0,105),xticks=[50,200,350,500,607],yticks=[0,25,50,75,100])
+        ax.set_xlabel(r"采样时刻 $t$")
+    axes[0].set_ylabel("累计启用比例 / %")
+    axes[0].text(.01,-.36,"中位等待 200 步（仅收到约 10 次触发量测）",ha="left",va="top",
+                 transform=axes[0].transAxes,fontsize=6.8,bbox=LABEL_BOX)
+    fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",ncol=4,frameon=False)
     save(fig,"risk")
 
 
