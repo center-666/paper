@@ -37,7 +37,7 @@ def main():
     with (DATA/"runs.csv").open() as f:
         runs=list(csv.DictReader(f))
     # Table 1: frozen online and numerical settings from stage9_audit and source.
-    implementation=table(["项目","冻结设置"],[
+    implementation=table(["项目","参数取值"],[
         ["方向候选幅值 / cm",r"$\{\pm0.07,\pm0.14,\pm0.21,\pm0.28,\pm0.35\}$，同分时按网格顺序取首个极大值"],
         ["候选方向归一化",r"按 $\ell_\infty$ 范数归一化并保留 6 位小数；范数小于 $10^{-14}$ 时不提出方向"],
         ["连续检验门限",r"$h_t>10^{-9}$ 且存在网格候选超过 $h_t+10^{-9}$ 时检验；排除门限为 $h_t-10^{-9}$"],
@@ -106,7 +106,7 @@ def main():
         target="0.1%" if "1%" not in label else "1.0%"
         false="0/3000" if target=="0.1%" else "30/3000"
         table4.append([label,f"{target} ({threshold})",false,*groupvals[0],*groupvals[1]])
-    pc_table=table(["点补偿变体","标定目标<br>门限","无攻击<br>误补偿","+$0.25$ cm<br>MSE（降幅）","+$0.25$ cm<br>单步、累计增大",
+    pc_table=table(["点补偿实现方式","标定目标<br>门限","无攻击<br>误补偿","+$0.25$ cm<br>MSE（降幅）","+$0.25$ cm<br>单步、累计增大",
         "−$0.25$ cm<br>MSE（降幅）","−$0.25$ cm<br>单步、累计增大"],table4)
     for g in GROUPS[1:3]:
         curves=np.genfromtxt(FIG/(g+".csv"),delimiter=",",names=True)

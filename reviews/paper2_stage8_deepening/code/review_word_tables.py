@@ -41,7 +41,7 @@ def style_tables(doc):
 
 def style_submission_tables(doc):
     """Size the algorithm and compact numerical tables in the current submission."""
-    layouts=((1.5,15.3),(4.1,12.7),(2.13,2.41,2.5,2.52,3.52,3.52),
+    layouts=((1.5,15.3),(4.1,12.7),(1.8,2.4,3.1,3.1,3.3,3.3),
              (3.1,2.05,2.5,2.13,2.42,2.42,1.98),(3.1,2.05,2.5,2.13,2.42,2.42,1.98))
     for idx,(table,widths) in enumerate(zip(doc.tables,layouts,strict=True)):
         table.autofit=False
@@ -52,6 +52,14 @@ def style_submission_tables(doc):
         for i,row in enumerate(table.rows):
             for j,cell in enumerate(row.cells):
                 pr=cell._tc.get_or_add_tcPr()
+                if idx==2:
+                    margins=OxmlElement("w:tcMar")
+                    for side in ("top","start","bottom","end"):
+                        margin=OxmlElement("w:"+side)
+                        margin.set(qn("w:w"),"35")
+                        margin.set(qn("w:type"),"dxa")
+                        margins.append(margin)
+                    pr.append(margins)
                 if (idx==2 and j>=4) or (idx in (3,4) and i>=3):
                     sh=OxmlElement("w:shd")
                     sh.set(qn("w:fill"),"F2F6FA")
@@ -69,6 +77,9 @@ def style_submission_tables(doc):
                     p.alignment=WD_ALIGN_PARAGRAPH.LEFT if idx==0 or j==0 else WD_ALIGN_PARAGRAPH.RIGHT
                     p.paragraph_format.space_after=Pt(0)
                     p.paragraph_format.space_before=Pt(0)
+                    if idx==2:
+                        for run in p.runs:
+                            run.font.size=Pt(8)
                     if idx==0 and j==1 and 4<=i<26:
                         # Markdown readers discard leading whitespace in table cells.
                         raw=p.text

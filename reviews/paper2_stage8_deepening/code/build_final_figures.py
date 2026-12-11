@@ -130,7 +130,7 @@ def first_run():
     first=int(t[np.flatnonzero(size)[0]])
     assert first==241 and np.all(r["lower"][size>0]>0)
     assert np.all(r["delta_risk"]>=r["lower"]-1e-12)
-    fig,axes=plt.subplots(2,2,figsize=(6.15,4.35),sharex=True)
+    fig,axes=plt.subplots(2,2,figsize=(6.15,3.55),sharex=True)
     fig.subplots_adjust(left=.125,right=.983,top=.866,bottom=.105,wspace=.27,hspace=.46)
     for ax in axes.flat:
         grid(ax)
@@ -150,7 +150,8 @@ def first_run():
     legend=fig.legend(*axes[0,0].get_legend_handles_labels(),loc="upper center",ncol=2,frameon=False)
     legend.get_texts()[1].set_weight("bold")
     ax=axes[1,0]
-    title(ax,r"(c) 补偿幅值 $\|\boldsymbol{\delta}_t^{\mathrm{c}}\|_1$ / cm")
+    title(ax,"(c) 输出补偿")
+    ax.set_ylabel(r"补偿幅值 $\Vert\delta_t^{\mathrm{c}}\Vert_1$ / cm",fontsize=8,labelpad=2)
     ax.plot(t,size,color=BLUE,lw=1.15)
     ax.fill_between(t,0,size,color="#BFDBFE",alpha=.45)
     peak=max(size)

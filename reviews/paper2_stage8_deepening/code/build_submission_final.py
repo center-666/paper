@@ -32,11 +32,11 @@ def md_to_latex(text: str) -> str:
 
 
 def audit_terms(text):
-    terms=("轨","数据包","收包","拍","静默步","强档","中档","误动","退化","首证","存活组","外包","同频点补偿","常态保真度","可行解释",
+    terms=("轨","数据包","收包","拍","静默步","强档","中档","误动","退化","首证","存活组","外包","工况","变体","冻结设置","冻结实现","配对误差尺度","同频点补偿","常态保真度","可行解释",
            "记录似然","混合观测似然","观测自适应子集","零偏差假设集合","触发函数零点","最不利偏差","累计偏置幅值的可行幅值闭区间",
            "Clopper-Pearson","配对 t 区间","第 9990 顺序统计量","见证点","坏域","停时","参考测度","门控早退","四舍六入五成双",
-           "Brent","OMP_NUM_THREADS","11442 步","718 步","编号 1888")
-    errors=[term for term in terms if term in text]
+           "Brent","OMP_NUM_THREADS","Intel Core","Windows","Python","C++","NumPy","MSVC","P95","11442 步","718 步","编号 1888")
+    errors=[term for term in terms if term.casefold() in text.casefold()]
     if errors:
         raise ValueError(f"Manuscript wording: {errors}")
 
@@ -81,6 +81,12 @@ def validate_source(text: str) -> None:
         raise ValueError(f"Literature citations are out of sequence: {cited}")
     intro=text.split("## 0　引言",1)[1].split("## 1　",1)[0]
     assert len([p for p in intro.strip().split("\n\n") if p.strip()])==5
+    intro_chars=len(re.sub(r"\[[^\]]+\]|\$[^$]+\$", "", intro))
+    if intro_chars < 1050:
+        raise ValueError(f"The expanded introduction is too short: {intro_chars} Chinese and Latin characters")
+    expected_abstract="双容液位耦合数值模型仿真表明"
+    if expected_abstract not in text or "window-averaged MSE" not in text or "relative to the nominal estimate" not in text:
+        raise ValueError("The Chinese or English abstract is missing a required result or MSE term")
     assert "### 4.3" not in text and "### 4.2　仿真结果与对比分析" in text
     audit_terms(text)
     if any(term in text for term in ("伴随", "消融", "adjoint", "固定幅值区间传播", "1-8", "触发状 状态后验")):
@@ -92,7 +98,7 @@ def validate_source(text: str) -> None:
                 r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
                 r"等价于以 $\hat{y}_t^-$ 为虚拟量测",r"有限时域 $[0,T]$",r"概率至多为 $\varepsilon$",
                 r"以至少 $1-\varepsilon$ 的概率","偏置为 $+0.35",
-                "相邻零点之间的对数似然严格凹","bounded correction")
+                "相邻零点之间的对数似然严格凹")
     required += (r"\hat{\boldsymbol{x}}_t^{\mathrm{c}}=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}_t^{\mathrm{c}}",
                  r"\hat{\boldsymbol{x}}_t^{\theta,-}", r"J_t(\hat{\boldsymbol{x}}_t)",
                  r"\nu_{\theta,s}", r"\tilde y_{\theta,s}", r"\mathcal{T}_{\mathrm{u}}", r"\delta_{\max}")
@@ -132,8 +138,6 @@ def references_to_latex(references: str) -> str:
         )
     if len(formatted) != 29:
         raise ValueError(f"Expected 29 formatted references, found {len(formatted)}")
-    # Keep the closing references on the same page as the full-width English abstract.
-    formatted.insert(-8, r"}\end{multicols}\newpage\begin{multicols}{2}{\fontsize{9.1}{11.1}\selectfont\setlength{\parskip}{0pt}\urlstyle{same}")
     return "\n".join(formatted)
 
 
@@ -223,14 +227,14 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
             if ncol==2:
                 widths=(.32,.68)
             elif ncol==6:
-                widths=(.135,.147,.15,.15,.209,.209)
+                widths=(.105,.15,.18,.18,.1925,.1925)
             else:
                 widths=(.183,.12,.15,.124,.149,.149,.125)
-            spec="".join((r">{\raggedright\arraybackslash}" if idx==0 else r">{\raggedleft\arraybackslash}")
+            spec="".join((r">{\centering\arraybackslash}" if ncol==6 else r">{\raggedright\arraybackslash}" if idx==0 else r">{\raggedleft\arraybackslash}")
                          +rf"p{{\dimexpr {w}\textwidth-2\tabcolsep\relax}}" for idx,w in enumerate(widths))
             table = (r"\begin{minipage}{\textwidth}\centering\footnotesize "
                      + md_to_latex(caption).strip()+r"\par "+md_to_latex(english_caption).strip()+r"\par\smallskip "
-                     + r"\fontsize{9.2}{12}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.09}"
+                     + (r"\fontsize{8}{10}\selectfont\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.12}" if ncol==6 else r"\fontsize{9.2}{12}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.09}")
                      + rf"\begin{{tabular*}}{{\textwidth}}{{{spec}}}\toprule "
                      + "".join(latex_rows)+r"\bottomrule\end{tabular*}\end{minipage}")
             exhibits[key] = table
@@ -262,7 +266,7 @@ LATEX_PREAMBLE = r"""\documentclass[a4paper,UTF8,fontset=windows,zihao=5]{ctexar
 % Preserve the required table*[t] source block and keep its contents indivisible.
 % H places this single grouped table at its marked source location in multicols.
 \renewenvironment{table*}[1][t]{\table[H]}{\endtable}
-\renewcommand\normalsize{\@setfontsize\normalsize{10bp}{13bp}}
+\renewcommand\normalsize{\@setfontsize\normalsize{9.5bp}{11.8bp}}
 \renewcommand\small{\@setfontsize\small{9bp}{12bp}}
 \renewcommand\footnotesize{\@setfontsize\footnotesize{8.8bp}{11.4bp}}
 \renewcommand\scriptsize{\@setfontsize\scriptsize{8.8bp}{11.4bp}}
@@ -319,14 +323,14 @@ def build_pdf(text: str, out: Path) -> None:
     en_title_tex = md_to_latex(en_title).strip()
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\clearpage\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.1}{11.1}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
+    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{10}{11.5}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
                  + references_to_latex(references) + r"}\end{multicols}"
-                 + r"\par\medskip\noindent\begin{minipage}{\textwidth}\begingroup\centering\fontsize{8.3}{9.5}\selectfont "
+                 + r"\par\medskip\noindent\begin{minipage}{\textwidth}\begingroup\centering\fontsize{8.5}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{13}\selectfont "
                  + en_title_tex
                  + r"\par}\smallskip "
                  + r"\endgroup\smallskip "
-                 + r"\raggedright\fontsize{10}{12.5}\selectfont "
+                 + r"\raggedright\fontsize{9.2}{10.8}\selectfont "
                  + r"\textbf{Abstract:} " + md_to_latex(en_abstract)
                  + r"\par\smallskip\textbf{Key words:} " + md_to_latex(en_keywords)
                  + r"\par\end{minipage}\end{document}")
@@ -435,8 +439,8 @@ def build_docx(text: str, output: Path) -> None:
         cols.set(qn("w:num"), "2")
         cols.set(qn("w:space"), "397")
         normal = doc.styles["Normal"]
-        set_font(normal, "宋体", 10.5)
-        normal.paragraph_format.line_spacing = Pt(12.2)
+        set_font(normal, "宋体", 9.5)
+        normal.paragraph_format.line_spacing = Pt(11.8)
         normal.paragraph_format.space_after = Pt(0)
         normal.paragraph_format.first_line_indent = Pt(21)
         for level, size in [(1, 16), (2, 14), (3, 12)]:
@@ -452,8 +456,6 @@ def build_docx(text: str, output: Path) -> None:
             is_exhibit_title = re.match(r"^(?:[图表]\d+　|Fig\. \d+　|Table \d+　)", para.text)
             if is_exhibit_title or para.text.startswith(("算法", "Algorithm", "注：", "参考文献")):
                 para.paragraph_format.first_line_indent = Pt(0)
-            if para.text.startswith("参考文献"):
-                para.paragraph_format.page_break_before = True
             if para.text.startswith("算法1"):
                 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 para.paragraph_format.keep_with_next = True
@@ -588,16 +590,23 @@ def build_docx(text: str, output: Path) -> None:
                 if is_reference:
                     run.font.size = Pt(9.2)
                 elif not is_heading:
-                    run.font.size = Pt(9 if is_caption else 10.5)
+                    run.font.size = Pt(8.5 if is_caption else 9.5)
             if is_caption and not para.text.startswith("注："):
                 para.paragraph_format.keep_with_next = para.text.startswith("表") or "注：" not in para.text
-        for table in doc.tables:
-            for row in table.rows:
+        for table_index, table in enumerate(doc.tables):
+            for row_index, row in enumerate(table.rows):
                 for cell in row.cells:
                     for para in cell.paragraphs:
+                        if table_index == 2:
+                            para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                            if row_index and "Δ=" in para.text:
+                                value, interval = para.text.split("Δ=")
+                                para.clear()
+                                para.add_run(value).add_break()
+                                para.add_run("Δ=" + interval)
                         for run in para.runs:
                             run.font.name = "Times New Roman"
-                            run.font.size = Pt(9)
+                            run.font.size = Pt(8 if table_index == 2 else 9)
                             run._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"),"宋体")
         for fonts in doc.element.xpath(".//w:rFonts"):
             for key in list(fonts.attrib):
@@ -682,7 +691,7 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
     for row,source_row in zip(doc.tables[2].rows[1:],source_rows,strict=True):
         expected=[re.sub(r"<[^>]+>","",cell) for cell in source_row.replace("**","").split(" | ")]
         expected=[re.sub(r"\$[^$]*\$","",cell) for cell in expected]
-        if [cell.text for cell in row.cells[1:]]!=expected:
+        if [cell.text.replace("\n","") for cell in row.cells[1:]]!=expected:
             raise ValueError("The exported Word MSE columns differ from the source")
     math_objects = len(doc.element.body.xpath(".//m:oMath"))
     if math_objects < 100:
