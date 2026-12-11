@@ -1,0 +1,11 @@
+{
+  "objective": "Compare matched finite-horizon onset mixture with fixed-direction SIBC (A) and interval-hull minimum-norm projection (B) on frozen rt0 histories.",
+  "history": "5000 registered histories: normal 3000; ±0.35 and ±0.25 cm groups 500 each, seed 202612103202; window [50, 562), full length 608.",
+  "horizon_last_time": 607,
+  "reference": {"pi0": 0.5, "amplitude_fractions": [-1, -0.75, -0.5, -0.25, 0.25, 0.5, 0.75, 1], "M": 8, "onset_prior": "uniform k=0,...,607", "epsilon": [0.001, 0.01, 0.02, 0.05]},
+  "scheme_A": "Packet-time grid direction proposal and existing continuous low-projection bisection, onset groups indexed by first affected packet, held direction and endpoint L1 action.",
+  "scheme_B": "At every sample after ln(epsilon E_t)>0, strict-concave likelihood superlevel per onset group at ln(epsilon E_t)-1e-9, intersect historical intervals, minimum-norm projection onto the 2D convex hull of interval endpoint vectors, radial L1 cap 1 cm.",
+  "archive": "fixed_direction_final/path_a_rt0/results/observations.zip, SHA-256 618c76ace3e393d04d96f4e5c859aaed52214f702eca61ce86313905beee7a82",
+  "scope": "No manuscript/docx/pdf changes.",
+  "caveats": ["B uses binary64 roots and conservative expansion and is exploratory, not a certified interval enclosure.", "When epsilon E_t <= 1, B takes zero action and preserves the prior interval set."]
+}
