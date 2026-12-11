@@ -41,7 +41,8 @@ def style_tables(doc):
 
 def style_submission_tables(doc):
     """Size the algorithm and compact numerical tables in the current submission."""
-    layouts=((1.5,15.3),(2.13,2.41,2.5,2.52,3.52,3.52),(3.1,2.05,2.5,2.13,2.42,2.42,1.98))
+    layouts=((1.5,15.3),(4.1,12.7),(2.13,2.41,2.5,2.52,3.52,3.52),
+             (3.1,2.05,2.5,2.13,2.42,2.42,1.98),(3.1,2.05,2.5,2.13,2.42,2.42,1.98))
     for idx,(table,widths) in enumerate(zip(doc.tables,layouts,strict=True)):
         table.autofit=False
         for col,w in zip(table.columns,widths,strict=True):
@@ -51,7 +52,7 @@ def style_submission_tables(doc):
         for i,row in enumerate(table.rows):
             for j,cell in enumerate(row.cells):
                 pr=cell._tc.get_or_add_tcPr()
-                if (idx==1 and j>=4) or (idx==2 and i>=3):
+                if (idx==2 and j>=4) or (idx in (3,4) and i>=3):
                     sh=OxmlElement("w:shd")
                     sh.set(qn("w:fill"),"F2F6FA")
                     pr.append(sh)
@@ -68,7 +69,7 @@ def style_submission_tables(doc):
                     p.alignment=WD_ALIGN_PARAGRAPH.LEFT if idx==0 or j==0 else WD_ALIGN_PARAGRAPH.RIGHT
                     p.paragraph_format.space_after=Pt(0)
                     p.paragraph_format.space_before=Pt(0)
-                    if idx==0 and j==1 and i>=4:
+                    if idx==0 and j==1 and 4<=i<26:
                         # Markdown readers discard leading whitespace in table cells.
                         raw=p.text
                         if raw.startswith("　"):
@@ -76,6 +77,6 @@ def style_submission_tables(doc):
                                 run.text=run.text.lstrip("　")
                                 if run.text:
                                     break
-                        level=(0,1,1,1,1,1,2,2,3,3,2,1,1,1,1,1,0)[i-4]
+                        level=(0,1,2,2,1,2,3,4,4,4,3,2,1,2,3,4,4,3,2,2,1,0)[i-4]
                         p.paragraph_format.left_indent=Pt(9*level)
                     p.paragraph_format.keep_with_next=i+1<len(table.rows)

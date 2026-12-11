@@ -131,10 +131,12 @@ def first_run():
     assert first==241 and np.all(r["lower"][size>0]>0)
     assert np.all(r["delta_risk"]>=r["lower"]-1e-12)
     fig,axes=plt.subplots(2,2,figsize=(6.15,4.35),sharex=True)
-    fig.subplots_adjust(left=.088,right=.983,top=.866,bottom=.105,wspace=.27,hspace=.46)
+    fig.subplots_adjust(left=.125,right=.983,top=.866,bottom=.105,wspace=.27,hspace=.46)
     for ax in axes.flat:
         grid(ax)
         ax.axvspan(50,first,color="#F3F4F6",zorder=0)
+        ax.axvline(50,color="#94A3B8",ls=(0,(2,2)),lw=.7,zorder=1)
+        ax.axvline(first,color="#94A3B8",ls=(0,(2,2)),lw=.7,zorder=1)
         ax.set_xlim(0,608)
         ax.set_xticks([0,150,300,450,600])
     for j,ax in enumerate(axes[0],1):
@@ -169,8 +171,9 @@ def first_run():
     ax.plot(t,actual,color="#B91C1C",lw=1.15,label=r"离线计算条件改善 $\Delta_t$")
     ax.plot(t,lower,color=BLUE,lw=1.05,label="在线理论下界 Δ̲ₜ")
     ax.set_ylim(-.04*max(actual),1.72*max(actual))
-    ax.legend(loc="upper right",frameon=False,fontsize=7.4,labelspacing=.15)
-    ax.text(.04,.67,r"非零补偿：$\Delta_t\geq$ 下界 $>0$",fontsize=7.1,transform=ax.transAxes)
+    ax.legend(loc="upper left",frameon=False,fontsize=7.2,labelspacing=.15)
+    ax.text(.98,.72,r"非零补偿：$\Delta_t\geq$ 下界 $>0$",fontsize=6.7,
+            ha="right",va="top",transform=ax.transAxes,bbox=LABEL_BOX)
     for ax in axes[1]:
         ax.set_xlabel(r"采样时刻 $t$")
     save(fig,"errors")
@@ -178,7 +181,7 @@ def first_run():
 
 def group_means():
     fig,axes=plt.subplots(1,2,figsize=(6.15,2.75),sharey=True)
-    fig.subplots_adjust(left=.116,right=.981,top=.77,bottom=.19,wspace=.13)
+    fig.subplots_adjust(left=.155,right=.981,top=.77,bottom=.23,wspace=.18)
     styles=[("NOM","NOM [1]","#64748B","-",1.4),("SIBC",r"SIBC (本文, $\varepsilon=0.01$)",BLUE,"-",1.9),
             ("PC","PC [16]","#D97706","--",1.35),("AF","AF [15]","#0D9488","-.",1.35)]
     kernel=np.ones(15)
@@ -198,7 +201,7 @@ def group_means():
         ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.1f}"))
     axes[0].set_ylim(3.0,7.55)
     axes[0].set_yticks([3.5,4.5,5.5,6.5])
-    axes[0].set_ylabel("平均均方误差 / (10⁻² cm²)")
+    axes[0].set_ylabel(r"平均均方误差 / ($10^{-2}$ cm$^2$)",labelpad=7)
     axes[0].annotate("后段接近 AF",xy=(460,4.18),xytext=(305,7.0),fontsize=7.6,
                      arrowprops=dict(arrowstyle="->",lw=.65,color=INK),bbox=LABEL_BOX)
     legend=fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",frameon=False,ncol=4)
@@ -211,29 +214,29 @@ def risk():
     with (EVIDENCE/"stage9_audit/fig4_cumulative.csv").open(encoding="utf8") as f:
         records=list(csv.DictReader(f))
     fig,axes=plt.subplots(1,2,figsize=(6.15,3.25),sharey=True)
-    fig.subplots_adjust(left=.095,right=.97,top=.77,bottom=.25,wspace=.17)
+    fig.subplots_adjust(left=.105,right=.97,top=.77,bottom=.25,wspace=.22)
     styles=[("positive","S001",BLUE,"--"),("positive","S01",BLUE,"-"),
             ("negative","S001","#B45309","--"),("negative","S01","#B45309","-")]
     for ax,group,heading in zip(axes,("large","medium"),("(a) 大偏置（±0.35 cm）","(b) 中等偏置（±0.25 cm）")):
         grid(ax);title(ax,heading)
-        finals=[]
         for sign,method,color,ls in styles:
             rows=[r for r in records if (r["group"],r["method"])==(group+"_"+sign,method)]
             ts=np.array([int(r["t"]) for r in rows])
             np.testing.assert_array_equal(ts,np.arange(50,608))
             prop=np.array([100*int(r["ever_by_t"])/int(r["n"]) for r in rows])
             assert all(int(r["n"])==500 for r in rows) and np.all(np.diff(prop)>=0)
-            label=("正" if sign=="positive" else "负")+(" ε=.001" if method=="S001" else " ε=.01")
+            label=("正偏置" if sign=="positive" else "负偏置")+(r" ($\varepsilon=0.001$)" if method=="S001" else r" ($\varepsilon=0.01$)")
             ax.step(ts,prop,where="post",color=color,ls=ls,lw=1.15,label=label)
-            finals.append(f"{prop[-1]:.1f}%")
-        ax.text(.99,.04,"终点比例（按图例顺序）"+chr(10)+" / ".join(finals),ha="right",va="bottom",transform=ax.transAxes,fontsize=7,bbox=LABEL_BOX)
         ax.axvline(561,ls=":",lw=.75,color=GREY)
         ax.axhline(50,ls="--",lw=.65,color=GREY,zorder=0)
         ax.set(xlim=(50,607),ylim=(0,105),xticks=[50,200,350,500,607],yticks=[0,25,50,75,100])
         ax.set_xlabel(r"采样时刻 $t$")
     axes[0].set_ylabel("累计启用比例 / %")
-    axes[0].text(.01,-.36,"中位等待 200 步（仅收到约 10 次触发量测）",ha="left",va="top",
-                 transform=axes[0].transAxes,fontsize=6.8,bbox=LABEL_BOX)
+    crossing_t=next(int(r["t"]) for r in records if r["group"]=="large_positive" and r["method"]=="S01"
+                    and float(r["ever_by_t"])*100/500>=50)
+    axes[0].annotate("中位等待 200 步\n（约 10 次触发量测）",xy=(crossing_t,50),xycoords="data",
+                     xytext=(.97,.09),textcoords="axes fraction",ha="right",va="bottom",fontsize=6.8,
+                     bbox=LABEL_BOX,arrowprops=dict(arrowstyle="->",color=INK,lw=.65))
     fig.legend(*axes[0].get_legend_handles_labels(),loc="upper center",ncol=4,frameon=False)
     save(fig,"risk")
 

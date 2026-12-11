@@ -32,10 +32,10 @@ def md_to_latex(text: str) -> str:
 
 
 def audit_terms(text):
-    terms=("轨","包","拍","静默步","强档","中档","误动","退化","首证","存活组","外包","同频点补偿","常态保真度","可行解释",
+    terms=("轨","数据包","收包","拍","静默步","强档","中档","误动","退化","首证","存活组","外包","同频点补偿","常态保真度","可行解释",
            "记录似然","混合观测似然","观测自适应子集","零偏差假设集合","触发函数零点","最不利偏差","累计偏置幅值的可行幅值闭区间",
            "Clopper-Pearson","配对 t 区间","第 9990 顺序统计量","见证点","坏域","停时","参考测度","门控早退","四舍六入五成双",
-           "Brent","OMP_NUM_THREADS","Python 3.15.2","NumPy","MSVC C++17","Core Ultra 9 285H","11442 步","718 步","编号 1888")
+           "Brent","OMP_NUM_THREADS","11442 步","718 步","编号 1888")
     errors=[term for term in terms if term in text]
     if errors:
         raise ValueError(f"Manuscript wording: {errors}")
@@ -62,8 +62,8 @@ def validate_source(text: str) -> None:
 
     if text.count("**图") != 4 or text.count("**Fig.") != 4:
         raise ValueError("The final source must contain four bilingual figure captions.")
-    if text.count("**表") != 2 or text.count("**Table") != 2:
-        raise ValueError("The final source must contain two bilingual table captions.")
+    if text.count("**表") != 4 or text.count("**Table") != 4:
+        raise ValueError("The final source must contain four bilingual table captions.")
     if ENGLISH_TITLE not in text:
         raise ValueError("The English title heading is missing or misspelled.")
     references = text.split("## 参考文献", 1)[1].split("## " + ENGLISH_TITLE, 1)[0]
@@ -86,7 +86,7 @@ def validate_source(text: str) -> None:
     if any(term in text for term in ("伴随", "消融", "adjoint", "固定幅值区间传播", "1-8", "触发状 状态后验")):
         raise ValueError("Obsolete method or malformed probability in submission")
     steps = re.findall(r"(?m)^\| (\d+) \| ", text.split("**算法1",1)[1].split("注：",1)[0])
-    if steps != [str(i) for i in range(1,18)]:
+    if steps != [str(i) for i in range(1,23)]:
         raise ValueError(f"Unexpected algorithm steps: {steps}")
     required = (r"标量量测 $y_t\in\mathbb{R}$，$\boldsymbol{A}$、$\boldsymbol{B}$、$\boldsymbol{C}$",
                 r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
@@ -103,7 +103,7 @@ def validate_source(text: str) -> None:
         raise ValueError("A legacy estimator, correction or risk symbol remains in the source")
     if any(token not in text for token in required) or re.search(r"(?m)^\s*。\s*$|l_1\.",text):
         raise ValueError(f"Missing symbols: {[v for v in required if v not in text]}")
-    for prefix,count in (("图",4),("表",2)):
+    for prefix,count in (("图",4),("表",4)):
         if re.findall(r"(?m)^\*\*"+prefix+r"(\d+)",text) != [str(i) for i in range(1,count+1)]:
             raise ValueError("Caption numbering differs from manuscript order")
     for _, entry in entries:
@@ -176,7 +176,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     rule = r"\midrule " if not rows else ""
                     rows.append(left+" & "+rf"\hspace*{{{indent}em}}"+md_to_latex(right).strip()+r"\tabularnewline "+rule)
                 j += 1
-            assert len(rows)==21
+            assert len(rows)==26
             while not lines[j].strip():
                 j += 1
             assert lines[j].startswith("注：")
@@ -202,7 +202,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     continue
                 rows.append([cell.strip() for cell in row.strip("|").split("|")])
             ncol = len(rows[0])
-            if ncol not in (6,7):
+            if ncol not in (2,6,7):
                 raise ValueError(f"Unexpected table width {ncol}")
             latex_rows = []
             for row_idx,row in enumerate(rows):
@@ -210,6 +210,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                 for col_idx,cell in enumerate(row):
                     shaded = (ncol==6 and col_idx>=4) or (ncol==7 and row_idx>=3)
                     content=cell.replace("**","").replace("%",r"\%").replace("✓",r"$\checkmark$").replace("×",r"$\times$")
+                    content=re.sub(r"<br>(.*)",lambda match:r"\newline{\scriptsize "+match.group(1)+"}",content)
                     if "**" in cell:
                         content=r"\textbf{"+content+"}"
                     if shaded:
@@ -219,7 +220,12 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     cells.append(content)
                 latex_rows.append(" & ".join(cells)+r"\tabularnewline "+(r"\midrule " if row_idx==0 else ""))
             key = f"V12EXHIBIT{len(exhibits) + 1}TOKEN"
-            widths=(.135,.147,.15,.15,.209,.209) if ncol==6 else (.183,.12,.15,.124,.149,.149,.125)
+            if ncol==2:
+                widths=(.32,.68)
+            elif ncol==6:
+                widths=(.135,.147,.15,.15,.209,.209)
+            else:
+                widths=(.183,.12,.15,.124,.149,.149,.125)
             spec="".join((r">{\raggedright\arraybackslash}" if idx==0 else r">{\raggedleft\arraybackslash}")
                          +rf"p{{\dimexpr {w}\textwidth-2\tabcolsep\relax}}" for idx,w in enumerate(widths))
             table = (r"\begin{minipage}{\textwidth}\centering\footnotesize "
@@ -313,7 +319,7 @@ def build_pdf(text: str, out: Path) -> None:
     en_title_tex = md_to_latex(en_title).strip()
     en_abstract = re.search(r"\*\*Abstract:\*\*\s*(.*?)\n\n\*\*Key words:\*\*", english, re.S).group(1)
     en_keywords = english.split("**Key words:**",1)[1].strip()
-    latex_end = (r"\end{multicols}\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.1}{11.1}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
+    latex_end = (r"\end{multicols}\clearpage\setlength{\columnsep}{7mm}\begin{multicols}{2}\section*{参考文献}{\fontsize{9.1}{11.1}\selectfont\setlength{\parskip}{0pt}\urlstyle{same} "
                  + references_to_latex(references) + r"}\end{multicols}"
                  + r"\par\medskip\noindent\begin{minipage}{\textwidth}\begingroup\centering\fontsize{8.3}{9.5}\selectfont "
                  + r"{\bfseries\fontsize{11}{13}\selectfont "
@@ -446,6 +452,8 @@ def build_docx(text: str, output: Path) -> None:
             is_exhibit_title = re.match(r"^(?:[图表]\d+　|Fig\. \d+　|Table \d+　)", para.text)
             if is_exhibit_title or para.text.startswith(("算法", "Algorithm", "注：", "参考文献")):
                 para.paragraph_format.first_line_indent = Pt(0)
+            if para.text.startswith("参考文献"):
+                para.paragraph_format.page_break_before = True
             if para.text.startswith("算法1"):
                 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 para.paragraph_format.keep_with_next = True
@@ -661,18 +669,19 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         raise ValueError("The generated DOCX contains an encoding placeholder.")
     if not any(ENGLISH_TITLE in value for value in word_text):
         raise ValueError("The generated DOCX does not contain the complete English title.")
-    if len(doc.tables) != 3 or len(doc.inline_shapes) != 4:
+    if len(doc.tables) != 5 or len(doc.inline_shapes) != 4:
         raise ValueError(
-            f"The generated DOCX should contain the algorithm frame, two data tables and four figures, "
+            f"The generated DOCX should contain the algorithm frame, four data tables and four figures, "
             f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
         )
     if any(shape.width != Inches(6.10) for shape in doc.inline_shapes):
         raise ValueError("The editable figures have an incorrect print width")
-    if [(len(tab.rows),len(tab.columns)) for tab in doc.tables] != [(21,2),(6,6),(5,7)]:
+    if [(len(tab.rows),len(tab.columns)) for tab in doc.tables] != [(26,2),(7,2),(6,6),(5,7),(5,7)]:
         raise ValueError("Unexpected algorithm or table dimensions in Word")
     source_rows=re.findall(r"(?m)^\| (?:0|[+−]0\.\d+) \| (.+) \|$",SOURCE.read_text(encoding="utf8"))
-    for row,source_row in zip(doc.tables[1].rows[1:],source_rows,strict=True):
-        expected=source_row.replace("**","").split(" | ")
+    for row,source_row in zip(doc.tables[2].rows[1:],source_rows,strict=True):
+        expected=[re.sub(r"<[^>]+>","",cell) for cell in source_row.replace("**","").split(" | ")]
+        expected=[re.sub(r"\$[^$]*\$","",cell) for cell in expected]
         if [cell.text for cell in row.cells[1:]]!=expected:
             raise ValueError("The exported Word MSE columns differ from the source")
     math_objects = len(doc.element.body.xpath(".//m:oMath"))
@@ -709,7 +718,8 @@ def export_tables(pdf_path: Path) -> None:
     directory = ROOT / "submission_evidence/packet_rt0_final/tables"
     directory.mkdir(exist_ok=True)
     with pymupdf.open(pdf_path) as source:
-        for number,prefix in enumerate(("注：各格","注：攻击后统计时段"),1):
+        table_notes=("注：表中列出","注：各格","注：括号内","注：MSE 单位")
+        for number,prefix in enumerate(table_notes,1):
             title = f"Table {number} "
             hits = [(page.number, block) for page in source for block in page.get_text("blocks") if title in block[4]]
             if len(hits)!=1:
