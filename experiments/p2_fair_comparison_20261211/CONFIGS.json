@@ -1,0 +1,68 @@
+{
+  "version": "rt0 per-packet Path A / bc965b02",
+  "cal_seed": 202612103201,
+  "dev_seed": 202612103202,
+  "confirm_seed": 202612117331,
+  "bootstrap_seed": 202612117332,
+  "bootstrap_draws": 2000,
+  "groups": [
+    "normal",
+    "large_positive",
+    "large_negative",
+    "medium_positive",
+    "medium_negative"
+  ],
+  "bias": [
+    0,
+    0.35,
+    -0.35,
+    0.25,
+    -0.25
+  ],
+  "dev_n": [
+    500,
+    100,
+    100,
+    100,
+    100
+  ],
+  "confirm_n": [
+    3000,
+    500,
+    500,
+    500,
+    500
+  ],
+  "steps": 608,
+  "window": [
+    50,
+    561
+  ],
+  "onset": 50,
+  "prior": [
+    -0.35,
+    0.35
+  ],
+  "cap": 1,
+  "risk": [
+    0.001,
+    0.01
+  ],
+  "qb": [
+    0,
+    0.00001,
+    0.0001,
+    0.001
+  ],
+  "initial_bias_variance": 0.0001,
+  "threshold_ranks": [
+    9990,
+    9900
+  ],
+  "tol": 1e-10,
+  "Z": 2,
+  "offset": 0,
+  "step": 0.00025,
+  "query": "all packet arrivals",
+  "timing": "old dev data indices 20..29 each group; warmup 19; one process pinned to one logical CPU; no concurrent experiment jobs"
+}
