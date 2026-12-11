@@ -36,15 +36,7 @@ def main():
         stats={(r["group"],r["method"]):r for r in csv.DictReader(f)}
     with (DATA/"runs.csv").open() as f:
         runs=list(csv.DictReader(f))
-    # Table 1: frozen online and numerical settings from stage9_audit and source.
-    implementation=table(["项目","参数取值"],[
-        ["方向候选幅值 / cm",r"$\{\pm0.07,\pm0.14,\pm0.21,\pm0.28,\pm0.35\}$，同分时按网格顺序取首个极大值"],
-        ["候选方向归一化",r"按 $\ell_\infty$ 范数归一化并保留 6 位小数；范数小于 $10^{-14}$ 时不提出方向"],
-        ["连续检验门限",r"$h_t>10^{-9}$ 且存在网格候选超过 $h_t+10^{-9}$ 时检验；排除门限为 $h_t-10^{-9}$"],
-        ["分段上界计算","按发送概率为零的临界幅值分段，每段最多 58 次切线二分；未收敛、非有限值或不可继续细分时保留候选"],
-        ["投影下界二分",r"步距 $u=0.00025\lVert\tilde{\boldsymbol d}\rVert_1$，以可行网格候选给出初始上界，整数二分至相邻格点"],
-        ["失败分支与风险判别",r"未取得新正下界时沿用旧方向和区间；区间交集全空时仅本步取零补偿；条件风险判别容差为 $10^{-10}\,\mathrm{cm}^2$"]])
-    # Table 2: exact paired means and confidence half-widths from the stage9 audit.
+    # Exact paired means and confidence half-widths from the stage9 audit.
     mse_audit={(r["group"],r["method"]):r for r in read_audit("paired_window_mse.csv")}
     mse_rows=[]
     for group,label in zip(GROUPS,LABELS):
@@ -59,14 +51,19 @@ def main():
             if method=="NOM":
                 cells.append(f"{value:.2f} ({change})")
             else:
-                ci_row=mse_audit[group,method]
-                delta=Decimal(str(100*float(ci_row["NOM_minus_method"])))
-                half=Decimal(str(50*(float(ci_row["ci_high"])-float(ci_row["ci_low"]))))
-                ci=f"Δ={delta:+.2f}±{half:.2f}".replace("-0.00","0.00")
-                cells.append(f"{value:.2f} ({change})<br>{ci}")
+                cells.append(f"{value:.2f} ({change})")
         mse_rows.append([label,*cells])
     mse=table(["偏置幅值 / cm",*NAMES],mse_rows)
-    # Table 3: attack-free full-history and biased-window/full-history counts.
+    def paired_interval(group, method):
+        record=mse_audit[group,method]
+        delta=100*float(record["NOM_minus_method"])
+        half=50*(float(record["ci_high"])-float(record["ci_low"]))
+        return f"{delta:+.2f}±{half:.2f}".replace("-0.00","0.00")
+    paired_note=("按偏置幅值依次为："
+        + "；".join(f"{label} cm，ε=0.001：{paired_interval(group,'S001')}，ε=0.01：{paired_interval(group,'S01')}"
+                    for group,label in zip(GROUPS[1:],LABELS[1:]))
+        + "（单位均为 $10^{-2}\\,\\mathrm{cm}^2$）。")
+    # Attack-free full-history and biased-window/full-history counts.
     safety=read_audit("safety_by_horizon.csv")
     risk_rows=[]
     for method,name in zip(METHODS[1:],NAMES[1:]):
@@ -82,7 +79,7 @@ def main():
             f"{total('window','cumulative')} ({total('full','cumulative')})",f"{peak:.4f}"])
     counts=table(["补偿方法","免无攻击仿真标定","无攻击非零修正<br>（全程 3000 次）","启动率（统计时段）",
         "单步条件 MSE 增大<br>（统计时段，全程）","累计条件 MSE 增大<br>（统计时段，全程）",r"$B_{\max}$ / cm$^2$"],risk_rows)
-    # Table 4: point-compensation variants at the medium bias magnitude.
+    # Point-compensation implementations at the medium bias magnitude.
     audit_rows=read_audit("paired_window_mse.csv")
     risk_audit=read_audit("safety_by_horizon.csv")
     variants=(("PC","网格 PC（主表）","9.9513"),
@@ -101,20 +98,20 @@ def main():
             safety_row=next(r for r in risk_audit if r["group"]==group and r["method"]==mname and r["horizon"]=="window")
             mean_mse=Decimal(str(float(stat["mean_MSE"])*100)).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP)
             reduction=float(stat["reduction_pct"])
-            groupvals.append((f"{mean_mse:.2f} ({reduction:.2f}%)",f"{safety_row['single']}，{safety_row['cumulative']}"))
+            groupvals.append((f"{mean_mse:.2f} ({reduction:.2f}%)",f"{safety_row['single']} / {safety_row['cumulative']}"))
         # The 0.1% grid-PC calibration uses its frozen empirical threshold.  Both 1% rows use independently calibrated peaks.
         target="0.1%" if "1%" not in label else "1.0%"
         false="0/3000" if target=="0.1%" else "30/3000"
         table4.append([label,f"{target} ({threshold})",false,*groupvals[0],*groupvals[1]])
-    pc_table=table(["点补偿实现方式","标定目标<br>门限","无攻击<br>误补偿","+$0.25$ cm<br>MSE（降幅）","+$0.25$ cm<br>单步、累计增大",
-        "−$0.25$ cm<br>MSE（降幅）","−$0.25$ cm<br>单步、累计增大"],table4)
+    pc_table=table(["点补偿实现","标定门限","无攻击误补偿","+$0.25$ cm<br>MSE（降幅）","+$0.25$ cm<br>单步/累计",
+        "−$0.25$ cm<br>MSE（降幅）","−$0.25$ cm<br>单步/累计"],table4)
     for g in GROUPS[1:3]:
         curves=np.genfromtxt(FIG/(g+".csv"),delimiter=",",names=True)
         for col,m in zip(("NOM","PC","AF","SIBC"),("NOM","PC","AF","S01")):
             assert abs(curves[col][50:562].mean()-float(stats[g,m]["mse"]))<1e-13
     example=json.loads((DATA/"verification.json").read_text())["example"]
     timings={r["packet"]:r for r in read_audit("timing_summary.csv") if float(r["epsilon"])==.01}
-    values=dict(implementation=implementation,mse=mse,counts=counts,pc=pc_table,first=str(example["first"]),regular=f'{float(timings["0"]["mean_ms"]):.4f}',query=f'{float(timings["1"]["mean_ms"]):.3f}')
+    values=dict(mse=mse,mse_note=paired_note,counts=counts,pc=pc_table,first=str(example["first"]),regular=f'{float(timings["0"]["mean_ms"]):.4f}',query=f'{float(timings["1"]["mean_ms"]):.3f}')
     for key,g in zip(("pos","neg"),GROUPS[1:3]):
         values[key]=f'{float(stats[g,"S01"]["reduction"]):.2f}'
     import gzip

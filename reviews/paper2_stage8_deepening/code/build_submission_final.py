@@ -62,8 +62,8 @@ def validate_source(text: str) -> None:
 
     if text.count("**图") != 4 or text.count("**Fig.") != 4:
         raise ValueError("The final source must contain four bilingual figure captions.")
-    if text.count("**表") != 4 or text.count("**Table") != 4:
-        raise ValueError("The final source must contain four bilingual table captions.")
+    if text.count("**表") != 3 or text.count("**Table") != 3:
+        raise ValueError("The final source must contain three bilingual table captions.")
     if ENGLISH_TITLE not in text:
         raise ValueError("The English title heading is missing or misspelled.")
     references = text.split("## 参考文献", 1)[1].split("## " + ENGLISH_TITLE, 1)[0]
@@ -92,7 +92,7 @@ def validate_source(text: str) -> None:
     if any(term in text for term in ("伴随", "消融", "adjoint", "固定幅值区间传播", "1-8", "触发状 状态后验")):
         raise ValueError("Obsolete method or malformed probability in submission")
     steps = re.findall(r"(?m)^\| (\d+) \| ", text.split("**算法1",1)[1].split("注：",1)[0])
-    if steps != [str(i) for i in range(1,23)]:
+    if steps != [str(i) for i in range(1,21)]:
         raise ValueError(f"Unexpected algorithm steps: {steps}")
     required = (r"标量量测 $y_t\in\mathbb{R}$，$\boldsymbol{A}$、$\boldsymbol{B}$、$\boldsymbol{C}$",
                 r"\boldsymbol{F}_t=(\boldsymbol{I}-\boldsymbol{K}_{\gamma_t,t}\boldsymbol{C})\boldsymbol{A}",
@@ -109,7 +109,7 @@ def validate_source(text: str) -> None:
         raise ValueError("A legacy estimator, correction or risk symbol remains in the source")
     if any(token not in text for token in required) or re.search(r"(?m)^\s*。\s*$|l_1\.",text):
         raise ValueError(f"Missing symbols: {[v for v in required if v not in text]}")
-    for prefix,count in (("图",4),("表",4)):
+    for prefix,count in (("图",4),("表",3)):
         if re.findall(r"(?m)^\*\*"+prefix+r"(\d+)",text) != [str(i) for i in range(1,count+1)]:
             raise ValueError("Caption numbering differs from manuscript order")
     for _, entry in entries:
@@ -180,7 +180,7 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     rule = r"\midrule " if not rows else ""
                     rows.append(left+" & "+rf"\hspace*{{{indent}em}}"+md_to_latex(right).strip()+r"\tabularnewline "+rule)
                 j += 1
-            assert len(rows)==26
+            assert len(rows)==24
             while not lines[j].strip():
                 j += 1
             assert lines[j].startswith("注：")
@@ -212,24 +212,19 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
             for row_idx,row in enumerate(rows):
                 cells=[]
                 for col_idx,cell in enumerate(row):
-                    shaded = (ncol==6 and col_idx>=4) or (ncol==7 and row_idx>=3)
                     content=cell.replace("**","").replace("%",r"\%").replace("✓",r"$\checkmark$").replace("×",r"$\times$")
                     content=re.sub(r"<br>(.*)",lambda match:r"\newline{\scriptsize "+match.group(1)+"}",content)
                     if "**" in cell:
                         content=r"\textbf{"+content+"}"
-                    if shaded:
-                        content=r"\cellcolor{sibctint}"+content
                     if ncol==7 and row_idx==0:
                         content=content.replace("无攻击误补偿率",r"\shortstack{无攻击\\误补偿率}").replace("攻击单步恶化率",r"\shortstack{攻击单步\\恶化率}").replace("攻击累计恶化率",r"\shortstack{攻击累计\\恶化率}")
                     cells.append(content)
                 latex_rows.append(" & ".join(cells)+r"\tabularnewline "+(r"\midrule " if row_idx==0 else ""))
             key = f"V12EXHIBIT{len(exhibits) + 1}TOKEN"
-            if ncol==2:
-                widths=(.32,.68)
-            elif ncol==6:
+            if ncol==6:
                 widths=(.105,.15,.18,.18,.1925,.1925)
             else:
-                widths=(.183,.12,.15,.124,.149,.149,.125)
+                widths=(.17,.12,.13,.14,.15,.14,.15)
             spec="".join((r">{\centering\arraybackslash}" if ncol==6 else r">{\raggedright\arraybackslash}" if idx==0 else r">{\raggedleft\arraybackslash}")
                          +rf"p{{\dimexpr {w}\textwidth-2\tabcolsep\relax}}" for idx,w in enumerate(widths))
             table = (r"\begin{minipage}{\textwidth}\centering\footnotesize "
@@ -314,7 +309,7 @@ def build_pdf(text: str, out: Path) -> None:
     latex_body = md_to_latex(intro) + md_to_latex("## 1　" + chapters)
     for key, value in exhibits.items():
         if "EXHIBIT" in key:
-            break_before = r"\vspace{6pt}" if r"\begin{table*}" in value and "Table 2" in value else ""
+            break_before = r"\vspace{6pt}" if r"\begin{table*}" in value and "Table 1" in value else ""
             no_indent = "" if value.startswith(r"\begin{table*}") else r"\noindent "
             value = (r"\end{multicols}" + break_before + no_indent + value
                      + r"\par\vspace{6pt}\begin{multicols}{2}")
@@ -597,16 +592,11 @@ def build_docx(text: str, output: Path) -> None:
             for row_index, row in enumerate(table.rows):
                 for cell in row.cells:
                     for para in cell.paragraphs:
-                        if table_index == 2:
+                        if table_index == 1:
                             para.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                            if row_index and "Δ=" in para.text:
-                                value, interval = para.text.split("Δ=")
-                                para.clear()
-                                para.add_run(value).add_break()
-                                para.add_run("Δ=" + interval)
                         for run in para.runs:
                             run.font.name = "Times New Roman"
-                            run.font.size = Pt(8 if table_index == 2 else 9)
+                            run.font.size = Pt(8 if table_index == 1 else 9)
                             run._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"),"宋体")
         for fonts in doc.element.xpath(".//w:rFonts"):
             for key in list(fonts.attrib):
@@ -678,17 +668,17 @@ def validate_outputs(docx_path: Path, pdf_path: Path) -> None:
         raise ValueError("The generated DOCX contains an encoding placeholder.")
     if not any(ENGLISH_TITLE in value for value in word_text):
         raise ValueError("The generated DOCX does not contain the complete English title.")
-    if len(doc.tables) != 5 or len(doc.inline_shapes) != 4:
+    if len(doc.tables) != 4 or len(doc.inline_shapes) != 4:
         raise ValueError(
-            f"The generated DOCX should contain the algorithm frame, four data tables and four figures, "
+            f"The generated DOCX should contain the algorithm frame, three data tables and four figures, "
             f"found {len(doc.tables)} tables and {len(doc.inline_shapes)} figures."
         )
     if any(shape.width != Inches(6.10) for shape in doc.inline_shapes):
         raise ValueError("The editable figures have an incorrect print width")
-    if [(len(tab.rows),len(tab.columns)) for tab in doc.tables] != [(26,2),(7,2),(6,6),(5,7),(5,7)]:
+    if [(len(tab.rows),len(tab.columns)) for tab in doc.tables] != [(24,2),(6,6),(5,7),(5,7)]:
         raise ValueError("Unexpected algorithm or table dimensions in Word")
     source_rows=re.findall(r"(?m)^\| (?:0|[+−]0\.\d+) \| (.+) \|$",SOURCE.read_text(encoding="utf8"))
-    for row,source_row in zip(doc.tables[2].rows[1:],source_rows,strict=True):
+    for row,source_row in zip(doc.tables[1].rows[1:],source_rows,strict=True):
         expected=[re.sub(r"<[^>]+>","",cell) for cell in source_row.replace("**","").split(" | ")]
         expected=[re.sub(r"\$[^$]*\$","",cell) for cell in expected]
         if [cell.text.replace("\n","") for cell in row.cells[1:]]!=expected:
@@ -727,7 +717,7 @@ def export_tables(pdf_path: Path) -> None:
     directory = ROOT / "submission_evidence/packet_rt0_final/tables"
     directory.mkdir(exist_ok=True)
     with pymupdf.open(pdf_path) as source:
-        table_notes=("注：表中列出","注：各格","注：括号内","注：MSE 单位")
+        table_notes=("注：各格为","注：括号内","注：MSE 单位")
         for number,prefix in enumerate(table_notes,1):
             title = f"Table {number} "
             hits = [(page.number, block) for page in source for block in page.get_text("blocks") if title in block[4]]

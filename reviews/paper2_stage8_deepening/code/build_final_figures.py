@@ -183,8 +183,9 @@ def first_run():
 def group_means():
     fig,axes=plt.subplots(1,2,figsize=(6.15,2.75),sharey=True)
     fig.subplots_adjust(left=.155,right=.981,top=.77,bottom=.23,wspace=.18)
-    styles=[("NOM","NOM [1]","#64748B","-",1.4),("SIBC",r"SIBC (本文, $\varepsilon=0.01$)",BLUE,"-",1.9),
-            ("PC","PC [16]","#D97706","--",1.35),("AF","AF [15]","#0D9488","-.",1.35)]
+    styles=[("NOM","NOM [1]","#64748B",(0,(4,2)),1.45),
+            ("SIBC",r"SIBC (本文, $\varepsilon=0.01$)",BLUE,"-",1.9),
+            ("PC","PC [16]","#D97706","--",1.4),("AF","AF [15]","#0D9488","-.",1.4)]
     kernel=np.ones(15)
     for ax,case,tag in zip(axes,("large_positive","large_negative"),("(a) +0.35 cm","(b) −0.35 cm")):
         rows=np.genfromtxt(DATA/(case+".csv"),delimiter=",",names=True)[50:562]
@@ -193,7 +194,7 @@ def group_means():
         for name,label,col,ls,lw in styles:
             v=100*rows[name]
             smooth=np.convolve(v,kernel,"same")/np.convolve(np.ones_like(v),kernel,"same")
-            ax.plot(t,v,color=col,alpha=.22,lw=.65)
+            ax.plot(t,v,color=col,alpha=.22,lw=.75)
             ax.plot(t,smooth,color=col,ls=ls,lw=lw,label=label)
         title(ax,tag)
         ax.set_xlim(50,561)
@@ -227,7 +228,7 @@ def risk():
             prop=np.array([100*int(r["ever_by_t"])/int(r["n"]) for r in rows])
             assert all(int(r["n"])==500 for r in rows) and np.all(np.diff(prop)>=0)
             label=("正偏置" if sign=="positive" else "负偏置")+(r" ($\varepsilon=0.001$)" if method=="S001" else r" ($\varepsilon=0.01$)")
-            ax.step(ts,prop,where="post",color=color,ls=ls,lw=1.15,label=label)
+            ax.step(ts,prop,where="post",color=color,ls=ls,lw=1.45,label=label)
         ax.axvline(561,ls=":",lw=.75,color=GREY)
         ax.axhline(50,ls="--",lw=.65,color=GREY,zorder=0)
         ax.set(xlim=(50,607),ylim=(0,105),xticks=[50,200,350,500,607],yticks=[0,25,50,75,100])
