@@ -1,0 +1,95 @@
+{
+  "baseline_commit": "1cf0b84e",
+  "candidate_context_commits": [
+    "799d92e3",
+    "d1f85526",
+    "272b4927"
+  ],
+  "system": "frozen industrial two-tank model from sibc_frozen_formal_20261210",
+  "horizon": 608,
+  "attack_onset": 50,
+  "mse_window_inclusive": [
+    50,
+    561
+  ],
+  "queries": [
+    127,
+    255,
+    383,
+    511
+  ],
+  "epsilon": [
+    0.001,
+    0.01
+  ],
+  "groups": [
+    {
+      "name": "normal",
+      "bias_cm": 0.0,
+      "n": 100
+    },
+    {
+      "name": "large_positive",
+      "bias_cm": 0.35,
+      "n": 80
+    },
+    {
+      "name": "large_negative",
+      "bias_cm": -0.35,
+      "n": 80
+    },
+    {
+      "name": "medium_positive",
+      "bias_cm": 0.25,
+      "n": 80
+    },
+    {
+      "name": "medium_negative",
+      "bias_cm": -0.25,
+      "n": 80
+    }
+  ],
+  "reference_comparison": {
+    "seed": 202612126301,
+    "physical_trials": 420,
+    "risk_trial_pairs": 840,
+    "R0": "frozen temporal-injection reference process",
+    "R1": {
+      "null_path_weight": 0.5,
+      "attack_path_weight": 0.5,
+      "onset_prior": "uniform over 0..607",
+      "amplitude_prior_cm": [
+        -0.35,
+        -0.14,
+        -0.07,
+        0.07,
+        0.14,
+        0.35
+      ],
+      "amplitude_weights": "uniform"
+    },
+    "R2": "at t, select the fixed-onset/grid-amplitude model with the largest positive log likelihood ratio through t-1; use null when no candidate score is positive",
+    "bootstrap_seed": 202612126203,
+    "bootstrap_replicates": 2000
+  },
+  "step_tradeoff_independent": {
+    "seed": 202612126302,
+    "physical_trials": 420,
+    "risk_trial_pairs": 840,
+    "rho": [
+      1.0,
+      0.5,
+      0.25
+    ],
+    "rho_1_is_frozen_original": true,
+    "status": "paired independent tradeoff evaluation; not a formal confirmation set because all three candidates were evaluated together and no engineering normal-loss tolerance was available"
+  },
+  "history_outer_diagnostic": {
+    "seed": 202612117331,
+    "attack_trials_per_risk": 40,
+    "status": "offline conservative numerical outer-set diagnostic only; not an online method and not a floating-point certificate"
+  },
+  "numeric_tolerance": 1e-10,
+  "output_l1_cap_cm": 1.0,
+  "important_limit": "The reference likelihood proofs are in exact arithmetic. Frozen continuous tests remain binary64 with the existing guard and no directed-rounding proof."
+}

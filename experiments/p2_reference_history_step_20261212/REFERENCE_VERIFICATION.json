@@ -1,0 +1,59 @@
+{
+  "direct_unmerged_path_checks": [
+    {
+      "group": "normal",
+      "index": 0,
+      "max_abs_log_e_r1_error_unmerged": 1.1102230246251565e-15,
+      "max_abs_log_e_r2_error_unmerged": 1.734723475976807e-18,
+      "passed": true
+    },
+    {
+      "group": "large_positive",
+      "index": 0,
+      "max_abs_log_e_r1_error_unmerged": 1.4210854715202004e-14,
+      "max_abs_log_e_r2_error_unmerged": 8.881784197001252e-16,
+      "passed": true
+    },
+    {
+      "group": "medium_negative",
+      "index": 13,
+      "max_abs_log_e_r1_error_unmerged": 3.552713678800501e-15,
+      "max_abs_log_e_r2_error_unmerged": 1.3877787807814457e-17,
+      "passed": true
+    }
+  ],
+  "conditional_kernel_mass_checks": [
+    {
+      "mean": 0.0,
+      "center": 0.013,
+      "variance": 0.08,
+      "bias": -0.14,
+      "silence_mass": 0.9283414312895298,
+      "sent_mass_quad": 0.07165856871047022,
+      "quad_error_bound": 2.751901504870458e-12,
+      "total_mass_error": 0.0
+    },
+    {
+      "mean": 0.07,
+      "center": -0.021,
+      "variance": 0.12,
+      "bias": 0.35,
+      "silence_mass": 0.8920492672227066,
+      "sent_mass_quad": 0.10795073277729343,
+      "quad_error_bound": 2.115841188013757e-12,
+      "total_mass_error": 0.0
+    },
+    {
+      "mean": -0.11,
+      "center": 0.024,
+      "variance": 0.06,
+      "bias": 0.07,
+      "silence_mass": 0.9298830201692548,
+      "sent_mass_quad": 0.07011697983074518,
+      "quad_error_bound": 1.4715859847319716e-12,
+      "total_mass_error": 0.0
+    }
+  ],
+  "passed": true,
+  "interpretation": "R1 onset-cohort merge and causal R2 recursion match direct discrete-path updates; send/silence kernels integrate to one numerically in the checked cases."
+}
