@@ -36,7 +36,7 @@ def save(fig, stem, **kwargs):
     plt.close(fig)
 
 
-def system():
+def system(action_symbol=r"\boldsymbol{\delta}^{\mathrm{c}}_t", detail="区间更新与限幅补偿"):
     # Use typographic points so module clearance is measurable at print size.
     width, height, pad = 6.20, 2.78, .18
     fig = plt.figure(figsize=(width, height), dpi=144)
@@ -82,7 +82,7 @@ def system():
     wire([(225,27),(225,74)],False)
     ax.plot(225,51,"o",color=INK,ms=2.3)
     module(229,62,103,"标称卡尔曼滤波器 (NOM)","触发与未触发条件更新")
-    module(229,14,103,"安全区间偏置补偿器 (SIBC)","区间更新与限幅补偿","#EFF6FF",BLUE,1.35)
+    module(229,14,103,"安全区间偏置补偿器 (SIBC)",detail,"#EFF6FF",BLUE,1.35)
     label(280,50,r"历史观测信息集 $\mathcal{H}_t$",7.9)
     wire([(225,74),(228.8,74)])
     wire([(225,27),(228.8,27)])
@@ -91,11 +91,11 @@ def system():
     wire([(332,74),(342,74),(342,57)])
     wire([(332,27),(342,27),(342,44)])
     label(349,81,r"$+\hat{\boldsymbol{x}}_t$")
-    label(350,20,r"$-\boldsymbol{\delta}^{\mathrm{c}}_t$")
+    label(350,20,f"$-{action_symbol}$")
     ax.add_patch(Circle((342,50.5),6,ec=INK,fc="white",lw=.9,zorder=3))
     label(342,50.5,r"$\Sigma$")
     wire([(348,50.5),(353.6,50.5)])
-    module(354,38,63,"补偿后状态估计",r"$\hat{\boldsymbol{x}}^{\mathrm{c}}_t=\hat{\boldsymbol{x}}_t-\boldsymbol{\delta}^{\mathrm{c}}_t$")
+    module(354,38,63,"补偿后状态估计",r"$\hat{\boldsymbol{x}}^{\mathrm{c}}_t=\hat{\boldsymbol{x}}_t-" + action_symbol + "$")
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     for patch, pair in modules:
@@ -121,7 +121,7 @@ def title(ax, text):
     ax.set_title(text,loc="left",fontweight="bold",fontsize=9.5,pad=4,fontfamily="Microsoft YaHei")
 
 
-def first_run():
+def first_run(action_symbol=r"\delta_t^{\mathrm{c}}"):
     r=np.genfromtxt(DATA/"first.csv",delimiter=",",names=True)
     t=r["t"]
     action=np.column_stack((r["a1"],r["a2"]))
@@ -151,7 +151,7 @@ def first_run():
     legend.get_texts()[1].set_weight("bold")
     ax=axes[1,0]
     title(ax,"(c) 输出补偿")
-    ax.set_ylabel(r"补偿幅值 $\Vert\delta_t^{\mathrm{c}}\Vert_1$ / cm",fontsize=8,labelpad=2)
+    ax.set_ylabel(r"补偿幅值 $\Vert" + action_symbol + r"\Vert_1$ / cm",fontsize=8,labelpad=2)
     ax.plot(t,size,color=BLUE,lw=1.15)
     ax.fill_between(t,0,size,color="#BFDBFE",alpha=.45)
     peak=max(size)
