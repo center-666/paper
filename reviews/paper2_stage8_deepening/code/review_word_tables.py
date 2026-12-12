@@ -39,9 +39,9 @@ def style_tables(doc):
                     edges.append(border)
                 cell._tc.get_or_add_tcPr().append(edges)
 
-def style_submission_tables(doc):
+def style_submission_tables(doc, layouts=None):
     """Size the algorithm and compact numerical tables in the current submission."""
-    layouts=((1.5,15.3),(1.8,2.4,2.6,2.6,3.8,3.8),
+    layouts=layouts or ((1.5,15.3),(1.8,2.4,2.6,2.6,3.8,3.8),
              (2.8,1.8,2.2,2.5,2.2,2.5,2.8),(3.1,2.05,2.5,2.13,2.42,2.42,1.98))
     for idx,(table,widths) in enumerate(zip(doc.tables,layouts,strict=True)):
         table.autofit=False

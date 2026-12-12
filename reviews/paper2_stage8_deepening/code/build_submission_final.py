@@ -221,7 +221,11 @@ def parse_exhibits(text: str) -> tuple[str, dict[str, str]]:
                     cells.append(content)
                 latex_rows.append(" & ".join(cells)+r"\tabularnewline "+(r"\midrule " if row_idx==0 else ""))
             key = f"V12EXHIBIT{len(exhibits) + 1}TOKEN"
-            if ncol==6:
+            if rows[0][0]=="指标":
+                widths=(.24,.152,.152,.152,.152,.152)
+            elif rows[0][0]=="偏置或指标":
+                widths=(.155,.087,.15,.15,.15,.154,.154)
+            elif ncol==6:
                 widths=(.105,.15,.18,.18,.1925,.1925)
             else:
                 widths=(.17,.12,.13,.14,.15,.14,.15)
@@ -371,7 +375,7 @@ def set_font(style, east: str, size: float) -> None:
     style.element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), east)
 
 
-def build_docx(text: str, output: Path) -> None:
+def build_docx(text: str, output: Path, table_layouts=None) -> None:
     def word_gathered(match: re.Match[str]) -> str:
         inner = re.sub(
             r"\\begin\{(bmatrix|cases)\}.*?\\end\{\1\}|&",
@@ -480,7 +484,7 @@ def build_docx(text: str, output: Path) -> None:
                             run.font.size = Pt(8.5)
 
         from review_word_tables import style_submission_tables
-        style_submission_tables(doc)
+        style_submission_tables(doc, table_layouts)
 
         # Put full-width figures and tables in continuous one-column sections.
         body = doc.element.body
