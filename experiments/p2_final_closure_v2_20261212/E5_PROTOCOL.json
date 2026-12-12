@@ -1,0 +1,29 @@
+{
+  "baseline_data_commit": "1cf0b84e",
+  "formal_entry_commit": "210baf62",
+  "random_onset": {
+    "physical_seed": 202612126805,
+    "onset_domain_tag": 202612126806,
+    "onset_integer_range_inclusive": [20, 200],
+    "groups_in_frozen_index_order": ["large_positive", "large_negative", "medium_positive", "medium_negative"],
+    "count_per_group": 100,
+    "attack_window_steps": 400
+  },
+  "paired_wide_prior": {
+    "group": "large_positive",
+    "indices": [0, 499],
+    "onset": 50,
+    "epsilon": 0.01,
+    "baseline_prior": [-0.35, 0.35],
+    "wide_prior": [-0.5, 0.5],
+    "main_window_inclusive": [50, 561]
+  },
+  "full_window_inclusive": [0, 607],
+  "bootstrap_seed": 202612126807,
+  "bootstrap_draws": 2000,
+  "degradation_tolerance_cm2": 1e-10,
+  "publication_l1_tolerance_cm": 1e-12,
+  "attacked_parameter_scoring": "True onset, amplitude and state enter only the generator and offline evaluator. Compute the bias using both the independently updated posterior and the equivalent linear response.",
+  "paired_difference": "Candidate minus comparator. Negative MSE differences favor the candidate.",
+  "wide_prior_change": "Both native continuous search cap and first interval initialization widen. Keep the original direction grid, retained interval update, reference amplitudes, reference process, packet query and published output."
+}
