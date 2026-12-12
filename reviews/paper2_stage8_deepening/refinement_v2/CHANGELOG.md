@@ -19,3 +19,7 @@
 在 `reviews/paper2_stage8_deepening` 运行 `uv run --offline refinement_v2/build.py`。此入口读取已存档的图3数据及正式汇总，重建 PDF、DOCX、数字索引、分组统计及四图三表。Word 使用原 Pandoc/OMML 链和三线表样式，只为新表形提供列宽；PDF 使用已有 XeLaTeX 链。两种输出均为双栏9页，已用桌面 Word 实际导出并与印刷 PDF 分别逐页渲染。
 
 如需重算图3而非仅重新排版，运行 `uv run --offline --python 3.15 --with numpy==2.5.5 --with scipy==1.18.1 refinement_v2/replay_curves.py --workers 4`。需要原 formal 接收端和已编译的实验 DLL，可按原实验工作区设置 `P2_FORMAL` 和 `--cache`。本次使用作者实验工作区已有的库，没有重跑完整5000次确认或标定。
+
+## 作者引言替换
+
+按作者提供的六段引言替换正文，保留关于预测中心反馈、参数非唯一辨识与共同补偿方向的论述。引文区间统一为项目既有的短横线样式，并在有限时域条件误差界处保留原参考文献[28]。同步新题名和作者中英文摘要后，PDF与桌面Word实际导出均为9页，逐页渲染检查通过。实验数据及方法配置沿用本版原结果。
