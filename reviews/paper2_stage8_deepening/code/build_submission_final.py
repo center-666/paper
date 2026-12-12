@@ -304,7 +304,7 @@ def build_pdf(text: str, out: Path) -> None:
     class_line_end = text.index("\n", re.search(r"\*\*中图分类号：\*\*", text).start())
     body = text[class_line_end:].strip()
     reference_start = body.index("## 参考文献")
-    english_start = body.index("## " + ENGLISH_TITLE)
+    english_start = body.rindex("\n## ") + 1
     references = body[reference_start:english_start].split("\n",1)[1]
     english = body[english_start:]
     body = body[:reference_start]
@@ -334,7 +334,7 @@ def build_pdf(text: str, out: Path) -> None:
                  + r"\par\smallskip\textbf{Key words:} " + md_to_latex(en_keywords)
                  + r"\par\end{minipage}\end{document}")
     tex = out.parent / "manuscript_submission_final.tex"
-    tex.write_text(LATEX_PREAMBLE + title_block + latex_body + latex_end, encoding="utf8")
+    tex.write_text(LATEX_PREAMBLE.replace("pdftitle={随机事件触发远程估计的区间偏置补偿}", "pdftitle={"+md_to_latex(title).strip()+"}") + title_block + latex_body + latex_end, encoding="utf8")
     for _ in range(2):
         proc = subprocess.run(["xelatex", "--disable-installer", "-halt-on-error", "-interaction=batchmode",
                                "-output-directory=" + str(out.parent), str(tex)],
@@ -376,6 +376,7 @@ def set_font(style, east: str, size: float) -> None:
 
 
 def build_docx(text: str, output: Path, table_layouts=None) -> None:
+    english_title = text.rsplit("\n## ", 1)[1].splitlines()[0].strip()
     def word_gathered(match: re.Match[str]) -> str:
         inner = re.sub(
             r"\\begin\{(bmatrix|cases)\}.*?\\end\{\1\}|&",
@@ -426,7 +427,7 @@ def build_docx(text: str, output: Path, table_layouts=None) -> None:
             paragraph.paragraph_format.keep_together = True
             paragraph.paragraph_format.line_spacing = Pt(11)
         doc.core_properties.author = ""
-        doc.core_properties.title = "随机事件触发远程估计的区间偏置补偿"
+        doc.core_properties.title = text.splitlines()[0].removeprefix("# ")
         sec = doc.sections[0]
         sec.page_width, sec.page_height = Cm(21), Cm(29.7)
         sec.left_margin = sec.right_margin = Cm(1.65)
@@ -615,7 +616,7 @@ def build_docx(text: str, output: Path, table_layouts=None) -> None:
 
         # End the two-column bibliography before the final full-width English block.
         for para in doc.paragraphs:
-            if para.text.startswith(ENGLISH_TITLE):
+            if para.text.startswith(english_title):
                 para._p.addprevious(section_marker(2))
                 para.style = doc.styles["Normal"]
                 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -639,12 +640,12 @@ def build_docx(text: str, output: Path, table_layouts=None) -> None:
         final_section_type.set(qn("w:val"), "continuous")
         english = False
         for paragraph in doc.paragraphs:
-            if paragraph.text.startswith(ENGLISH_TITLE):
+            if paragraph.text.startswith(english_title):
                 english = True
             if english:
                 paragraph.paragraph_format.keep_together = True
                 paragraph.paragraph_format.keep_with_next = not paragraph.text.startswith("Key words:")
-                if not paragraph.text.startswith(ENGLISH_TITLE):
+                if not paragraph.text.startswith(english_title):
                     paragraph.paragraph_format.first_line_indent = Pt(0)
                     paragraph.paragraph_format.line_spacing = Pt(12.4)
                     for run in paragraph.runs:

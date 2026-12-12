@@ -1,8 +1,8 @@
-# 随机事件触发远程估计的区间偏置补偿
+# 随机事件触发远程估计中的恒定偏置攻击补偿
 
-**摘要：**　单传感器随机事件触发系统的上行量测稀疏。触发后若叠加起点和幅值未知的恒定偏置，按单一参数估计修正可能增大估计误差。本文提出输出端安全区间偏置补偿方法（SIBC），保留标称滤波递推与触发规则。接收端通过可信事件记录约束偏置幅值，由各候选起点的单位响应和幅值区间判断给定方向能否改善估计，并选取使最小改善量最大的限幅步长。检验门限由模型与风险参数确定。在模型准确、事件可信且连续检验有效时，对每个固定真实参数，有限时域内的共同覆盖概率至少为 $1-\varepsilon$。在该共同覆盖事件上，各时刻条件均方误差（MSE）均不高于标称估计，非零补偿使其严格降低。双容液位数值模型中，$\varepsilon=0.01$ 时，正、负大偏置下的窗口平均 MSE 分别降低 18.71% 和 19.70%。在2000次攻击仿真中未观察到单步或累计条件 MSE 增大，但有 34 次实际窗口 MSE 高于标称估计。区间补偿在确认方向前需要等待量测积累。
+**摘要：**　针对随机事件触发远程状态估计中攻击起始时刻与幅值均未知的恒定偏置攻击，提出一种基于攻击幅值区间的估计补偿方法（SIBC）。首先，推导攻击作用下状态估计偏差的递推关系，利用可信触发记录与接收量测的联合似然检验补偿方向，并确定各候选攻击起始时刻对应的攻击幅值区间。其次，根据状态估计偏差在给定方向上的最小投影，建立可补偿的充要条件，求得输出限幅约束下的最优补偿步长。在此基础上，分析有限时域内补偿前后的条件均方误差。理论分析表明，在模型准确、触发记录可信且连续幅值检验有效的条件下，对任一固定的真实攻击参数，以至少 $1-\varepsilon$ 的概率，补偿后的条件均方误差在给定时段内始终不高于标称估计的相应值。双容液位数值仿真表明，当 $\varepsilon=0.01$ 时，在攻击幅值分别为 $+0.35\text{ cm}$ 和 $-0.35\text{ cm}$ 的情况下，评价时段内的平均均方误差较标称估计分别降低 18.71% 和 19.70%。
 
-**关键词：**　随机事件触发；远程状态估计；恒定偏置；区间补偿；条件均方误差
+**关键词：**　随机事件触发；远程状态估计；虚假数据注入攻击；偏置补偿；条件均方误差
 
 **中图分类号：**TP273　　　　　　　　　**文献标志码：**A
 
@@ -494,8 +494,8 @@ $$
 
 [29]	BOYD S, VANDENBERGHE L. Convex Optimization[M]. Cambridge: Cambridge University Press, 2004.
 
-## Interval Bias Compensation for Stochastic Event-Triggered Remote Estimation
+## Constant Bias Attack Compensation for Stochastic Event-Triggered Remote State Estimation
 
-**Abstract:**　Sparse measurements in single-sensor stochastic event-triggered estimation may acquire a constant bias of unknown onset and magnitude after transmission is triggered. Correction based on one parameter estimate can then increase error. Safe interval bias compensation (SIBC) preserves the nominal filter and trigger. For each candidate onset, trusted event records constrain the bias magnitude. The unit response and interval endpoints determine whether a given direction can improve the estimate and give the bounded step that maximizes the minimum improvement. The model and risk parameter determine the test threshold. With an accurate model, trusted events and valid continuous tests, simultaneous coverage over a finite horizon has probability at least $1-\varepsilon$ for each fixed true parameter. On this simultaneous coverage event, conditional mean-square error (MSE) never exceeds the nominal value, and each nonzero correction strictly reduces it. In the numerical two-tank model at $\varepsilon=0.01$, window-averaged MSE over steps 50–561 decreased by 18.71% and 19.70% relative to the nominal estimate under positive and negative large biases. No single-step or cumulative conditional MSE increase was observed in 2,000 attack simulations, although realized window MSE exceeded its nominal value in 34 of them. Verifying a direction requires time to accumulate measurements.
+**Abstract:**　To address constant bias attacks with unknown onset time and amplitude in stochastic event-triggered remote state estimation, a safe interval bias compensation (SIBC) method based on attack amplitude intervals is proposed. First, the recursion of the state estimation bias induced by the attack is derived; using the joint likelihood of trusted triggering records and received measurements, candidate compensation directions are tested and the corresponding attack amplitude intervals are updated for each candidate onset time. Second, based on the minimum projection of the state estimation bias along a given direction, a necessary and sufficient condition for compensability is established, and the optimal compensation step under an output magnitude bound is derived. On this basis, the conditional mean-square error (MSE) before and after compensation is analyzed over a finite horizon. Theoretical analysis shows that under an accurate model, trusted triggering records, and valid continuous-amplitude tests, for any fixed true attack parameter, the conditional MSE after compensation does not exceed that of the nominal estimate simultaneously over the given horizon with probability at least $1-\varepsilon$. Numerical simulations on a two-tank model demonstrate that at $\varepsilon=0.01$, the window-averaged MSE decreases by 18.71% and 19.70% relative to the nominal estimate under attack amplitudes of $+0.35\text{ cm}$ and $-0.35\text{ cm}$, respectively.
 
-**Key words:**　stochastic event triggering; remote state estimation; constant bias; interval compensation; conditional mean-square error
+**Key words:**　stochastic event triggering; remote state estimation; false data injection attack; bias compensation; conditional mean-square error
