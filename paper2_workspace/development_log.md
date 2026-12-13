@@ -275,3 +275,7 @@ Windows 与 Office Recent 中还有指向 D 盘稿件的快捷方式，以及一
 - 三图重绘为矢量 PDF、SVG 及 600 dpi PNG，Word 内嵌 SVG 与 PNG 兼容图。Microsoft Word 与交付 PDF 均为 8 页，254 个可编辑公式，三图两表，全部页图逐页核对。两表表注已保持同页。[稿件与核验入口](../reviews/paper2_stage8_deepening/hlust_final_20261213/核验记录.md)
 - 执行 uv run --offline draw_final.py、uv run --offline build_final.py、uv run --offline check_final.py。逐轨统计、曲线窗口均值、参数标定、实验源码哈希和 29 篇书目身份核验通过。
 - 工作区总目录检查继续报告既有 local_only、本机文献及索引路径缺失，具体范围见本版核验记录。
+
+## SIBC 送审版与攻击后长时域比较
+
+基于 9c4d0b29 的单位方向最小投影补偿器，完成两档各 8 000 条固定攻击、10 000 条无攻击和 6 000 条随机攻击的 2 000 步试验。表 1 和图 3 报告完整可观察攻击时段 1 950 步。另将每档 100 条平衡配对轨迹延长至 3 050 个采样点，比较攻击后 1 000、2 000 与 3 000 步。全稿 9 页，15 个编号公式、3 图 2 表及 30 篇参考文献。已运行 check_final.py 并逐页核验。[送审核验记录](../reviews/paper2_stage8_deepening/hlust_submission_20261213/核验记录.md)

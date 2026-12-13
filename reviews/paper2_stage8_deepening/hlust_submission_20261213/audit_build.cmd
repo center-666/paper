@@ -1,0 +1,2 @@
+@call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=x64 >nul
+cl /nologo /std:c++17 /EHsc /O2 /fp:precise /LD audit_receiver.cpp experiment_2000\native\baseline.cpp /link /OUT:audit_receiver.dll
