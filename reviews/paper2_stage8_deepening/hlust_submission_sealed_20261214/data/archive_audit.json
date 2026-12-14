@@ -1,0 +1,173 @@
+{
+  "normal": [
+    {
+      "Z": 2,
+      "method": "NOM",
+      "label": "NOM",
+      "n": 10000,
+      "nonzero": 0,
+      "window_mse": 0.03716372262284958,
+      "maximum_loss": 0.0
+    },
+    {
+      "Z": 2,
+      "method": "PC",
+      "label": "PC (99%)",
+      "n": 10000,
+      "nonzero": 92,
+      "window_mse": 0.037165812889669254,
+      "maximum_loss": 0.11020010302005133
+    },
+    {
+      "Z": 2,
+      "method": "PC_strict",
+      "label": "PC (99.95%)",
+      "n": 10000,
+      "nonzero": 9,
+      "window_mse": 0.037163992627314964,
+      "maximum_loss": 0.09573369707255208
+    },
+    {
+      "Z": 2,
+      "method": "AF",
+      "label": "AF",
+      "n": 10000,
+      "nonzero": 10000,
+      "window_mse": 0.03761261741611498,
+      "maximum_loss": 0.5803758022558381
+    },
+    {
+      "Z": 2,
+      "method": "SIBC",
+      "label": "SIBC",
+      "n": 10000,
+      "nonzero": 9,
+      "window_mse": 0.03716364224530488,
+      "maximum_loss": 0.0009272400002044557
+    },
+    {
+      "Z": 4,
+      "method": "NOM",
+      "label": "NOM",
+      "n": 10000,
+      "nonzero": 0,
+      "window_mse": 0.03148208409927478,
+      "maximum_loss": 0.0
+    },
+    {
+      "Z": 4,
+      "method": "PC",
+      "label": "PC (99%)",
+      "n": 10000,
+      "nonzero": 104,
+      "window_mse": 0.03148337599035489,
+      "maximum_loss": 0.09705325309240609
+    },
+    {
+      "Z": 4,
+      "method": "PC_strict",
+      "label": "PC (99.95%)",
+      "n": 10000,
+      "nonzero": 6,
+      "window_mse": 0.031482146807128825,
+      "maximum_loss": 0.07559678684939786
+    },
+    {
+      "Z": 4,
+      "method": "AF",
+      "label": "AF",
+      "n": 10000,
+      "nonzero": 10000,
+      "window_mse": 0.0318677718819379,
+      "maximum_loss": 0.2700286898748998
+    },
+    {
+      "Z": 4,
+      "method": "SIBC",
+      "label": "SIBC",
+      "n": 10000,
+      "nonzero": 11,
+      "window_mse": 0.031482577245232984,
+      "maximum_loss": 0.01069856499152031
+    }
+  ],
+  "bound_checks": [
+    {
+      "Z": 2,
+      "bias": 0.35,
+      "n": 2000,
+      "samples": 4000000,
+      "negative_improvement": 0,
+      "below_theorem_bound": 0,
+      "minimum_margin": 0.0,
+      "trace_manifest_sha256": "f1b9c49e860e5a147f3c5393b37c7f207431a77e8442a3435e44793a55944d86"
+    },
+    {
+      "Z": 4,
+      "bias": 0.35,
+      "n": 2000,
+      "samples": 4000000,
+      "negative_improvement": 0,
+      "below_theorem_bound": 0,
+      "minimum_margin": 0.0,
+      "trace_manifest_sha256": "2587bef317cbcc566c56f2c49914ec130cd4000fbe365e1d57396c3674fa71f5"
+    }
+  ],
+  "false_start_costs": [
+    {
+      "Z": 2,
+      "group": "random1",
+      "index": 572,
+      "maximum_loss": 0.009019535140533597,
+      "negative_instants": 1823,
+      "cumulative_negative_improvement": null,
+      "cumulative_negative_improvement_upper_bound": 16.44261257889275,
+      "duration_of_above_tolerance_negative_loss_s": 1823
+    },
+    {
+      "Z": 2,
+      "group": "random4",
+      "index": 65,
+      "maximum_loss": 0.006270127642319008,
+      "negative_instants": 1739,
+      "cumulative_negative_improvement": null,
+      "cumulative_negative_improvement_upper_bound": 10.903751996092756,
+      "duration_of_above_tolerance_negative_loss_s": 1739
+    },
+    {
+      "Z": 4,
+      "group": "random0",
+      "index": 463,
+      "maximum_loss": 9.389654954660035e-05,
+      "negative_instants": 1839,
+      "cumulative_negative_improvement": null,
+      "cumulative_negative_improvement_upper_bound": 0.17267577071619805,
+      "duration_of_above_tolerance_negative_loss_s": 1839
+    },
+    {
+      "Z": 4,
+      "group": "random3",
+      "index": 568,
+      "maximum_loss": 6.655554075199951e-05,
+      "negative_instants": 111,
+      "cumulative_negative_improvement": null,
+      "cumulative_negative_improvement_upper_bound": 0.007387853923471945,
+      "duration_of_above_tolerance_negative_loss_s": 111
+    },
+    {
+      "Z": 4,
+      "group": "random5",
+      "index": 348,
+      "maximum_loss": 3.7182831347562024e-05,
+      "negative_instants": 44,
+      "cumulative_negative_improvement": null,
+      "cumulative_negative_improvement_upper_bound": 0.0016362401792927288,
+      "duration_of_above_tolerance_negative_loss_s": 44
+    }
+  ],
+  "evidence_gaps": [
+    "Full-time traces exist for +0.35 only. The theorem lower bound was checked for 2000 simulations per trigger, not all 8000 fixed-onset or 6000 random-onset simulations.",
+    "The five random-onset false starts have peak/count metrics but no archived cumulative negative improvement. Its upper bound is computed from peak and above-tolerance count, with a 1e-10 remainder bound."
+  ],
+  "source_hash": "28ae07b77ce237d0bfe52cee58ce79e45f26729d742c0d399d63ff55605c224f"
+}

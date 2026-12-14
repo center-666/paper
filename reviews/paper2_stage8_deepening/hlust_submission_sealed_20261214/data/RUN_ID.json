@@ -1,0 +1,42 @@
+{
+  "seed": 202612131701,
+  "horizon": 2000,
+  "prefix_horizon": 1000,
+  "fixed_onset": 50,
+  "window": 512,
+  "Z": [
+    2,
+    4
+  ],
+  "attack_per_Z": 8000,
+  "normal_per_Z": 10000,
+  "calibration_per_Z": 20000,
+  "random_per_Z": 6000,
+  "step": "unit direction; lambda=min(s,1/||d||1)",
+  "stream_extension": "same SeedSequence and unchanged first 1000 samples with deterministic Gaussian-noise continuation",
+  "source_files": [
+    "run_horizon.py",
+    "replay_engine.cpp",
+    "native/baseline.cpp",
+    "native/projection.cpp",
+    "native/sets.cpp",
+    "native/augmented_filter.py"
+  ],
+  "machine": "Intel Core Ultra 9 285H, MSVC C++17, double precision",
+  "calibration_workers": 8,
+  "fixed_workers": [
+    8,
+    16,
+    12
+  ],
+  "random_workers": 8,
+  "source_sha256": {
+    "run_horizon.py": "d7bf3b2764039e9db1c99d98e7b0c3895a53083790f5ec431a6d6a0758c70b24",
+    "replay_engine.cpp": "ed2d21f5fa1e790bbb005dcb5b2b67b095308aa4707093b08f6eecfe20103dbe",
+    "native\\replay.dll": "9a69d74baf1a9680a69ffb2421bc11d5345eacbe151d22a659fc5098ad37385d",
+    "native\\baseline.cpp": "4003b7f0144ec72f0f9408c64997c91ed140c15eab0c85b4c61da91405f93836",
+    "native\\projection.cpp": "d776dc0103b4cded7e5ae685750f3393f5011cb56738e43800cc1abecd78dcfa",
+    "native\\sets.cpp": "4f058496703d98aea20202da6dabdf3b1cb1f99a3884a970405e7c3bcb1944a7",
+    "native\\augmented_filter.py": "d790027dc454b083750932a5dfc4cb381cb8b13a2b37cc92e192c908fc0e9cd9"
+  }
+}
